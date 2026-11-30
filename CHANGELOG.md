@@ -1,0 +1,28 @@
+# Changelog
+
+All notable changes to this project are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
+
+## [1.0.0] - 2026-11-30
+
+First release of **Performance Engineer** (project identifier: Caliper).
+
+### Added
+
+- Master router [SKILL.md](SKILL.md) with Agent Skills frontmatter, engagement rules, the 12-step loop, domain and language routing, guarded autonomy summary, evidence rules, and a module index.
+- **Core** modules: operating principles with an evidence ladder; stack detection and tool inventory; profiling workflow; optimization workflow; validation rules with a rejection protocol; GREEN/AMBER/RED risk classification with an approval request format; continuous monitoring; continuous integration guidance; review checklist.
+- **Profiling** modules for CPU, memory, GPU and accelerators, I/O and network, concurrency, database, system-level (including mobile, desktop, embedded), runtime and compiler, and scalability.
+- **Language** modules for Python, Rust, JavaScript and TypeScript, C and C++, Java, Go, and C#, plus a generic fallback workflow for other languages.
+- **Benchmark** modules: benchmark design, statistical validity, regression detection, performance budgets (derived from measured variance, no universal thresholds), load testing (including coordinated omission), and reporting.
+- **Pattern** modules: algorithmic complexity, data structures and layout, memory and allocation, caching, parallelism, database optimization, data processing and serialization.
+- **Adapters** for Claude Code, OpenCode, OpenAI Codex, and Gemini CLI, plus a portable guide for any Markdown-based agent, with native, configured, and unavailable features distinguished and no invented configuration schemas.
+- **Templates**: baseline, benchmark results, optimization proposal, performance report, regression report, and performance ledger.
+- **Examples**: Python (with measured results from an actual run), Rust, web, database (approval flow), and AI inference. Examples other than Python are structure demonstrations with placeholders for measurements.
+- **Tests**: ten scenario tests with a test matrix, acceptance criteria and agent-run rubric, a skill-validation guide, a validation report, and `validate_package.py`, a standard-library static validator.
+- Project documentation: README with the Caliper logo, CONTRIBUTING, SOURCES-AND-INTEGRATION (research on four reference repositories and licence review), and an MIT LICENSE.
+
+### Known limitations
+
+- No real coding-agent integration tests were run for this release; scenario results are NOT RUN. Only static package validation was performed.
+- Agent adapter details were verified against official documentation at authoring time and may change; each adapter says how to re-verify.
+- Hook configurations and plugin manifests are intentionally not shipped.
+- Non-Python examples contain placeholders instead of measurements.
