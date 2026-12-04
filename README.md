@@ -90,7 +90,7 @@ performance-engineer/
 Agents that support Agent Skills load a folder containing `SKILL.md`. **The folder must be named `performance-engineer`** (it must match the `name` in `SKILL.md`), even if your GitHub repository is called something else. Install the whole repository, not only `SKILL.md`.
 
 ```
-git clone <your-repo-url> <skills-location>/performance-engineer
+git clone https://github.com/Jayfraggs/caliper.git <skills-location>/performance-engineer
 ```
 
 | Agent | Project location | User location | Guide |
