@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/caliper.jpeg" alt="Hand-drawn sketch of a vernier caliper with the word caliper underneath" width="560">
+  <img src="assets/caliper.jpeg" alt="Hand-drawn sketch of a vernier caliper with the word caliper and Jayfraggs" width="560">
 </p>
 
 <h1 align="center">Caliper</h1>
