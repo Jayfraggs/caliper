@@ -26,16 +26,16 @@ LAYER_ORDER: dict[str, int] = {
     "integrations": 2,
     "execution": 3,
     "environment": 4,
-    "detection": 4,
-    "benchmarking": 5,
-    "profiling": 5,
-    "analysis": 6,
-    "comparison": 6,
-    "regression": 6,
-    "experiments": 7,
-    "history": 7,
-    "reporting": 7,
-    "cli": 8,
+    "detection": 5,
+    "benchmarking": 6,
+    "profiling": 6,
+    "analysis": 7,
+    "comparison": 7,
+    "regression": 7,
+    "experiments": 8,
+    "history": 8,
+    "reporting": 8,
+    "cli": 9,
 }
 
 
@@ -90,7 +90,7 @@ def test_cli_commands_documented_in_cli_reference() -> None:
     doc = (REPO_ROOT / "docs" / "cli-reference.md").read_text(encoding="utf-8")
     res = CliRunner().invoke(app, ["--help"])
     assert res.exit_code == 0
-    for cmd in ("init", "validate", "doctor"):
+    for cmd in ("init", "validate", "doctor", "inspect", "integrations"):
         assert f"`caliper {cmd}`" in doc
         assert cmd in res.stdout
     for opt in (
@@ -102,6 +102,8 @@ def test_cli_commands_documented_in_cli_reference() -> None:
         "--json",
         "--dry-run",
         "--force",
+        "--deep",
+        "--save",
     ):
         assert opt in doc
 

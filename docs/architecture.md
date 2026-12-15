@@ -46,11 +46,12 @@ Every module in `caliper` may import **only from strictly lower layers** (no sam
 | **L1** | `config`, `storage` | Config loading/migration, JSON/JSONL/lock/backup store |
 | **L2** | `safety`, `integrations` | GREEN/AMBER/RED policy checks, integration capability registry |
 | **L3** | `execution` | Central `CommandRunner` subprocess service (no ad hoc `subprocess` calls elsewhere) |
-| **L4** | `environment`, `detection` | OS/hardware/runtime metadata and read-only project/tool detection |
-| **L5** | `benchmarking`, `profiling` | Benchmark lifecycle + adapters; profiling lifecycle + adapters |
-| **L6** | `analysis`, `comparison`, `regression` | Statistics, bottleneck ranking, environment comparability, budgets, verdicts |
-| **L7** | `experiments`, `history`, `reporting` | Guided optimisation lifecycle, event log/queries, Markdown/JSON report rendering |
-| **L8** | `cli` | Typer CLI commands, exit code mapping, human/JSON formatting |
+| **L4** | `environment` | OS/hardware/runtime metadata, git inspection, and doctor diagnostics |
+| **L5** | `detection` | Read-only project detection, monorepo discovery, and `inspect` |
+| **L6** | `benchmarking`, `profiling` | Benchmark lifecycle + adapters; profiling lifecycle + adapters |
+| **L7** | `analysis`, `comparison`, `regression` | Statistics, bottleneck ranking, environment comparability, budgets, verdicts |
+| **L8** | `experiments`, `history`, `reporting` | Guided optimisation lifecycle, event log/queries, Markdown/JSON report rendering |
+| **L9** | `cli` | Typer CLI commands, exit code mapping, human/JSON formatting |
 
 ### Architectural Invariants
 

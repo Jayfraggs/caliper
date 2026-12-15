@@ -49,4 +49,4 @@ These survive only as text, so they are the only memory of what was learned. Con
 
 - **D-25 Prompt pack location.** The user-extracted prompt pack is kept at `docs/caliper-prompt-pack/` and excluded from git via `.git/info/exclude` (instead of `build-pack/`) to match the user's request to unzip it into `docs/` while keeping commits clean.
 - **D-26 Repo doc and identity scripts exclude `docs/caliper-prompt-pack/`.** Because the prompt pack is an untracked local build aid, `scripts/check_repo_docs.py` and `scripts/check_identity.py` skip `docs/caliper-prompt-pack/`.
-- **D-27 Layering refinement (P1).** Refined `docs/architecture.md` from L0–L7 to L0–L8 so `safety` and `integrations` sit at L2 (strictly above `config`/`storage` at L1, and strictly below `execution` at L3 and `environment` at L4) with zero same-layer cross-package imports.
+- **D-27 Layering refinement (P1/P2).** Refined `docs/architecture.md` layering to L0–L9 (`safety`/`integrations` at L2 above `config`/`storage` at L1; `detection` at L5 above `environment` at L4) with zero same-layer cross-package imports.

@@ -38,6 +38,21 @@ Check Python version, runtime dependency minimums, project write permissions, te
 
 Missing optional tools (such as `git`) are reported as `unavailable` and do not fail `doctor`.
 
+### `caliper inspect`
+
+Inspect a project statically without executing any project code (`caliper.inspect/1` JSON schema). Read-only by default.
+
+- `--deep` — Scan source imports statically to upgrade `declared` findings to `observed`.
+- `--save` — Persist `.caliper/project.json` through `JsonStorage`.
+- `--project PATH` / `--root PATH` — Project root to inspect.
+- `--json` — Emit JSON output.
+
+### `caliper integrations`
+
+List registered profiler and benchmark integrations with their seven-state capability status (`available`, `unavailable`, `unsupported_platform`, `missing_dependency`, `incompatible_version`, `execution_failed`, `results_unsupported`).
+
+- `--json` — Emit JSON output.
+
 ## Exit Codes
 
 | Code | Name | Meaning |

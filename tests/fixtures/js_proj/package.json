@@ -1,0 +1,1 @@
+{"name": "js-sample", "engines": {"node": ">=20"}, "devDependencies": {"benchmark": "^2.1.4", "vitest": "^1.0.0"}}

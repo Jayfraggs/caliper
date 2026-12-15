@@ -13,12 +13,15 @@ import typer
 
 from caliper import __version__
 from caliper.config import CaliperConfig, ConfigError, load_config, render_config_yaml
+from caliper.detection import derive_project_id, inspect_project, save_project_inspection
 from caliper.environment import build_minimal_project_record, capture_environment, run_doctor
+from caliper.integrations import CapabilityRegistry, register_detection_capabilities
 from caliper.models import ExitCode
 from caliper.storage import JsonStorage
-from caliper.utils import generate_id, utc_now, utc_now_iso
+from caliper.utils import utc_now, utc_now_iso
 
 CLI_JSON_SCHEMA = "caliper.cli/1"
+INSPECT_JSON_SCHEMA = "caliper.inspect/1"
 
 app = typer.Typer(
     name="caliper",
@@ -129,7 +132,7 @@ def init_cmd(
 
     env = capture_environment()
     cfg = CaliperConfig()
-    project_id = generate_id("proj")
+    project_id = derive_project_id(state.project_root.name)
     project_rec = build_minimal_project_record(
         project_id,
         state.project_root,
@@ -263,3 +266,88 @@ def doctor_cmd(
 
     if not report.ok:
         raise typer.Exit(code=int(ExitCode.GENERAL_FAILURE))
+
+
+@app.command("inspect")
+def inspect_cmd(
+    ctx: typer.Context,
+    deep: Annotated[
+        bool, typer.Option("--deep", help="Scan source imports statically to upgrade findings.")
+    ] = False,
+    save: Annotated[bool, typer.Option("--save", help="Persist `.caliper/project.json`.")] = False,
+    project: Annotated[
+        Path | None, typer.Option("--project", "--root", help="Project root to inspect.")
+    ] = None,
+    json_out: Annotated[bool, typer.Option("--json", help="Emit JSON output.")] = False,
+) -> None:
+    """Inspect a project read-only without executing any project code."""
+    state = _get_ctx(ctx)
+    target = project.resolve() if project is not None else state.project_root
+    report = inspect_project(target, deep=deep)
+    saved_path: Path | None = None
+    if save:
+        saved_path = save_project_inspection(target, report)
+
+    if json_out:
+        payload = report.model_dump(mode="json")
+        payload["schema"] = INSPECT_JSON_SCHEMA
+        if saved_path is not None:
+            payload["saved_to"] = str(saved_path)
+        _emit_json(payload)
+        return
+
+    if state.quiet:
+        return
+
+    typer.echo(f"Project: {report.project_name} ({report.project_id}) [{report.detection_mode}]")
+    if report.truncated:
+        typer.echo(f"Truncated: {', '.join(report.truncation_reasons)}")
+    for r in report.roots:
+        ecos = ", ".join(r.ecosystems) if r.ecosystems else "none (generic)"
+        typer.echo(f"\nRoot: {r.root} | ecosystems: {ecos}")
+        if r.note:
+            typer.echo(f"  Note: {r.note}")
+        for f in r.findings:
+            ver = f" {f.version}" if f.version else ""
+            ev = ", ".join(f"{e.path}:{e.ref}" for e in f.evidence[:2])
+            typer.echo(
+                f"  - [{f.confidence.value}] {f.category.value}: {f.name}{ver} "
+                f"({f.declared_vs_observed.value}) [{ev}]"
+            )
+        for c in r.conflicts:
+            typer.echo(f"  ! Conflict ({c.category}): {c.message}")
+        for m in r.missing_tools:
+            typer.echo(f"  ? Missing: {m}")
+        for s in r.suggestions:
+            typer.echo(f"  * Suggestion: {s.title} — {s.reason}")
+    if saved_path is not None:
+        typer.echo(f"\nSaved project metadata to {saved_path}")
+
+
+@app.command("integrations")
+def integrations_cmd(
+    ctx: typer.Context,
+    json_out: Annotated[bool, typer.Option("--json", help="Emit JSON output.")] = False,
+) -> None:
+    """List registered profiler and benchmark integrations and their capability status."""
+    state = _get_ctx(ctx)
+    reg = register_detection_capabilities(CapabilityRegistry())
+    caps = reg.check_all()
+
+    if json_out:
+        _emit_json(
+            {
+                "schema": CLI_JSON_SCHEMA,
+                "command": "integrations",
+                "ok": True,
+                "integrations": [c.model_dump(mode="json") for c in caps],
+            }
+        )
+        return
+
+    if state.quiet:
+        return
+
+    typer.echo("Registered integrations:")
+    for c in caps:
+        typer.echo(f"  - {c.name} [{c.category}]: {c.status.value} ({c.reason})")

@@ -56,7 +56,7 @@ include = [
 [tool.ruff]
 target-version = "py311"
 line-length = 100
-exclude = ["skills", "scripts", "docs", ".venv", "dist", "build"]
+exclude = ["skills", "scripts", "docs", "tests/fixtures", ".venv", "dist", "build"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM"]

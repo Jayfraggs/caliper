@@ -10,8 +10,8 @@
 
 ## Current status
 
-- **Available today:** the **Caliper** Agent Skill in [skills/caliper/](skills/caliper/SKILL.md) (Markdown-only, zero runtime dependencies, guarded autonomy with GREEN/AMBER/RED tiers) and the **P1 Python toolkit foundation** (`caliper --version`, `init`, `validate`, `doctor`).
-- **Planned (P2–P10):** project inspection, benchmark runner/adapters, profiling, regression detection, experiment lifecycle, and history/reporting. See [docs/ROADMAP.md](docs/ROADMAP.md).
+- **Available today:** the **Caliper** Agent Skill in [skills/caliper/](skills/caliper/SKILL.md) (Markdown-only, zero runtime dependencies, guarded autonomy with GREEN/AMBER/RED tiers) and the **P1–P2 Python toolkit** (`--version`, `init`, `validate`, `doctor`, `inspect`, `integrations`).
+- **Planned (P3–P10):** benchmark runner/adapters, profiling, regression detection, experiment lifecycle, and history/reporting. See [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Quick start (toolkit)
 
@@ -22,6 +22,8 @@ python -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
 caliper --version
 caliper init
+caliper inspect
+caliper integrations
 caliper validate
 caliper doctor --json
 ```
