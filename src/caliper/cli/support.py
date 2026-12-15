@@ -1,0 +1,75 @@
+"""Shared CLI context, JSON output, and config/project loading helpers (L9)."""
+
+from __future__ import annotations
+
+import json
+import logging
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+import typer
+
+from caliper.config import CaliperConfig, ConfigError, load_config
+from caliper.detection import derive_project_id
+from caliper.models import ExitCode
+
+CLI_JSON_SCHEMA = "caliper.cli/1"
+INSPECT_JSON_SCHEMA = "caliper.inspect/1"
+BENCHMARK_JSON_SCHEMA = "caliper.benchmark/1"
+
+
+@dataclass
+class CliContext:
+    project_root: Path
+    verbose: int
+    quiet: bool
+
+
+def emit_json(payload: dict[str, Any]) -> None:
+    typer.echo(json.dumps(payload, indent=2, ensure_ascii=False))
+
+
+def configure_logging(verbose: int, quiet: bool) -> None:
+    if quiet:
+        level = logging.ERROR
+    elif verbose >= 2:
+        level = logging.DEBUG
+    elif verbose == 1:
+        level = logging.INFO
+    else:
+        level = logging.WARNING
+    logging.basicConfig(level=level, format="%(levelname)s %(name)s: %(message)s")
+
+
+def get_ctx(ctx: typer.Context) -> CliContext:
+    if isinstance(ctx.obj, CliContext):
+        return ctx.obj
+    return CliContext(project_root=Path(".").resolve(), verbose=0, quiet=False)
+
+
+def load_project_config_or_exit(project_root: Path, *, json_out: bool = False) -> CaliperConfig:
+    cfg_path = project_root / ".caliper" / "config.yaml"
+    if not cfg_path.is_file():
+        return CaliperConfig()
+    try:
+        return load_config(cfg_path)
+    except ConfigError as exc:
+        if json_out:
+            emit_json({"schema": CLI_JSON_SCHEMA, "ok": False, "error": str(exc)})
+        else:
+            typer.echo(str(exc), err=True)
+        raise typer.Exit(code=int(ExitCode.INVALID_ARGS_OR_CONFIG)) from exc
+
+
+def resolve_project_id(project_root: Path, cfg: CaliperConfig) -> str:
+    proj_path = project_root / cfg.storage.directory / "project.json"
+    if proj_path.is_file():
+        try:
+            data = json.loads(proj_path.read_text(encoding="utf-8"))
+            if isinstance(data.get("project_id"), str):
+                return str(data["project_id"])
+        except (OSError, json.JSONDecodeError):
+            pass
+    name = project_root.name if cfg.project.name == "auto" else cfg.project.name
+    return derive_project_id(name)

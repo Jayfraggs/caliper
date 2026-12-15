@@ -90,7 +90,7 @@ def test_cli_commands_documented_in_cli_reference() -> None:
     doc = (REPO_ROOT / "docs" / "cli-reference.md").read_text(encoding="utf-8")
     res = CliRunner().invoke(app, ["--help"])
     assert res.exit_code == 0
-    for cmd in ("init", "validate", "doctor", "inspect", "integrations"):
+    for cmd in ("init", "validate", "doctor", "inspect", "integrations", "benchmark", "baseline"):
         assert f"`caliper {cmd}`" in doc
         assert cmd in res.stdout
     for opt in (
@@ -104,6 +104,10 @@ def test_cli_commands_documented_in_cli_reference() -> None:
         "--force",
         "--deep",
         "--save",
+        "--suite",
+        "--iterations",
+        "--warmup",
+        "--replace",
     ):
         assert opt in doc
 

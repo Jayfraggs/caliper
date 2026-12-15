@@ -1,0 +1,53 @@
+"""Benchmark adapter registry including deferred D-09 placeholders."""
+
+from __future__ import annotations
+
+from caliper.benchmarking.adapters.base import BenchmarkAdapter
+from caliper.benchmarking.adapters.benchmarkjs_adapter import BenchmarkJsAdapter
+from caliper.benchmarking.adapters.criterion_adapter import CriterionAdapter
+from caliper.benchmarking.adapters.generic import GenericAdapter, NodeProtocolAdapter
+from caliper.benchmarking.adapters.pyperf_adapter import PyperfAdapter
+from caliper.benchmarking.adapters.pytest_bench import PytestBenchmarkAdapter
+from caliper.models import CapabilityResult, CapabilityStatus
+
+DEFERRED_ADAPTERS: dict[str, str] = {
+    "go-test-bench": "Go `go test -bench` adapter is documented, not implemented (D-09)",
+    "jmh": "Java JMH adapter is documented, not implemented (D-09)",
+    "google-benchmark": "C++ Google Benchmark adapter is documented, not implemented (D-09)",
+}
+
+
+class AdapterRegistry:
+    def __init__(self) -> None:
+        self._adapters: dict[str, BenchmarkAdapter] = {}
+        for ad in (
+            GenericAdapter(),
+            NodeProtocolAdapter(),
+            PytestBenchmarkAdapter(),
+            PyperfAdapter(),
+            CriterionAdapter(),
+            BenchmarkJsAdapter(),
+        ):
+            self._adapters[ad.name] = ad
+
+    def get(self, name: str) -> BenchmarkAdapter:
+        if name not in self._adapters:
+            raise KeyError(f"Unknown benchmark adapter: {name}")
+        return self._adapters[name]
+
+    def list_adapters(self) -> list[BenchmarkAdapter]:
+        return [self._adapters[k] for k in sorted(self._adapters)]
+
+    def capability_summary(self) -> list[CapabilityResult]:
+        out = [ad.detect() for ad in self.list_adapters()]
+        for name in sorted(DEFERRED_ADAPTERS):
+            out.append(
+                CapabilityResult(
+                    name=name,
+                    category="benchmark",
+                    status=CapabilityStatus.UNAVAILABLE,
+                    reason=DEFERRED_ADAPTERS[name],
+                    detail={"implemented": False, "real_tool_verified": False},
+                )
+            )
+        return out

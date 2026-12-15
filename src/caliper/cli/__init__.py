@@ -1,18 +1,25 @@
-"""Caliper CLI (L7)."""
+"""Caliper CLI package (L9)."""
 
 from __future__ import annotations
 
-import json
-import logging
 import shutil
-from dataclasses import dataclass
 from pathlib import Path
-from typing import Annotated, Any
+from typing import Annotated
 
 import typer
 
 from caliper import __version__
 from caliper.benchmarking import BenchmarkStore
+from caliper.cli.baseline import baseline_app
+from caliper.cli.benchmark import benchmark_app
+from caliper.cli.support import (
+    CLI_JSON_SCHEMA,
+    INSPECT_JSON_SCHEMA,
+    CliContext,
+    configure_logging,
+    emit_json,
+    get_ctx,
+)
 from caliper.config import CaliperConfig, ConfigError, load_config, render_config_yaml
 from caliper.detection import derive_project_id, inspect_project, save_project_inspection
 from caliper.environment import build_minimal_project_record, capture_environment, run_doctor
@@ -21,38 +28,14 @@ from caliper.models import ExitCode
 from caliper.storage import JsonStorage
 from caliper.utils import utc_now, utc_now_iso
 
-CLI_JSON_SCHEMA = "caliper.cli/1"
-INSPECT_JSON_SCHEMA = "caliper.inspect/1"
-
 app = typer.Typer(
     name="caliper",
     help="Caliper local-first performance engineering toolkit.",
     no_args_is_help=True,
     add_completion=False,
 )
-
-
-@dataclass
-class CliContext:
-    project_root: Path
-    verbose: int
-    quiet: bool
-
-
-def _emit_json(payload: dict[str, Any]) -> None:
-    typer.echo(json.dumps(payload, indent=2, ensure_ascii=False))
-
-
-def _configure_logging(verbose: int, quiet: bool) -> None:
-    if quiet:
-        level = logging.ERROR
-    elif verbose >= 2:
-        level = logging.DEBUG
-    elif verbose == 1:
-        level = logging.INFO
-    else:
-        level = logging.WARNING
-    logging.basicConfig(level=level, format="%(levelname)s %(name)s: %(message)s")
+app.add_typer(benchmark_app, name="benchmark")
+app.add_typer(baseline_app, name="baseline")
 
 
 def _version_callback(value: bool) -> None:
@@ -75,11 +58,7 @@ def main(
     ] = False,
     project: Annotated[
         Path,
-        typer.Option(
-            "--project",
-            "--root",
-            help="Project root directory.",
-        ),
+        typer.Option("--project", "--root", help="Project root directory."),
     ] = Path("."),
     verbose: Annotated[
         int,
@@ -92,18 +71,8 @@ def main(
 ) -> None:
     """Caliper performance engineering CLI."""
     _ = version
-    _configure_logging(verbose, quiet)
-    ctx.obj = CliContext(
-        project_root=project.resolve(),
-        verbose=verbose,
-        quiet=quiet,
-    )
-
-
-def _get_ctx(ctx: typer.Context) -> CliContext:
-    if isinstance(ctx.obj, CliContext):
-        return ctx.obj
-    return CliContext(project_root=Path(".").resolve(), verbose=0, quiet=False)
+    configure_logging(verbose, quiet)
+    ctx.obj = CliContext(project_root=project.resolve(), verbose=verbose, quiet=quiet)
 
 
 @app.command("init")
@@ -118,7 +87,7 @@ def init_cmd(
     json_out: Annotated[bool, typer.Option("--json", help="Emit JSON output.")] = False,
 ) -> None:
     """Initialize `.caliper/` in the project root."""
-    state = _get_ctx(ctx)
+    state = get_ctx(ctx)
     caliper_dir = state.project_root / ".caliper"
     cfg_path = caliper_dir / "config.yaml"
     proj_path = caliper_dir / "project.json"
@@ -126,7 +95,7 @@ def init_cmd(
     if cfg_path.exists() and not force:
         msg = f"Configuration already exists at {cfg_path}. Use --force to back up and overwrite."
         if json_out:
-            _emit_json({"schema": CLI_JSON_SCHEMA, "command": "init", "ok": False, "error": msg})
+            emit_json({"schema": CLI_JSON_SCHEMA, "command": "init", "ok": False, "error": msg})
         else:
             typer.echo(msg, err=True)
         raise typer.Exit(code=int(ExitCode.INVALID_ARGS_OR_CONFIG))
@@ -135,11 +104,7 @@ def init_cmd(
     cfg = CaliperConfig()
     project_id = derive_project_id(state.project_root.name)
     project_rec = build_minimal_project_record(
-        project_id,
-        state.project_root,
-        cfg.project.name,
-        env,
-        created_at_iso=utc_now_iso(),
+        project_id, state.project_root, cfg.project.name, env, created_at_iso=utc_now_iso()
     )
 
     if dry_run:
@@ -152,7 +117,7 @@ def init_cmd(
         if cfg_path.exists() and force:
             actions.insert(0, f"backup {cfg_path} to {caliper_dir / 'backups'}")
         if json_out:
-            _emit_json(
+            emit_json(
                 {
                     "schema": CLI_JSON_SCHEMA,
                     "command": "init",
@@ -168,7 +133,6 @@ def init_cmd(
 
     storage = JsonStorage(caliper_dir)
     storage.ensure_layout()
-
     backup_path: Path | None = None
     if cfg_path.exists() and force:
         backup_dir = caliper_dir / "backups"
@@ -181,7 +145,7 @@ def init_cmd(
     storage.write_json_atomic(proj_path, project_rec)
 
     if json_out:
-        _emit_json(
+        emit_json(
             {
                 "schema": CLI_JSON_SCHEMA,
                 "command": "init",
@@ -202,7 +166,7 @@ def validate_cmd(
     json_out: Annotated[bool, typer.Option("--json", help="Emit JSON output.")] = False,
 ) -> None:
     """Validate `.caliper/config.yaml` and all stored JSON/JSONL records."""
-    state = _get_ctx(ctx)
+    state = get_ctx(ctx)
     caliper_dir = state.project_root / ".caliper"
     cfg_path = caliper_dir / "config.yaml"
 
@@ -220,7 +184,7 @@ def validate_cmd(
 
     ok = not config_errors and not data_errors
     if json_out:
-        _emit_json(
+        emit_json(
             {
                 "schema": CLI_JSON_SCHEMA,
                 "command": "validate",
@@ -248,11 +212,11 @@ def doctor_cmd(
     json_out: Annotated[bool, typer.Option("--json", help="Emit JSON output.")] = False,
 ) -> None:
     """Check environment, dependencies, storage locks, and tool capabilities."""
-    state = _get_ctx(ctx)
+    state = get_ctx(ctx)
     report = run_doctor(state.project_root)
 
     if json_out:
-        _emit_json({"schema": CLI_JSON_SCHEMA, "command": "doctor", **report.to_dict()})
+        emit_json({"schema": CLI_JSON_SCHEMA, "command": "doctor", **report.to_dict()})
     elif not state.quiet:
         typer.echo(
             f"Caliper doctor: OS={report.environment.os_name} "
@@ -273,17 +237,15 @@ def doctor_cmd(
 @app.command("inspect")
 def inspect_cmd(
     ctx: typer.Context,
-    deep: Annotated[
-        bool, typer.Option("--deep", help="Scan source imports statically to upgrade findings.")
-    ] = False,
+    deep: Annotated[bool, typer.Option("--deep", help="Scan source imports statically.")] = False,
     save: Annotated[bool, typer.Option("--save", help="Persist `.caliper/project.json`.")] = False,
     project: Annotated[
-        Path | None, typer.Option("--project", "--root", help="Project root to inspect.")
+        Path | None, typer.Option("--project", "--root", help="Project root.")
     ] = None,
     json_out: Annotated[bool, typer.Option("--json", help="Emit JSON output.")] = False,
 ) -> None:
     """Inspect a project read-only without executing any project code."""
-    state = _get_ctx(ctx)
+    state = get_ctx(ctx)
     target = project.resolve() if project is not None else state.project_root
     report = inspect_project(target, deep=deep)
     saved_path: Path | None = None
@@ -295,7 +257,7 @@ def inspect_cmd(
         payload["schema"] = INSPECT_JSON_SCHEMA
         if saved_path is not None:
             payload["saved_to"] = str(saved_path)
-        _emit_json(payload)
+        emit_json(payload)
         return
 
     if state.quiet:
@@ -332,12 +294,12 @@ def integrations_cmd(
     json_out: Annotated[bool, typer.Option("--json", help="Emit JSON output.")] = False,
 ) -> None:
     """List registered profiler and benchmark integrations and their capability status."""
-    state = _get_ctx(ctx)
+    state = get_ctx(ctx)
     reg = register_detection_capabilities(CapabilityRegistry())
     caps = reg.check_all()
 
     if json_out:
-        _emit_json(
+        emit_json(
             {
                 "schema": CLI_JSON_SCHEMA,
                 "command": "integrations",

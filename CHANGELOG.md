@@ -2,6 +2,22 @@
 
 All notable changes to this project are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [2.0.0a1] - 2026-12-15
+
+First V2 Alpha release of the Caliper Python toolkit (`caliper-perf`).
+
+### Added
+
+- Benchmark run lifecycle (`BenchmarkExecutor`): correctness gate before measurement (D-11), `CommandRunner` execution, run lock (`.caliper/cache/run.lock`, exit `9`), interrupted-run crash recovery, partial-sample preservation, and exit-code mapping (`3`, `5`, `6`, `7`, `8`, `9`).
+- Benchmark adapters: `generic`, `node-protocol`, `pytest-benchmark` (verified on `5.3.1`), `pyperf` (verified on `2.11.0`), `criterion` (fixture-tested), `benchmarkjs` (fixture-tested), and deferred D-09 placeholders (`go-test-bench`, `jmh`, `google-benchmark`).
+- `caliper benchmark` (`run`, `new`, `validate`, `runs`, `show`, `compare`, `adapters`) and `caliper baseline` (`create`, `list`, `show`) CLI sub-apps.
+
+### Known limitations
+
+- `criterion` and `benchmarkjs` adapters are fixture-tested only (real `cargo bench` / `npm install benchmark` not run).
+- Windows, macOS, Python 3.11/3.13, and GitHub Actions CI have not executed yet.
+- Profiling (P5), regression verdicts (P6), guided optimisation (P7), and history/reporting (P8) are not yet implemented.
+
 ## [Unreleased]
 
 ### Changed

@@ -53,6 +53,21 @@ List registered profiler and benchmark integrations with their seven-state capab
 
 - `--json` — Emit JSON output.
 
+### `caliper benchmark`
+
+Run benchmarks (`caliper benchmark --suite core` or `caliper benchmark --name <name>`, with `caliper benchmark run` as an explicit alias).
+
+- `--list`, `--name`, `--suite`, `--file`, `--iterations`, `--warmup`, `--baseline`, `--save-baseline`, `--report`, `--dry-run`, `--timeout`, `--json`
+- Subcommands: `caliper benchmark new`, `caliper benchmark validate`, `caliper benchmark runs`, `caliper benchmark show`, `caliper benchmark compare`, `caliper benchmark adapters`
+
+### `caliper baseline`
+
+Manage immutable baselines (`caliper.benchmark/1`).
+
+- `caliper baseline create RUN_ID [--replace] [--json]`
+- `caliper baseline list [--name NAME] [--json]`
+- `caliper baseline show BENCHMARK_NAME [--json]`
+
 ## Exit Codes
 
 | Code | Name | Meaning |

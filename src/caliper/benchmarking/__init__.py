@@ -1,5 +1,15 @@
 """L6 benchmarking core package."""
 
+from caliper.benchmarking.adapters import (
+    AdapterRegistry,
+    BenchmarkAdapter,
+    BenchmarkJsAdapter,
+    CriterionAdapter,
+    GenericAdapter,
+    NodeProtocolAdapter,
+    PyperfAdapter,
+    PytestBenchmarkAdapter,
+)
 from caliper.benchmarking.definitions import (
     DEFAULT_ITERATIONS,
     DEFAULT_MINIMUM_SAMPLES,
@@ -7,6 +17,13 @@ from caliper.benchmarking.definitions import (
     DefinitionError,
     load_definition,
     resolve_sampling_plan,
+)
+from caliper.benchmarking.executor import (
+    AdapterUnavailableError,
+    BenchmarkExecutor,
+    RunLockHeldError,
+    recover_interrupted_runs,
+    status_to_exit_code,
 )
 from caliper.benchmarking.models import (
     BaselineRecord,
@@ -38,28 +55,39 @@ from caliper.benchmarking.statistics import (
 from caliper.benchmarking.store import BaselineError, BaselineExistsError, BenchmarkStore
 
 __all__ = [
+    "AdapterRegistry",
+    "AdapterUnavailableError",
     "BaselineError",
     "BaselineExistsError",
     "BaselineRecord",
+    "BenchmarkAdapter",
     "BenchmarkAdapterName",
     "BenchmarkCategory",
     "BenchmarkDefinition",
+    "BenchmarkExecutor",
+    "BenchmarkJsAdapter",
     "BenchmarkRun",
     "BenchmarkStatus",
     "BenchmarkStore",
     "ConfidenceInterval",
+    "CriterionAdapter",
     "DEFAULT_ITERATIONS",
     "DEFAULT_MINIMUM_SAMPLES",
     "DEFAULT_WARMUP",
     "DefinitionError",
+    "GenericAdapter",
     "InputProvenance",
     "MetricDirection",
     "MetricSpec",
     "MetricSummary",
+    "NodeProtocolAdapter",
     "PercentileValue",
+    "PyperfAdapter",
+    "PytestBenchmarkAdapter",
     "RawMetricSamples",
     "ReliabilityContext",
     "ReliabilityFlag",
+    "RunLockHeldError",
     "SamplingPlan",
     "SamplingValue",
     "bootstrap_median_ci",
@@ -68,7 +96,9 @@ __all__ = [
     "evaluate_reliability",
     "load_definition",
     "percentile_r7",
+    "recover_interrupted_runs",
     "resolve_sampling_plan",
+    "status_to_exit_code",
     "student_t_975",
     "summarize_samples",
 ]

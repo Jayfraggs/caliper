@@ -1,0 +1,536 @@
+"""`caliper benchmark` CLI sub-app (L9)."""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Annotated
+
+import typer
+import yaml
+
+from caliper.benchmarking import (
+    AdapterRegistry,
+    AdapterUnavailableError,
+    BaselineError,
+    BenchmarkAdapterName,
+    BenchmarkDefinition,
+    BenchmarkExecutor,
+    BenchmarkStatus,
+    BenchmarkStore,
+    DefinitionError,
+    RunLockHeldError,
+    load_definition,
+    resolve_sampling_plan,
+    status_to_exit_code,
+)
+from caliper.cli.support import (
+    BENCHMARK_JSON_SCHEMA,
+    emit_json,
+    get_ctx,
+    load_project_config_or_exit,
+    resolve_project_id,
+)
+from caliper.comparison import compare_runs
+from caliper.detection import inspect_project
+from caliper.models import ExitCode
+from caliper.safety import SafetyBlockedError
+from caliper.storage import JsonStorage, StorageError
+
+benchmark_app = typer.Typer(
+    name="benchmark",
+    help="Define, run, list, compare, and validate benchmarks.",
+    invoke_without_command=True,
+)
+
+
+def _discover_definitions(
+    project_root: Path, caliper_dir_name: str
+) -> list[tuple[Path, BenchmarkDefinition]]:
+    defs_dir = project_root / caliper_dir_name / "benchmarks" / "definitions"
+    if not defs_dir.is_dir():
+        return []
+    out: list[tuple[Path, BenchmarkDefinition]] = []
+    for p in sorted(defs_dir.glob("*.yaml")) + sorted(defs_dir.glob("*.yml")):
+        out.append((p, load_definition(p)))
+    return out
+
+
+def _execute_benchmark_run(
+    ctx: typer.Context,
+    *,
+    list_defs: bool,
+    name: str | None,
+    suite: str | None,
+    file: Path | None,
+    iterations: int | None,
+    warmup: int | None,
+    json_out: bool,
+    baseline_id: str | None,
+    save_baseline: bool,
+    report_out: bool,
+    dry_run: bool,
+    timeout: int | None,
+) -> None:
+    _ = report_out
+    state = get_ctx(ctx)
+    cfg = load_project_config_or_exit(state.project_root, json_out=json_out)
+
+    try:
+        if file is not None:
+            defs = [(file, load_definition(file))]
+        else:
+            defs = _discover_definitions(state.project_root, cfg.storage.directory)
+    except DefinitionError as exc:
+        if json_out:
+            emit_json({"schema": BENCHMARK_JSON_SCHEMA, "ok": False, "error": str(exc)})
+        else:
+            typer.echo(str(exc), err=True)
+        raise typer.Exit(code=int(ExitCode.INVALID_ARGS_OR_CONFIG)) from exc
+
+    if name is not None:
+        defs = [(p, d) for p, d in defs if d.name == name]
+    if suite is not None:
+        defs = [(p, d) for p, d in defs if suite in d.suite]
+
+    if list_defs:
+        items = [
+            {
+                "name": d.name,
+                "category": d.category.value,
+                "adapter": d.adapter.value,
+                "suite": d.suite,
+                "path": str(p),
+            }
+            for p, d in defs
+        ]
+        if json_out:
+            emit_json(
+                {"schema": BENCHMARK_JSON_SCHEMA, "command": "benchmark.list", "definitions": items}
+            )
+        else:
+            for item in items:
+                typer.echo(f"- {item['name']} [{item['adapter']}] ({item['path']})")
+        return
+
+    if not defs:
+        msg = "No matching benchmark definitions found."
+        if json_out:
+            emit_json({"schema": BENCHMARK_JSON_SCHEMA, "ok": False, "error": msg})
+        else:
+            typer.echo(msg, err=True)
+        raise typer.Exit(code=int(ExitCode.INVALID_ARGS_OR_CONFIG))
+
+    if dry_run:
+        previews = []
+        reg = AdapterRegistry()
+        for _, d in defs:
+            ad = reg.get(d.adapter.value)
+            plan = resolve_sampling_plan(
+                d,
+                cfg,
+                cli_warmup=warmup,
+                cli_iterations=iterations,
+                adapter_honor_mode=ad.sampling_honor_mode,
+            )
+            inv = ad.build_invocation(
+                d,
+                plan,
+                (state.project_root / d.working_dir).resolve(),
+                state.project_root / cfg.storage.directory / "cache" / "dry_run",
+            )
+            previews.append(
+                {
+                    "name": d.name,
+                    "adapter": d.adapter.value,
+                    "argv": list(inv.argv),
+                    "cwd": str((state.project_root / d.working_dir).resolve()),
+                    "env_keys": sorted(inv.env.keys()),
+                    "timeout_seconds": timeout
+                    or d.timeout_seconds
+                    or cfg.benchmarking.timeout_seconds,
+                    "sampling_plan": plan.model_dump(mode="json"),
+                }
+            )
+        if json_out:
+            emit_json({"schema": BENCHMARK_JSON_SCHEMA, "dry_run": True, "benchmarks": previews})
+        else:
+            for pv in previews:
+                typer.echo(
+                    f"[dry-run] {pv['name']} ({pv['adapter']}): argv={pv['argv']} cwd={pv['cwd']}"
+                )
+        return
+
+    executor = BenchmarkExecutor(state.project_root, cfg)
+    project_id = resolve_project_id(state.project_root, cfg)
+    runs_out: list[dict[str, object]] = []
+    worst_exit = ExitCode.SUCCESS
+
+    for _, d in defs:
+        try:
+            run = executor.run_definition(
+                d,
+                project_id=project_id,
+                cli_warmup=warmup,
+                cli_iterations=iterations,
+                cli_timeout=timeout,
+            )
+        except RunLockHeldError as exc:
+            if json_out:
+                emit_json({"schema": BENCHMARK_JSON_SCHEMA, "ok": False, "error": str(exc)})
+            else:
+                typer.echo(str(exc), err=True)
+            raise typer.Exit(code=int(ExitCode.RUN_LOCK_HELD)) from exc
+        except AdapterUnavailableError as exc:
+            if json_out:
+                emit_json({"schema": BENCHMARK_JSON_SCHEMA, "ok": False, "error": str(exc)})
+            else:
+                typer.echo(str(exc), err=True)
+            raise typer.Exit(code=int(ExitCode.TOOL_UNAVAILABLE)) from exc
+        except SafetyBlockedError as exc:
+            if json_out:
+                emit_json({"schema": BENCHMARK_JSON_SCHEMA, "ok": False, "error": str(exc)})
+            else:
+                typer.echo(str(exc), err=True)
+            raise typer.Exit(code=int(ExitCode.SAFETY_BLOCKED)) from exc
+
+        code = status_to_exit_code(run.status)
+        if code != ExitCode.SUCCESS and worst_exit == ExitCode.SUCCESS:
+            worst_exit = code
+
+        saved_base_id: str | None = None
+        if save_baseline and run.status == BenchmarkStatus.COMPLETED:
+            try:
+                base = executor.store.save_baseline(run, replace=True)
+                saved_base_id = base.id
+            except BaselineError:
+                pass
+
+        comp_dict: dict[str, object] | None = None
+        if baseline_id and run.status == BenchmarkStatus.COMPLETED:
+            try:
+                base_run = executor.store.get_run(baseline_id)
+                comp_dict = compare_runs(base_run, run).model_dump(mode="json")
+            except StorageError:
+                comp_dict = {"error": f"Baseline run {baseline_id!r} not found"}
+
+        if not json_out and not state.quiet:
+            typer.echo(f"Run {run.id} ({run.definition_name}): status={run.status.value}")
+            for m_name, m_sum in run.summaries.items():
+                typer.echo(f"  {m_name}: n={m_sum.count} median={m_sum.median} {m_sum.unit}")
+
+        runs_out.append(
+            {
+                "run": run.model_dump(mode="json"),
+                "saved_baseline_id": saved_base_id,
+                "informational_comparison": comp_dict,
+            }
+        )
+
+    if json_out:
+        emit_json(
+            {
+                "schema": BENCHMARK_JSON_SCHEMA,
+                "command": "benchmark.run",
+                "ok": worst_exit == ExitCode.SUCCESS,
+                "results": runs_out,
+            }
+        )
+
+    if worst_exit != ExitCode.SUCCESS:
+        raise typer.Exit(code=int(worst_exit))
+
+
+@benchmark_app.callback(invoke_without_command=True)
+def benchmark_main(
+    ctx: typer.Context,
+    list_defs: Annotated[bool, typer.Option("--list", help="List matching definitions.")] = False,
+    name: Annotated[str | None, typer.Option("--name", help="Benchmark name to run.")] = None,
+    suite: Annotated[str | None, typer.Option("--suite", help="Suite tag to run.")] = None,
+    file: Annotated[Path | None, typer.Option("--file", help="Path to definition YAML.")] = None,
+    iterations: Annotated[
+        int | None, typer.Option("--iterations", help="Measurement iterations.")
+    ] = None,
+    warmup: Annotated[int | None, typer.Option("--warmup", help="Warmup iterations.")] = None,
+    json_out: Annotated[bool, typer.Option("--json", help="Emit JSON output.")] = False,
+    baseline: Annotated[
+        str | None, typer.Option("--baseline", help="Run ID for informational comparison.")
+    ] = None,
+    save_baseline: Annotated[
+        bool, typer.Option("--save-baseline", help="Save completed run as baseline.")
+    ] = False,
+    report: Annotated[bool, typer.Option("--report", help="Include detailed summary.")] = False,
+    dry_run: Annotated[
+        bool, typer.Option("--dry-run", help="Show planned invocation without running.")
+    ] = False,
+    timeout: Annotated[int | None, typer.Option("--timeout", help="Timeout in seconds.")] = None,
+) -> None:
+    """Run benchmarks or invoke a benchmark subcommand."""
+    if ctx.invoked_subcommand is not None:
+        return
+    _execute_benchmark_run(
+        ctx,
+        list_defs=list_defs,
+        name=name,
+        suite=suite,
+        file=file,
+        iterations=iterations,
+        warmup=warmup,
+        json_out=json_out,
+        baseline_id=baseline,
+        save_baseline=save_baseline,
+        report_out=report,
+        dry_run=dry_run,
+        timeout=timeout,
+    )
+
+
+@benchmark_app.command("run")
+def benchmark_run_cmd(
+    ctx: typer.Context,
+    list_defs: Annotated[bool, typer.Option("--list", help="List matching definitions.")] = False,
+    name: Annotated[str | None, typer.Option("--name", help="Benchmark name to run.")] = None,
+    suite: Annotated[str | None, typer.Option("--suite", help="Suite tag to run.")] = None,
+    file: Annotated[Path | None, typer.Option("--file", help="Path to definition YAML.")] = None,
+    iterations: Annotated[
+        int | None, typer.Option("--iterations", help="Measurement iterations.")
+    ] = None,
+    warmup: Annotated[int | None, typer.Option("--warmup", help="Warmup iterations.")] = None,
+    json_out: Annotated[bool, typer.Option("--json", help="Emit JSON output.")] = False,
+    baseline: Annotated[
+        str | None, typer.Option("--baseline", help="Run ID for informational comparison.")
+    ] = None,
+    save_baseline: Annotated[
+        bool, typer.Option("--save-baseline", help="Save completed run as baseline.")
+    ] = False,
+    report: Annotated[bool, typer.Option("--report", help="Include detailed summary.")] = False,
+    dry_run: Annotated[
+        bool, typer.Option("--dry-run", help="Show planned invocation without running.")
+    ] = False,
+    timeout: Annotated[int | None, typer.Option("--timeout", help="Timeout in seconds.")] = None,
+) -> None:
+    """Run one or more benchmark definitions."""
+    _execute_benchmark_run(
+        ctx,
+        list_defs=list_defs,
+        name=name,
+        suite=suite,
+        file=file,
+        iterations=iterations,
+        warmup=warmup,
+        json_out=json_out,
+        baseline_id=baseline,
+        save_baseline=save_baseline,
+        report_out=report,
+        dry_run=dry_run,
+        timeout=timeout,
+    )
+
+
+@benchmark_app.command("new")
+def benchmark_new_cmd(
+    ctx: typer.Context,
+    name: Annotated[str, typer.Option("--name", help="Definition name.")] = "microbenchmark",
+    adapter: Annotated[
+        BenchmarkAdapterName | None, typer.Option("--adapter", help="Adapter name.")
+    ] = None,
+    command: Annotated[
+        list[str] | None, typer.Option("--command", help="Command argv tokens.")
+    ] = None,
+    suite: Annotated[list[str] | None, typer.Option("--suite", help="Suite tags.")] = None,
+    from_inspect: Annotated[
+        bool, typer.Option("--from-inspect", help="Infer adapter from `caliper inspect`.")
+    ] = True,
+    json_out: Annotated[bool, typer.Option("--json", help="Emit JSON output.")] = False,
+) -> None:
+    """Scaffold a benchmark definition under `.caliper/benchmarks/definitions/`."""
+    state = get_ctx(ctx)
+    cfg = load_project_config_or_exit(state.project_root, json_out=json_out)
+    chosen_adapter = adapter or BenchmarkAdapterName.GENERIC
+    if adapter is None and from_inspect:
+        rep = inspect_project(state.project_root)
+        for r in rep.roots:
+            for f in r.findings:
+                if f.category.value == "benchmark_framework":
+                    if f.name == "pytest-benchmark":
+                        chosen_adapter = BenchmarkAdapterName.PYTEST_BENCHMARK
+                    elif f.name == "pyperf":
+                        chosen_adapter = BenchmarkAdapterName.PYPERF
+                    elif f.name == "criterion":
+                        chosen_adapter = BenchmarkAdapterName.CRITERION
+                    elif f.name == "benchmark.js":
+                        chosen_adapter = BenchmarkAdapterName.BENCHMARKJS
+
+    defn = BenchmarkDefinition(
+        name=name,
+        adapter=chosen_adapter,
+        command=command or ["python3", "-c", "pass"],
+        suite=suite or ["core"],
+    )
+    defs_dir = state.project_root / cfg.storage.directory / "benchmarks" / "definitions"
+    defs_dir.mkdir(parents=True, exist_ok=True)
+    out_path = defs_dir / f"{name}.yaml"
+    out_path.write_text(
+        yaml.safe_dump(defn.model_dump(mode="json"), sort_keys=False),
+        encoding="utf-8",
+        newline="\n",
+    )
+    if json_out:
+        emit_json(
+            {"schema": BENCHMARK_JSON_SCHEMA, "command": "benchmark.new", "path": str(out_path)}
+        )
+    else:
+        typer.echo(f"Created benchmark definition: {out_path} (adapter={chosen_adapter.value})")
+
+
+@benchmark_app.command("validate")
+def benchmark_validate_cmd(
+    ctx: typer.Context,
+    json_out: Annotated[bool, typer.Option("--json", help="Emit JSON output.")] = False,
+) -> None:
+    """Validate benchmark definitions and stored runs."""
+    state = get_ctx(ctx)
+    cfg = load_project_config_or_exit(state.project_root, json_out=json_out)
+    errors: list[str] = []
+    defs_dir = state.project_root / cfg.storage.directory / "benchmarks" / "definitions"
+    if defs_dir.is_dir():
+        for p in sorted(defs_dir.glob("*.yaml")) + sorted(defs_dir.glob("*.yml")):
+            try:
+                load_definition(p)
+            except DefinitionError as exc:
+                errors.append(str(exc))
+
+    store = BenchmarkStore(JsonStorage(state.project_root / cfg.storage.directory))
+    errors.extend(store.validate_runs_and_baselines())
+    ok = not errors
+    if json_out:
+        emit_json(
+            {
+                "schema": BENCHMARK_JSON_SCHEMA,
+                "command": "benchmark.validate",
+                "ok": ok,
+                "errors": errors,
+            }
+        )
+    elif ok:
+        typer.echo("All benchmark definitions and stored runs are valid.")
+    else:
+        for e in errors:
+            typer.echo(e, err=True)
+    if not ok:
+        raise typer.Exit(code=int(ExitCode.VALIDATION_OR_CORRECTNESS_FAILURE))
+
+
+@benchmark_app.command("runs")
+def benchmark_runs_cmd(
+    ctx: typer.Context,
+    name: Annotated[str | None, typer.Option("--name", help="Filter by definition name.")] = None,
+    status: Annotated[
+        BenchmarkStatus | None, typer.Option("--status", help="Filter by status.")
+    ] = None,
+    json_out: Annotated[bool, typer.Option("--json", help="Emit JSON output.")] = False,
+) -> None:
+    """List stored benchmark runs."""
+    state = get_ctx(ctx)
+    cfg = load_project_config_or_exit(state.project_root, json_out=json_out)
+    store = BenchmarkStore(JsonStorage(state.project_root / cfg.storage.directory))
+    runs = store.list_runs(definition_name=name, status=status)
+    if json_out:
+        emit_json(
+            {
+                "schema": BENCHMARK_JSON_SCHEMA,
+                "command": "benchmark.runs",
+                "runs": [r.model_dump(mode="json") for r in runs],
+            }
+        )
+        return
+    for r in runs:
+        typer.echo(f"{r.id}  {r.definition_name}  {r.status.value}  {r.started_at.isoformat()}")
+
+
+@benchmark_app.command("show")
+def benchmark_show_cmd(
+    ctx: typer.Context,
+    run_id: Annotated[str, typer.Argument(help="Benchmark run ID.")],
+    json_out: Annotated[bool, typer.Option("--json", help="Emit JSON output.")] = False,
+) -> None:
+    """Show a stored benchmark run summary."""
+    state = get_ctx(ctx)
+    cfg = load_project_config_or_exit(state.project_root, json_out=json_out)
+    store = BenchmarkStore(JsonStorage(state.project_root / cfg.storage.directory))
+    try:
+        run = store.get_run(run_id)
+    except StorageError as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(code=int(ExitCode.GENERAL_FAILURE)) from exc
+    if json_out:
+        emit_json(
+            {
+                "schema": BENCHMARK_JSON_SCHEMA,
+                "command": "benchmark.show",
+                "run": run.model_dump(mode="json"),
+            }
+        )
+        return
+    typer.echo(f"Run {run.id} ({run.definition_name}): status={run.status.value}")
+    for m, s in run.summaries.items():
+        typer.echo(f"  {m}: n={s.count} median={s.median} mean={s.mean} {s.unit}")
+
+
+@benchmark_app.command("compare")
+def benchmark_compare_cmd(
+    ctx: typer.Context,
+    run_a: Annotated[str, typer.Argument(help="Baseline run ID.")],
+    run_b: Annotated[str, typer.Argument(help="Candidate run ID.")],
+    json_out: Annotated[bool, typer.Option("--json", help="Emit JSON output.")] = False,
+) -> None:
+    """Informationally compare two stored benchmark runs (no regression verdict)."""
+    state = get_ctx(ctx)
+    cfg = load_project_config_or_exit(state.project_root, json_out=json_out)
+    store = BenchmarkStore(JsonStorage(state.project_root / cfg.storage.directory))
+    try:
+        a = store.get_run(run_a)
+        b = store.get_run(run_b)
+    except StorageError as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(code=int(ExitCode.GENERAL_FAILURE)) from exc
+    comp = compare_runs(a, b)
+    if json_out:
+        emit_json(
+            {
+                "schema": BENCHMARK_JSON_SCHEMA,
+                "command": "benchmark.compare",
+                "comparison": comp.model_dump(mode="json"),
+            }
+        )
+        return
+    typer.echo(
+        f"Comparing {a.id} -> {b.id} (definition match: {comp.definition_fingerprint_match})"
+    )
+    for m in comp.metrics:
+        typer.echo(
+            f"  {m.metric}: {m.neutral_description} (n={m.baseline_count} vs {m.candidate_count})"
+        )
+
+
+@benchmark_app.command("adapters")
+def benchmark_adapters_cmd(
+    ctx: typer.Context,
+    json_out: Annotated[bool, typer.Option("--json", help="Emit JSON output.")] = False,
+) -> None:
+    """List benchmark adapters, capability statuses, and sampling support."""
+    _ = ctx
+    reg = AdapterRegistry()
+    caps = reg.capability_summary()
+    if json_out:
+        emit_json(
+            {
+                "schema": BENCHMARK_JSON_SCHEMA,
+                "command": "benchmark.adapters",
+                "adapters": [c.model_dump(mode="json") for c in caps],
+            }
+        )
+        return
+    for c in caps:
+        verified = c.detail.get("real_tool_verified", False)
+        tag = "Verified" if verified else "real tool NOT RUN"
+        typer.echo(f"- {c.name}: {c.status.value} ({tag}) — {c.reason}")
