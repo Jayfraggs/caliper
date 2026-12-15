@@ -1,0 +1,123 @@
+"""Config schema migration framework (D-16)."""
+
+from __future__ import annotations
+
+import copy
+import os
+import shutil
+from collections.abc import Callable
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+from caliper.utils import utc_now
+
+MigrationFn = Callable[[dict[str, Any]], dict[str, Any]]
+
+
+class ConfigMigrationError(Exception):
+    """Raised when configuration migration cannot proceed."""
+
+
+def _parse_version(version: str) -> tuple[int, ...]:
+    parts = version.split(".")
+    if len(parts) < 2 or not all(p.isdigit() for p in parts):
+        raise ConfigMigrationError(f"Invalid schema_version {version!r}; expected 'MAJOR.MINOR'.")
+    return tuple(int(p) for p in parts)
+
+
+@dataclass(frozen=True)
+class MigrationStep:
+    from_version: str
+    to_version: str
+    fn: MigrationFn
+
+
+class MigrationRegistry:
+    """Ordered registry of raw-dict config migrations."""
+
+    def __init__(self) -> None:
+        self._steps: list[MigrationStep] = []
+
+    def register(self, from_version: str, to_version: str, fn: MigrationFn) -> None:
+        if _parse_version(to_version) <= _parse_version(from_version):
+            raise ValueError(f"Migration must advance version: {from_version} -> {to_version}")
+        self._steps.append(MigrationStep(from_version, to_version, fn))
+
+    def plan(self, current: str, target: str) -> list[MigrationStep]:
+        cur_t = _parse_version(current)
+        tgt_t = _parse_version(target)
+        if cur_t == tgt_t:
+            return []
+        if cur_t > tgt_t:
+            raise ConfigMigrationError(f"Refusing to downgrade config from {current} to {target}.")
+
+        steps: list[MigrationStep] = []
+        cursor = current
+        while _parse_version(cursor) < tgt_t:
+            matches = [s for s in self._steps if s.from_version == cursor]
+            if not matches:
+                raise ConfigMigrationError(f"No migration path from {cursor} to {target}.")
+            step = matches[0]
+            steps.append(step)
+            cursor = step.to_version
+        return steps
+
+    def migrate_dict(
+        self, raw: dict[str, Any], target_version: str
+    ) -> tuple[dict[str, Any], list[str]]:
+        current = str(raw.get("schema_version", ""))
+        if not current:
+            raise ConfigMigrationError("Missing schema_version in config.")
+        steps = self.plan(current, target_version)
+        if not steps:
+            return copy.deepcopy(raw), []
+
+        data = copy.deepcopy(raw)
+        applied: list[str] = []
+        for step in steps:
+            data = step.fn(data)
+            data["schema_version"] = step.to_version
+            applied.append(f"{step.from_version}->{step.to_version}")
+        return data, applied
+
+    def migrate_file(
+        self,
+        config_path: Path,
+        backup_dir: Path,
+        target_version: str,
+        *,
+        dry_run: bool = False,
+    ) -> tuple[dict[str, Any], list[str], Path | None]:
+        raw_text = config_path.read_text(encoding="utf-8")
+        loaded = yaml.safe_load(raw_text)
+        if not isinstance(loaded, dict):
+            raise ConfigMigrationError(f"{config_path}: expected a YAML mapping.")
+
+        migrated, applied = self.migrate_dict(loaded, target_version)
+        if not applied or dry_run:
+            return migrated, applied, None
+
+        backup_dir.mkdir(parents=True, exist_ok=True)
+        stamp = utc_now().strftime("%Y%m%dT%H%M%SZ")
+        backup_path = backup_dir / f"{stamp}-{config_path.name}"
+        shutil.copy2(config_path, backup_path)
+
+        tmp_path = config_path.with_name(f".{config_path.name}.tmp.{os.getpid()}")
+        try:
+            rendered = yaml.safe_dump(migrated, sort_keys=False, allow_unicode=True)
+            with tmp_path.open("w", encoding="utf-8", newline="\n") as handle:
+                handle.write(rendered)
+                handle.flush()
+                os.fsync(handle.fileno())
+            os.replace(tmp_path, config_path)
+        finally:
+            if tmp_path.exists():
+                tmp_path.unlink(missing_ok=True)
+
+        return migrated, applied, backup_path
+
+
+DEFAULT_MIGRATIONS = MigrationRegistry()
