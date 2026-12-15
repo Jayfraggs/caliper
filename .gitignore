@@ -1,0 +1,36 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.venv/
+venv/
+dist/
+build/
+*.egg-info/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Node
+node_modules/
+
+# Rust fixtures
+tests/fixtures/**/target/
+
+# OS junk
+.DS_Store
+Thumbs.db
+
+# Local Caliper dogfooding & handoff archives
+/.caliper/
+handoff/
+
+# Editors
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
