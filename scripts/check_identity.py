@@ -19,6 +19,7 @@ ALLOWLIST_EXACT = {
     "CHANGELOG.md",
     "docs/audits/v1-audit.md",
     "docs/decisions.md",
+    "docs/migration-plan.md",
     "scripts/check_identity.py",
 }
 ALLOWLIST_PREFIXES = (
