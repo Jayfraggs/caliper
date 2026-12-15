@@ -120,4 +120,28 @@ class MigrationRegistry:
         return migrated, applied, backup_path
 
 
+def _migrate_1_0_to_1_1(raw: dict[str, Any]) -> dict[str, Any]:
+    """Migrate config schema 1.0 -> 1.1 without discarding unknown keys."""
+    storage = raw.setdefault("storage", {})
+    if isinstance(storage, dict):
+        storage.setdefault("retain_raw_data", True)
+    safety = raw.setdefault("safety", {})
+    if isinstance(safety, dict):
+        safety.setdefault("max_parallel_benchmarks", 1)
+    raw.setdefault(
+        "benchmarking",
+        {
+            "warmup_iterations": 5,
+            "measurement_iterations": 30,
+            "minimum_samples": 20,
+            "timeout_seconds": 300,
+            "save_raw_samples": True,
+            "extra_env_vars": [],
+            "reliability": {"max_cv_warning": 0.25},
+        },
+    )
+    return raw
+
+
 DEFAULT_MIGRATIONS = MigrationRegistry()
+DEFAULT_MIGRATIONS.register("1.0", "1.1", _migrate_1_0_to_1_1)

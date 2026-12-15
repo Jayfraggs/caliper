@@ -1,0 +1,22 @@
+schema_version: "1.0"
+name: example-microbenchmark
+category: microbenchmark
+adapter: generic
+command:
+  - python3
+  - -m
+  - my_benchmark
+working_dir: "."
+env: {}
+timeout_seconds: 300
+warmup_iterations: 5
+measurement_iterations: 30
+minimum_samples: 20
+correctness_command: null
+suite:
+  - core
+metrics:
+  - name: duration_ms
+    unit: ms
+    direction: lower_is_better
+inputs: []

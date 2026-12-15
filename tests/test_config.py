@@ -22,14 +22,14 @@ def test_valid_default_config_round_trip(tmp_path: Path) -> None:
     cfg_path = tmp_path / "config.yaml"
     cfg_path.write_text(render_config_yaml(CaliperConfig()), encoding="utf-8")
     loaded = load_config(cfg_path)
-    assert loaded.schema_version == "1.0"
+    assert loaded.schema_version == "1.1"
     assert loaded.safety.autonomy == "guarded"
 
 
 def test_unknown_key_fails_with_file_and_key_path(tmp_path: Path) -> None:
     cfg_path = tmp_path / "config.yaml"
     cfg_path.write_text(
-        "schema_version: '1.0'\nsafety:\n  autonomy: guarded\n  typo_key: true\n",
+        "schema_version: '1.1'\nsafety:\n  autonomy: guarded\n  typo_key: true\n",
         encoding="utf-8",
     )
     with pytest.raises(ConfigError) as exc:
@@ -42,7 +42,7 @@ def test_unknown_key_fails_with_file_and_key_path(tmp_path: Path) -> None:
 def test_non_guarded_autonomy_rejected(tmp_path: Path) -> None:
     cfg_path = tmp_path / "config.yaml"
     cfg_path.write_text(
-        "schema_version: '1.0'\nsafety:\n  autonomy: full\n",
+        "schema_version: '1.1'\nsafety:\n  autonomy: full\n",
         encoding="utf-8",
     )
     with pytest.raises(ConfigError, match="safety.autonomy"):

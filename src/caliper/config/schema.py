@@ -1,4 +1,4 @@
-"""Caliper configuration schema 1.0 (P1 keys only, per D-08)."""
+"""Caliper configuration schema 1.1 (P1 + P3 keys, per D-08 and D-16)."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-CURRENT_CONFIG_VERSION = "1.0"
+CURRENT_CONFIG_VERSION = "1.1"
 
 
 class ProjectConfig(BaseModel):
@@ -28,6 +28,25 @@ class StorageConfig(BaseModel):
 
     backend: Literal["json"] = "json"
     directory: str = Field(default=".caliper", min_length=1)
+    retain_raw_data: bool = True
+
+
+class ReliabilityThresholdsConfig(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    max_cv_warning: float = Field(default=0.25, gt=0.0)
+
+
+class BenchmarkingConfig(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    warmup_iterations: int = Field(default=5, ge=0)
+    measurement_iterations: int = Field(default=30, ge=1)
+    minimum_samples: int = Field(default=20, ge=1)
+    timeout_seconds: int = Field(default=300, ge=1)
+    save_raw_samples: bool = True
+    extra_env_vars: list[str] = Field(default_factory=list)
+    reliability: ReliabilityThresholdsConfig = Field(default_factory=ReliabilityThresholdsConfig)
 
 
 class SafetyConfig(BaseModel):
@@ -38,15 +57,17 @@ class SafetyConfig(BaseModel):
     require_approval_for_dependencies: bool = True
     require_approval_for_destructive_operations: bool = True
     default_timeout_seconds: int = Field(default=300, ge=1)
+    max_parallel_benchmarks: int = Field(default=1, ge=1)
 
 
 class CaliperConfig(BaseModel):
-    """Top-level configuration model for schema 1.0."""
+    """Top-level configuration model for schema 1.1."""
 
     model_config = ConfigDict(extra="forbid")
 
-    schema_version: Literal["1.0"] = "1.0"
+    schema_version: Literal["1.1"] = "1.1"
     project: ProjectConfig = Field(default_factory=ProjectConfig)
     platform: PlatformConfig = Field(default_factory=PlatformConfig)
     storage: StorageConfig = Field(default_factory=StorageConfig)
+    benchmarking: BenchmarkingConfig = Field(default_factory=BenchmarkingConfig)
     safety: SafetyConfig = Field(default_factory=SafetyConfig)

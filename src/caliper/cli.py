@@ -12,6 +12,7 @@ from typing import Annotated, Any
 import typer
 
 from caliper import __version__
+from caliper.benchmarking import BenchmarkStore
 from caliper.config import CaliperConfig, ConfigError, load_config, render_config_yaml
 from caliper.detection import derive_project_id, inspect_project, save_project_inspection
 from caliper.environment import build_minimal_project_record, capture_environment, run_doctor
@@ -215,6 +216,7 @@ def validate_cmd(
 
     storage = JsonStorage(caliper_dir)
     data_errors.extend(storage.validate_store())
+    data_errors.extend(BenchmarkStore(storage).validate_runs_and_baselines())
 
     ok = not config_errors and not data_errors
     if json_out:

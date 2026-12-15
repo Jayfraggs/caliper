@@ -17,6 +17,7 @@ All notable changes to this project are recorded here. The format follows [Keep 
 - Repository validation scripts `scripts/check_identity.py` and `scripts/check_repo_docs.py`.
 - Python toolkit foundation (`caliper-perf` / `caliper` CLI): strict Pydantic config (`1.0`) + migration framework, atomic locked `JsonStorage`, `CommandRunner` execution service, `SafetyPolicy`, `environment` + `CapabilityRegistry`, `init` / `validate` / `doctor` / `--version` CLI, and GitHub Actions CI workflows.
 - Project intelligence (`caliper inspect [--deep] [--save]`, `caliper integrations`): static, non-executing detectors for 8 ecosystems + generic fallback, monorepo workspace discovery, symlink/XML hardening, extended hardware/runtime/Git inspection, and detection-level capability probes.
+- Benchmark core (P3): schema `1.0` benchmark/baseline models, pure stdlib statistics (withheld percentiles, Student-t & seeded bootstrap median CIs, Tukey/MAD outliers, drift & warmup flags), sampling-plan provenance, config `1.1` (`1.0 -> 1.1` migration), environment comparability, `BenchmarkStore`, immutable baselines with supersession, neutral informational comparison, and `caliper validate` recomputation/hash checks.
 
 ## [1.0.0] - 2026-11-30
 
