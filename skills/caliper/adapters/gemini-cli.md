@@ -1,5 +1,7 @@
 # Adapter: Gemini CLI
 
+> **Status: Documented. Not verified against the current official docs or a running agent. Re-verification is scheduled for P9.**
+
 Gemini CLI supports Agent Skills as on-demand expertise, separate from always-loaded context files such as `GEMINI.md`. Confirm details in the official documentation in the Gemini CLI repository (the Agent Skills page under the CLI docs), because commands and flags evolve.
 
 ## 1. Install
@@ -8,20 +10,28 @@ Discovery tiers documented by Gemini CLI (research checked November 2026), from 
 
 | Scope | Location |
 |---|---|
-| User | `~/.gemini/skills/performance-engineer/` or the alias `~/.agents/skills/performance-engineer/` |
-| Workspace (shared via version control) | `.gemini/skills/performance-engineer/` or the alias `.agents/skills/performance-engineer/` |
+| User | `~/.gemini/skills/caliper/` or the alias `~/.agents/skills/caliper/` |
+| Workspace (shared via version control) | `.gemini/skills/caliper/` or the alias `.agents/skills/caliper/` |
 
-Within one tier the `.agents/skills/` alias takes precedence over `.gemini/skills/`. Examples:
+Within one tier the `.agents/skills/` alias takes precedence over `.gemini/skills/`. Clone the repository anywhere, then copy `skills/caliper` into the skills folder:
 
+```bash
+# Linux / macOS
+git clone https://github.com/Jayfraggs/caliper.git /tmp/caliper-repo
+cp -R /tmp/caliper-repo/skills/caliper .gemini/skills/caliper
 ```
-git clone <your-repo-url> .gemini/skills/performance-engineer
+
+```powershell
+# Windows PowerShell
+git clone https://github.com/Jayfraggs/caliper.git $env:TEMP\caliper-repo
+Copy-Item -Recurse $env:TEMP\caliper-repo\skills\caliper .gemini\skills\caliper
 ```
 
-Gemini CLI also documents a skills management command that can install from a Git repository or a local directory, link a local folder, and uninstall, with a `--scope` of `user` or `workspace`. Because this repository's root *is* the skill, check the current CLI reference to confirm how root-level skills are handled before relying on the install command; a manual clone into the skills folder is the dependable method.
+You can also symlink `skills/caliper` if you keep a local clone (on Windows, directory symlinks require Developer Mode or an elevated shell). Gemini CLI also documents a skills management command that can install from a Git repository or a local directory, link a local folder, and uninstall, with a `--scope` of `user` or `workspace`; check the current CLI reference before relying on it.
 
 ## 2. Activate
 
-At session start Gemini CLI injects each enabled skill's name and description into context. When a task matches, the model calls an `activate_skill` tool; the CLI shows a **consent prompt** naming the skill and the directory it will gain access to, and on approval adds the `SKILL.md` body and folder structure to the conversation and allows reading bundled files. Because the skill loads additional modules by relative path, approve the directory access when prompted.
+At session start Gemini CLI injects each enabled skill's name and description into context. When a task matches (or when invoked explicitly; `/caliper` is the intended invocation across Caliper adapters, though the exact trigger mechanism differs by agent), the model calls an `activate_skill` tool; the CLI shows a **consent prompt** naming the skill and the directory it will gain access to, and on approval adds the `SKILL.md` body and folder structure to the conversation and allows reading bundled files. Because the skill loads additional modules by relative path, approve the directory access when prompted.
 
 Useful in-session commands (per the docs): `/skills list`, `/skills reload`, `/skills enable`, `/skills disable`. After adding the skill, reload or restart.
 
@@ -50,4 +60,4 @@ The CLI's consent prompt for skill activation and its tool-confirmation behavior
 
 ## 7. Verify
 
-Run `/skills list`, confirm `performance-engineer` is enabled, then run a scenario from [tests/scenario-tests](../tests/scenario-tests.md).
+Run `/skills list`, confirm `caliper` is enabled, then run a scenario from [tests/scenario-tests](../tests/scenario-tests.md).

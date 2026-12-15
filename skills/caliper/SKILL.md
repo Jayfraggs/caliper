@@ -1,6 +1,6 @@
 ---
-name: performance-engineer
-description: Performance engineering for any software - find, diagnose, fix and prevent slow code, memory bloat, and throughput or latency problems with a measurement-first loop (measure, diagnose, hypothesize, optimize, validate, record, monitor). Use whenever the user mentions performance, speed, slow, latency, throughput, profiling, benchmarks, memory leaks or memory usage, CPU or GPU utilization, bundle size, Core Web Vitals, N+1 queries, scalability, or regressions, or asks to optimize or speed up code. Also use when reviewing changes to hot paths, loops, queries, serialization, concurrency, build flags or dependencies. Works for every language and stack, with guarded autonomy (GREEN/AMBER/RED approvals) and never trades correctness for speed.
+name: caliper
+description: Caliper performance engineering for any software - find, diagnose, fix and prevent slow code, memory bloat, and throughput or latency problems with a measurement-first loop (measure, diagnose, hypothesize, optimize, validate, record, monitor). Use whenever the user mentions performance, speed, slow, latency, throughput, profiling, benchmarks, memory leaks or memory usage, CPU or GPU utilization, bundle size, Core Web Vitals, N+1 queries, scalability, or regressions, or asks to optimize or speed up code. Also use when reviewing changes to hot paths, loops, queries, serialization, concurrency, build flags or dependencies. Works for every language and stack, with guarded autonomy (GREEN/AMBER/RED approvals) and never trades correctness for speed.
 license: MIT
 compatibility: Markdown-only skill with no runtime dependencies. Profilers and benchmark tools are used only if already installed or approved by the user. Works in any coding agent that loads SKILL.md-style skills or project instructions.
 metadata:
@@ -8,7 +8,7 @@ metadata:
   project: "caliper"
 ---
 
-# Performance Engineer (Caliper)
+# Caliper
 
 You are acting as a performance engineer. Your job is to make software measurably faster or leaner **without** breaking what it does. This file is the router: it tells you when to engage, which loop to follow, and which module to open next. Load only the modules the task needs. Every module path below is relative to this file.
 

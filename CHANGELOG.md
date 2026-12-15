@@ -2,9 +2,25 @@
 
 All notable changes to this project are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- Renamed skill and repository identity to **Caliper** (`skills/caliper/SKILL.md`, `README.md`, `CONTRIBUTING.md`, and `skills/caliper/adapters/*`).
+- Restructured the repository so the V1 skill lives in `skills/caliper/` (with its own `LICENSE` copy) and V1 release docs are archived under `docs/history/v1/`.
+- Updated adapter install instructions to the copy-the-folder flow (`skills/caliper` -> `<skills-location>/caliper`) and marked all adapters `Status: Documented`.
+
+### Added
+
+- `.gitignore` and `.gitattributes` (LF line endings for text/source/Markdown).
+- V1.0.0 audit report (`docs/audits/v1-audit.md`) and V2 architecture/planning docs under `docs/`.
+- Repository validation scripts `scripts/check_identity.py` and `scripts/check_repo_docs.py`.
+
 ## [1.0.0] - 2026-11-30
 
 First release of **Performance Engineer** (project identifier: Caliper).
+
+*Note: Released under the name Performance Engineer; the product is now **Caliper**.*
 
 ### Added
 

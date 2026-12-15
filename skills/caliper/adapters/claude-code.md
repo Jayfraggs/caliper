@@ -1,5 +1,7 @@
 # Adapter: Claude Code
 
+> **Status: Documented. Not verified against the current official docs or a running agent. Re-verification is scheduled for P9.**
+
 Claude Code loads skills from `SKILL.md` folders. This adapter lists install locations and activation. Confirm details against the current official documentation, starting from the documentation index at `https://code.claude.com/docs/llms.txt` (look for the Skills and Hooks pages), because features and version requirements change.
 
 ## 1. Install
@@ -8,26 +10,32 @@ Skill locations documented by Claude Code (research checked November 2026):
 
 | Scope | Location |
 |---|---|
-| Personal (all your projects) | `~/.claude/skills/performance-engineer/SKILL.md` |
-| Project (shared with the repo) | `.claude/skills/performance-engineer/SKILL.md` |
-| Plugin | `<plugin>/skills/performance-engineer/SKILL.md` where the plugin is enabled |
+| Personal (all your projects) | `~/.claude/skills/caliper/SKILL.md` |
+| Project (shared with the repo) | `.claude/skills/caliper/SKILL.md` |
+| Plugin | `<plugin>/skills/caliper/SKILL.md` where the plugin is enabled |
 
-Examples (the destination folder must be named `performance-engineer`):
+Because the repository root holds both the skill (`skills/caliper/`) and the planned toolkit, clone the repository anywhere, then copy `skills/caliper` into the destination folder (named `caliper`):
 
+```bash
+# Linux / macOS (personal or project-scoped)
+git clone https://github.com/Jayfraggs/caliper.git /tmp/caliper-repo
+cp -R /tmp/caliper-repo/skills/caliper ~/.claude/skills/caliper
+# or project-scoped: cp -R /tmp/caliper-repo/skills/caliper .claude/skills/caliper
 ```
-# personal
-git clone <your-repo-url> ~/.claude/skills/performance-engineer
 
-# project-scoped
-git clone <your-repo-url> .claude/skills/performance-engineer
+```powershell
+# Windows PowerShell (personal or project-scoped)
+git clone https://github.com/Jayfraggs/caliper.git $env:TEMP\caliper-repo
+Copy-Item -Recurse $env:TEMP\caliper-repo\skills\caliper $HOME\.claude\skills\caliper
+# or project-scoped: Copy-Item -Recurse $env:TEMP\caliper-repo\skills\caliper .claude\skills\caliper
 ```
 
-If you prefer a clean copy without Git metadata, clone elsewhere, then copy the folder's contents (including all subfolders) into the destination and delete the `.git` directory there. Claude Code watches skill folders for changes, but creating a brand-new top-level skills directory may need a session restart.
+You can also symlink `skills/caliper` if you keep a local clone (on Windows, directory symlinks require Developer Mode or an elevated shell). Claude Code watches skill folders for changes, but creating a brand-new top-level skills directory may need a session restart.
 
 ## 2. Activate
 
 - **Automatically:** Claude uses the skill when a request matches the `description` (performance, profiling, latency, memory, benchmarks, and so on).
-- **Explicitly:** invoke it by name (the directory name becomes the command, for example `/performance-engineer`), then describe the task.
+- **Explicitly:** intended invocation is `/caliper` (the directory name becomes the command), followed by your task description.
 - Example prompts: "Profile why `parse_report` is slow and propose a fix", "Review this diff for performance regressions", "Set up a benchmark baseline for the search function".
 
 ## 3. Project instructions
@@ -62,4 +70,4 @@ Claude Code has its own permission prompts for running commands and editing file
 
 ## 7. Verify
 
-Start a new session, list skills (use the agent's own skills listing or help), confirm `performance-engineer` is present, then run a scenario from [tests/scenario-tests](../tests/scenario-tests.md).
+Start a new session, list skills (use the agent's own skills listing or help), confirm `caliper` is present, then run a scenario from [tests/scenario-tests](../tests/scenario-tests.md).
