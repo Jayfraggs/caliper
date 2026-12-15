@@ -1,3 +1,5 @@
+> **Historical document (V1.0.0).** Written before the project was renamed to Caliper. Old names and install instructions are preserved here as a record and are not current.
+
 # Uploading Caliper to GitHub from an Android phone
 
 The ZIP is a **transport package**, not a Git repository. GitHub does not turn a ZIP into a repository automatically. You must extract it and put the extracted files into a repository you create.

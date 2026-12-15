@@ -29,7 +29,7 @@ Checklist used at packaging time and for contributions:
 2. **Duplication:** each fact has a home; other files link instead of restating.
 3. **Tool accuracy:** commands, tools, and flags match official documentation; anything version-dependent says "verify".
 4. **Honesty:** no instruction asks the agent to fabricate output; examples that were not executed say so.
-5. **Licensing:** no copied third-party text; attributions in [SOURCES-AND-INTEGRATION](../SOURCES-AND-INTEGRATION.md) are accurate.
+5. **Licensing:** no copied third-party text; attributions in [SOURCES-AND-INTEGRATION](../../../SOURCES-AND-INTEGRATION.md) are accurate.
 6. **Portability:** the core contains no agent-specific requirements; adapters hold agent specifics.
 7. **Actionability:** a model reading only `SKILL.md` and one module can act without guessing.
 

@@ -1,3 +1,5 @@
+> **Historical document (V1.0.0).** Written before the project was renamed to Caliper. Old names and install instructions are preserved here as a record and are not current.
+
 # Implementation and Validation Report: Performance Engineer (Caliper) v1.0.0
 
 Date: 2026-11-30. This file is delivered next to the ZIP, not inside it (it contains the ZIP's checksum, which cannot be embedded in the archive it describes).

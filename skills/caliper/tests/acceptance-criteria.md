@@ -6,9 +6,9 @@ What "done" means for this package, how each criterion is checked, and the rubri
 
 | Criterion | How checked | Status type |
 |---|---|---|
-| Research on the four reference repositories and agent documentation completed and recorded | [SOURCES-AND-INTEGRATION](../SOURCES-AND-INTEGRATION.md) | Manual review |
+| Research on the four reference repositories and agent documentation completed and recorded | [SOURCES-AND-INTEGRATION](../../../SOURCES-AND-INTEGRATION.md) | Manual review |
 | Third-party licensing reviewed; no third-party text copied | Same document; the validator cannot check provenance | Manual review |
-| Architecture documented | [README](../README.md) | Manual review |
+| Architecture documented | [README](../../../README.md) | Manual review |
 | Master skill with valid frontmatter, under 500 lines | `validate_package.py` | Automated static |
 | Core workflows, eight domains, language modules, benchmarking and statistics modules present and non-trivial | `validate_package.py` (existence, size) plus review | Automated static + manual |
 | Guarded autonomy defined and referenced consistently | Validator checks tier terms; manual consistency review | Automated + manual |

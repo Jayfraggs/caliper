@@ -53,4 +53,4 @@ The tier rules are identical in every language ([risk-classification](../core/ri
 
 ## 7. Contributing a dedicated module
 
-If a language deserves its own module, follow [CONTRIBUTING](../CONTRIBUTING.md): cover bottlenecks, profiling tools, benchmarking tools, optimization opportunities, runtime considerations, common mistakes, correctness concerns, and an example workflow.
+If a language deserves its own module, follow [CONTRIBUTING](../../../CONTRIBUTING.md): cover bottlenecks, profiling tools, benchmarking tools, optimization opportunities, runtime considerations, common mistakes, correctness concerns, and an example workflow.

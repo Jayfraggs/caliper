@@ -17,7 +17,7 @@ Use for AI/ML training or inference, graphics, and other accelerated workloads w
 | Why is a specific kernel slow? | NVIDIA Nsight Compute (per-kernel metrics: memory throughput, occupancy, stalls) |
 | Which framework ops dominate? | Framework profilers, e.g. PyTorch profiler (CPU and GPU timeline, op summary, memory) and similar in other frameworks |
 | How much VRAM, and who holds it? | Framework memory statistics (peak allocated versus reserved), `nvidia-smi`, memory snapshots |
-| Non-NVIDIA hardware | Vendor tools: AMD ROCm profilers, Apple Instruments with Metal, Intel GPU profilers (for Intel XPU see the upstream Intel skills in [SOURCES-AND-INTEGRATION](../SOURCES-AND-INTEGRATION.md)) |
+| Non-NVIDIA hardware | Vendor tools: AMD ROCm profilers, Apple Instruments with Metal, Intel GPU profilers (for Intel XPU see the upstream Intel skills in [SOURCES-AND-INTEGRATION](../../../SOURCES-AND-INTEGRATION.md)) |
 
 ## 3. Diagnose in order
 

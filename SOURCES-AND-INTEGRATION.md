@@ -25,7 +25,7 @@ On 2026-11-30 each repository was cloned (shallow) and inspected: top-level stru
 | Strengths | A clear measure, identify, fix, verify, guard loop; a strict keep-or-revert decision table; an attempts ledger so dead ideas are not retried; symptom-driven "where to start measuring" routing; common-rationalization and red-flag lists; guidance on pairing synthetic and field measurement |
 | Weaknesses for our scope | Centered on web, JavaScript, and backend query work; little on native code, memory profilers, concurrency analysis, GPUs, or numerical correctness; includes fixed numeric budgets (for example bundle size and latency figures), which conflicts with our rule against universal thresholds |
 | Portability | Skills are Markdown and portable; some hooks and commands are agent-specific |
-| Decision | **Adapt concepts, write original text.** Adopted ideas: "a neutral result is a revert" ([core/operating-principles](core/operating-principles.md)); an append-only attempt ledger ([templates/performance-ledger](templates/performance-ledger.md)); symptom-to-measurement routing ([SKILL.md](SKILL.md), [core/profiling-workflow](core/profiling-workflow.md)); a verification checklist ([core/review-checklist](core/review-checklist.md)). **Not adopted:** fixed budget numbers (replaced by measured budgets, [benchmarks/performance-budgets](benchmarks/performance-budgets.md)); web-only framing. |
+| Decision | **Adapt concepts, write original text.** Adopted ideas: "a neutral result is a revert" ([core/operating-principles](skills/caliper/core/operating-principles.md)); an append-only attempt ledger ([templates/performance-ledger](skills/caliper/templates/performance-ledger.md)); symptom-to-measurement routing ([SKILL.md](skills/caliper/SKILL.md), [core/profiling-workflow](skills/caliper/core/profiling-workflow.md)); a verification checklist ([core/review-checklist](skills/caliper/core/review-checklist.md)). **Not adopted:** fixed budget numbers (replaced by measured budgets, [benchmarks/performance-budgets](skills/caliper/benchmarks/performance-budgets.md)); web-only framing. |
 
 ## B. Intel - Skills
 
@@ -44,7 +44,7 @@ On 2026-11-30 each repository was cloned (shallow) and inspected: top-level stru
 | Strengths | Deep, hardware-aware CPU material (SIMD, cache behavior, false sharing) inherited from section C; XPU profiling workflows for Intel GPUs; careful provenance tracking of copied skills |
 | Weaknesses for our scope | Vendor- and hardware-specific (x86 Linux, Intel XPU); mixed licences (Apache-2.0 repository containing MIT-originated copies); not a universal workflow |
 | Portability | Skills are Markdown with helper scripts; hardware-specific by design |
-| Decision | **Link, do not copy.** [profiling/cpu](profiling/cpu.md) and [profiling/gpu](profiling/gpu.md) cover the vendor-neutral workflows in original wording and point to Intel's skills as optional deep dives for x86 Linux and Intel XPU work. Copying would also bring Apache-2.0 notice obligations that are unnecessary for our goals. |
+| Decision | **Link, do not copy.** [profiling/cpu](skills/caliper/profiling/cpu.md) and [profiling/gpu](skills/caliper/profiling/gpu.md) cover the vendor-neutral workflows in original wording and point to Intel's skills as optional deep dives for x86 Linux and Intel XPU work. Copying would also bring Apache-2.0 notice obligations that are unnecessary for our goals. |
 
 ## C. Intel - Performance Skills
 
@@ -62,7 +62,7 @@ On 2026-11-30 each repository was cloned (shallow) and inspected: top-level stru
 | Strengths | Concrete, evidence-driven CPU workflows; a trigger-based loading design (load only what the context needs); strong treatment of hardware counters and contention |
 | Weaknesses for our scope | x86 and Linux and C/C++ focus; Phoronix benchmark orchestration is out of scope; not language-neutral |
 | Portability | Portable Markdown, narrow platform |
-| Decision | **Link, adapt the general ideas in original wording.** Adopted: counters-then-sampling-then-annotate sequence and the reading of IPC, cache-miss, and branch-miss signals ([profiling/cpu](profiling/cpu.md)); the idea of loading detailed pattern files only when a trigger matches ([SKILL.md](SKILL.md) routing). Excluded: x86-specific playbooks, Phoronix tooling. Users doing x86 SIMD work are pointed to this repository for depth. To avoid duplicating Intel's instructions, no perf command recipes are reproduced beyond the tool descriptions needed for orientation. |
+| Decision | **Link, adapt the general ideas in original wording.** Adopted: counters-then-sampling-then-annotate sequence and the reading of IPC, cache-miss, and branch-miss signals ([profiling/cpu](skills/caliper/profiling/cpu.md)); the idea of loading detailed pattern files only when a trigger matches ([SKILL.md](skills/caliper/SKILL.md) routing). Excluded: x86-specific playbooks, Phoronix tooling. Users doing x86 SIMD work are pointed to this repository for depth. To avoid duplicating Intel's instructions, no perf command recipes are reproduced beyond the tool descriptions needed for orientation. |
 
 ## D. Vercel Labs - Agent Skills
 
@@ -80,7 +80,7 @@ On 2026-11-30 each repository was cloned (shallow) and inspected: top-level stru
 | Strengths | Impact-ordered rule categories for frontend performance; the "evidence before investigation" doctrine (do not read source until a metric points at it); candidate-bound scope that prevents wandering code reviews |
 | Weaknesses for our scope | Framework- and provider-specific (React, Next.js, Vercel); the optimization skill depends on Vercel metrics; licence notice not at repository root |
 | Portability | Framework rules are portable to React projects; the Vercel skill is provider-specific |
-| Decision | **Link and adapt the doctrine; keep provider-specific functionality optional and excluded.** Adopted ideas: evidence before investigation and bounded investigation scope ([core/profiling-workflow](core/profiling-workflow.md), [core/stack-detection](core/stack-detection.md)); impact-ordered thinking for frontend work ([languages/javascript-typescript](languages/javascript-typescript.md)). Excluded: Vercel-specific deployment, metrics collection, and the React rule text. Teams on React or Vercel are pointed to these skills as optional companions. |
+| Decision | **Link and adapt the doctrine; keep provider-specific functionality optional and excluded.** Adopted ideas: evidence before investigation and bounded investigation scope ([core/profiling-workflow](skills/caliper/core/profiling-workflow.md), [core/stack-detection](skills/caliper/core/stack-detection.md)); impact-ordered thinking for frontend work ([languages/javascript-typescript](skills/caliper/languages/javascript-typescript.md)). Excluded: Vercel-specific deployment, metrics collection, and the React rule text. Teams on React or Vercel are pointed to these skills as optional companions. |
 
 ## Licence conclusion
 

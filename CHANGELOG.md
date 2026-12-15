@@ -8,7 +8,7 @@ First release of **Performance Engineer** (project identifier: Caliper).
 
 ### Added
 
-- Master router [SKILL.md](SKILL.md) with Agent Skills frontmatter, engagement rules, the 12-step loop, domain and language routing, guarded autonomy summary, evidence rules, and a module index.
+- Master router [SKILL.md](skills/caliper/SKILL.md) with Agent Skills frontmatter, engagement rules, the 12-step loop, domain and language routing, guarded autonomy summary, evidence rules, and a module index.
 - **Core** modules: operating principles with an evidence ladder; stack detection and tool inventory; profiling workflow; optimization workflow; validation rules with a rejection protocol; GREEN/AMBER/RED risk classification with an approval request format; continuous monitoring; continuous integration guidance; review checklist.
 - **Profiling** modules for CPU, memory, GPU and accelerators, I/O and network, concurrency, database, system-level (including mobile, desktop, embedded), runtime and compiler, and scalability.
 - **Language** modules for Python, Rust, JavaScript and TypeScript, C and C++, Java, Go, and C#, plus a generic fallback workflow for other languages.
