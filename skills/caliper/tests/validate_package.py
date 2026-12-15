@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Static validation for the Performance Engineer (Caliper) skill package.
+"""Static validation for the Caliper skill package.
 
 Standard library only. Run from anywhere:
 
-    python3 -B tests/validate_package.py            # validate the package containing this script
-    python3 -B tests/validate_package.py /path/to/performance-engineer
+    python3 -B skills/caliper/tests/validate_package.py            # validate the skill containing this script
+    python3 -B skills/caliper/tests/validate_package.py /path/to/caliper
 
 This is STATIC validation. It checks structure, frontmatter, links, hygiene and
 the presence of key instructions required by the scenario tests. It does NOT run a
@@ -19,8 +19,7 @@ from pathlib import Path
 ROOT = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else Path(__file__).resolve().parent.parent
 
 REQUIRED_FILES = [
-    "README.md", "SKILL.md", "LICENSE", "CHANGELOG.md", "CONTRIBUTING.md",
-    "SOURCES-AND-INTEGRATION.md", "assets/caliper.jpeg",
+    "SKILL.md", "LICENSE",
 ]
 REQUIRED_DIRS = ["core", "profiling", "languages", "benchmarks", "patterns",
                  "adapters", "templates", "examples", "tests"]
@@ -185,14 +184,16 @@ def main():
             record("name is valid (lowercase, digits, hyphens, <= 64)",
                    bool(re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", n)) and len(n) <= 64, n)
             record("description is single-line and <= 1024 chars", 0 < len(dsc) <= 1024, f"{len(dsc)} chars")
-            if ROOT.name == n:
-                record("directory name matches skill name", True)
-            else:
-                print(f"  NOTE: folder is '{ROOT.name}', skill name is '{n}'. When installing, "
-                      f"the destination folder must be named '{n}'.\n")
+            record("directory name matches skill name", ROOT.name == n, f"dir={ROOT.name}, name={n}")
             comp = re.search(r"^compatibility:\s*(.+)$", fm, re.M)
             record("compatibility (if present) <= 500 chars", not comp or len(comp.group(1)) <= 500)
         record("SKILL.md under 500 lines", len(text.splitlines()) < 500, f"{len(text.splitlines())} lines")
+
+    root_license = ROOT.parent.parent / "LICENSE"
+    skill_license = ROOT / "LICENSE"
+    if root_license.is_file() and skill_license.is_file():
+        record("skill LICENSE is byte-identical to root LICENSE",
+               skill_license.read_bytes() == root_license.read_bytes())
 
     # 5. internal links (files and anchors) and reachability
     broken, graph = [], defaultdict(set)
@@ -217,7 +218,7 @@ def main():
                 graph[p.resolve()].add(dest)
     record("all relative links and anchors resolve", not broken, "; ".join(broken[:10]))
 
-    seen, stack = set(), [(ROOT / "SKILL.md").resolve(), (ROOT / "README.md").resolve()]
+    seen, stack = set(), [(ROOT / "SKILL.md").resolve()]
     while stack:
         cur = stack.pop()
         if cur in seen:
@@ -225,9 +226,7 @@ def main():
         seen.add(cur)
         stack.extend(graph.get(cur, ()))
     orphans = [str(p.relative_to(ROOT)) for p in md_files if p.resolve() not in seen]
-    record("every Markdown file is reachable from SKILL.md or README.md", not orphans, ", ".join(orphans))
-    image_ok = (ROOT / "assets/caliper.jpeg").resolve() in seen
-    record("README references assets/caliper.jpeg", image_ok)
+    record("every Markdown file in skill is reachable from SKILL.md", not orphans, ", ".join(orphans))
 
     # 6. duplicate long lines across files (excluding tables, headings, fences, links index)
     seen_lines, dupes = {}, []
@@ -241,9 +240,6 @@ def main():
     record("no long duplicated lines across files", not dupes, "; ".join(dupes[:5]))
 
     # 7. terminology consistency
-    readme = read(ROOT / "README.md") if (ROOT / "README.md").is_file() else ""
-    record("README names the project (Caliper) and skill (Performance Engineer)",
-           "Caliper" in readme and "Performance Engineer" in readme)
     tier_files = ["SKILL.md", "core/risk-classification.md"]
     record("tier names GREEN/AMBER/RED defined in router and risk module",
            all(all(t in read(ROOT / f) for t in ("GREEN", "AMBER", "RED")) for f in tier_files if (ROOT / f).is_file()))
