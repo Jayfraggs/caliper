@@ -15,6 +15,7 @@ All notable changes to this project are recorded here. The format follows [Keep 
 - `.gitignore` and `.gitattributes` (LF line endings for text/source/Markdown).
 - V1.0.0 audit report (`docs/audits/v1-audit.md`) and V2 architecture/planning docs under `docs/`.
 - Repository validation scripts `scripts/check_identity.py` and `scripts/check_repo_docs.py`.
+- Python toolkit foundation (`caliper-perf` / `caliper` CLI): strict Pydantic config (`1.0`) + migration framework, atomic locked `JsonStorage`, `CommandRunner` execution service, `SafetyPolicy`, `environment` + `CapabilityRegistry`, `init` / `validate` / `doctor` / `--version` CLI, and GitHub Actions CI workflows.
 
 ## [1.0.0] - 2026-11-30
 

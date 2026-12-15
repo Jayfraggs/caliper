@@ -20,7 +20,7 @@ from caliper.storage import FileLock, LockTimeoutError
 MIN_DEPS: dict[str, tuple[int, ...]] = {
     "typer": (0, 12, 5),
     "pydantic": (2, 5, 3),
-    "pyyaml": (6, 0),
+    "pyyaml": (6, 0, 1),
 }
 
 

@@ -1,0 +1,54 @@
+# CLI Reference
+
+## Global Options
+
+- `--version` — Show Caliper version and exit.
+- `--project PATH` / `--root PATH` — Project root directory (default: `.`).
+- `-v` / `--verbose` — Increase logging verbosity (repeatable).
+- `-q` / `--quiet` — Suppress non-error output.
+- `--help` — Show help and exit.
+
+JSON output on supported commands uses a versioned envelope: `{"schema": "caliper.cli/1", "command": "...", ...}`.
+
+## Commands
+
+### `caliper init`
+
+Initialize `.caliper/` in the project root (`config.yaml`, `project.json`, `.gitignore`, and subdirectories).
+
+- `--dry-run` — Preview actions without writing files.
+- `--force` — Back up existing `config.yaml` to `.caliper/backups/` and overwrite.
+- `--json` — Emit JSON output.
+
+Refuses to overwrite an existing `config.yaml` without `--force` (exit code `2`).
+
+### `caliper validate`
+
+Validate `.caliper/config.yaml` and all stored JSON/JSONL files under `.caliper/`, reporting all discovered problems.
+
+- `--json` — Emit JSON output.
+
+Exits `2` on configuration errors and `5` on stored data validation errors.
+
+### `caliper doctor`
+
+Check Python version, runtime dependency minimums, project write permissions, temp-dir atomic replace, file locking, `PATH`, `git` presence, `platform.target` alignment, and registered tool capabilities.
+
+- `--json` — Emit JSON output.
+
+Missing optional tools (such as `git`) are reported as `unavailable` and do not fail `doctor`.
+
+## Exit Codes
+
+| Code | Name | Meaning |
+|---|---|---|
+| `0` | `SUCCESS` | Success |
+| `1` | `GENERAL_FAILURE` | General failure |
+| `2` | `INVALID_ARGS_OR_CONFIG` | Invalid arguments or configuration |
+| `3` | `EXECUTION_FAILURE` | Benchmark or profiling execution failure (`failed`, `timed_out`, `interrupted`) |
+| `4` | `REGRESSION_DETECTED` | Performance regression detected |
+| `5` | `VALIDATION_OR_CORRECTNESS_FAILURE` | Validation or correctness failure |
+| `6` | `INCONCLUSIVE` | Inconclusive result under strict policy, or `insufficient_samples` |
+| `7` | `SAFETY_BLOCKED` | Blocked by safety policy |
+| `8` | `TOOL_UNAVAILABLE` | Required tool or integration is unavailable |
+| `9` | `RUN_LOCK_HELD` | Another Caliper run holds the run lock |
