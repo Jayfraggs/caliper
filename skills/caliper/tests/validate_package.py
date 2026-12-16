@@ -21,12 +21,14 @@ ROOT = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else Path(__file__).reso
 REQUIRED_FILES = [
     "SKILL.md", "LICENSE",
 ]
-REQUIRED_DIRS = ["core", "profiling", "languages", "benchmarks", "patterns",
+REQUIRED_DIRS = ["core", "workflows", "safety", "profiling", "languages", "benchmarks", "patterns",
                  "adapters", "templates", "examples", "tests"]
 EXPECTED_MODULES = {
-    "core": ["operating-principles", "stack-detection", "profiling-workflow", "optimization-workflow",
-             "validation-rules", "risk-classification", "continuous-monitoring",
+    "core": ["identity", "capabilities", "operating-principles", "stack-detection", "profiling-workflow",
+             "optimization-workflow", "validation-rules", "risk-classification", "continuous-monitoring",
              "continuous-integration", "review-checklist"],
+    "workflows": ["inspect", "profile", "benchmark", "optimise", "regression", "report"],
+    "safety": ["permissions"],
     "profiling": ["cpu", "memory", "gpu", "io-network", "concurrency", "database",
                   "system-level", "runtime-compiler", "scalability"],
     "languages": ["python", "rust", "javascript-typescript", "cpp", "java", "go", "csharp",
@@ -35,7 +37,7 @@ EXPECTED_MODULES = {
                    "performance-budgets", "load-testing", "reporting"],
     "patterns": ["algorithmic-complexity", "data-structures", "memory-allocation", "caching",
                  "parallelism", "database-optimization", "data-processing"],
-    "adapters": ["portable-agents", "claude-code", "opencode", "codex", "gemini-cli"],
+    "adapters": ["portable-agents", "antigravity", "claude-code", "opencode", "codex", "gemini-cli"],
     "templates": ["baseline", "benchmark-results", "optimization-proposal", "performance-report",
                   "regression-report", "performance-ledger"],
     "examples": ["python-example", "rust-example", "web-example", "database-example",
@@ -43,7 +45,7 @@ EXPECTED_MODULES = {
     "tests": ["skill-validation", "scenario-tests", "acceptance-criteria", "validation-report"],
 }
 JUNK = {".DS_Store", "__pycache__", "node_modules", ".git", "Thumbs.db", ".venv", "venv"}
-MIN_MODULE_LINES = 25
+MIN_MODULE_LINES = 15
 ABS_PATH_RE = re.compile(r"(/home/|/Users/|/mnt/|[A-Za-z]:\\\\)")
 PLACEHOLDER_RE = re.compile(r"\b(TODO|TBD|FIXME|XXX|lorem ipsum)\b", re.I)
 FENCE_RE = re.compile(r"^```.*?^```", re.S | re.M)

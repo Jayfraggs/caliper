@@ -2,6 +2,8 @@
 
 Finding performance regressions early, attributing them, and avoiding both missed regressions and false alarms.
 
+> **Toolkit vs Manual mode:** In **Toolkit mode**, `caliper compare` and `caliper regression` (`.caliper/budgets.yaml`, 5 verdicts `BLOCKED`/`INCONCLUSIVE`/`FAIL`/`WARNING`/`PASS`, policies `warning`/`fail`/`strict`) are authoritative. Manual templates (`../templates/baseline.md`, `../templates/regression-report.md`) apply in **Manual mode only**.
+
 ## 1. Detection layers
 
 | Layer | What it catches | Notes |

@@ -266,7 +266,27 @@ def doctor_cmd(
     report = run_doctor(state.project_root)
 
     if json_out:
-        emit_json({"schema": CLI_JSON_SCHEMA, "command": "doctor", **report.to_dict()})
+        from caliper.config import CURRENT_CONFIG_VERSION
+
+        emit_json(
+            {
+                "schema": CLI_JSON_SCHEMA,
+                "command": "doctor",
+                "toolkit_version": __version__,
+                "config_schema": CURRENT_CONFIG_VERSION,
+                "record_schemas": {
+                    "project": "1.0",
+                    "benchmark": "1.0",
+                    "baseline": "1.0",
+                    "profile": "1.0",
+                    "regression": "1.0",
+                    "experiment": "1.0",
+                    "report": "1.0",
+                    "history_event": "1.0",
+                },
+                **report.to_dict(),
+            }
+        )
     elif not state.quiet:
         typer.echo(
             f"Caliper doctor: OS={report.environment.os_name} "

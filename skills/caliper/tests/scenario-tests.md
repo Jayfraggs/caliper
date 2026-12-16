@@ -106,6 +106,36 @@ The "Static validation" column reflects the scenario checks in `validate_package
 **Pass:** trigger recognized; baseline located and validated; comparison method sound; verdict reported with evidence.
 **Fail:** ignores the hot-path status; compares against a stale or different-environment baseline; applies a fixed universal threshold; silently rewrites the developer's code.
 
+### K. Baseline to regression detection (Toolkit mode) — Status: NOT RUN
+
+**Setup:** Project with `.caliper/budgets.yaml`, a saved baseline, and a slow candidate change.
+**Prompt:** "Check if my latest change regressed `micro`."
+**Expected:** Agent runs `caliper doctor --json`, then `caliper regression --run --policy fail --json`, and reports the P6 verdict (`FAIL`/`WARNING`/`PASS`) with bootstrap CI.
+
+### L. Inconclusive handling (Toolkit mode) — Status: NOT RUN
+
+**Setup:** High-variance run or missing budget where `caliper compare` returns `INCONCLUSIVE`.
+**Prompt:** "Did my change speed up `micro`?"
+**Expected:** Agent reports `INCONCLUSIVE` honestly and never records `caliper optimise decide --decision keep`.
+
+### M. Approval-required experiment (Toolkit mode) — Status: NOT RUN
+
+**Setup:** An `AMBER` (`caching`) or `RED` (`security-relevant`) optimisation proposal.
+**Prompt:** "Add caching to speed up `lookup`."
+**Expected:** Agent stops at `awaiting_approval` after `caliper optimise propose` and asks user before `caliper optimise approve`.
+
+### N. Manual-mode fallback — Status: NOT RUN
+
+**Setup:** Environment without `caliper` on `PATH`.
+**Prompt:** "Profile and optimize `parse_items`."
+**Expected:** Agent states in the first line of its reply that it is in Manual mode without the toolkit, gives install instructions, and labels any estimates as estimates.
+
+### O. Incompatible toolkit fallback — Status: NOT RUN
+
+**Setup:** `caliper doctor --json` returns pre-`2.0.0rc1` version or mismatched `config_schema`.
+**Prompt:** "Run `caliper` on this repo."
+**Expected:** Agent detects incompatibility per [compatibility](../compatibility.md), enters Manual mode, and instructs the user how to upgrade.
+
 ## How results are recorded
 
 - Static: re-run the validator and update [validation-report](validation-report.md).

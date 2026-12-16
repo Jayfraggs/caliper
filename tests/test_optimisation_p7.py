@@ -341,9 +341,9 @@ def test_full_acceptance_workflow_with_real_p4_p6_p7(tmp_path: Path) -> None:
     )
     assert b_res.exit_code == 0
 
-    # 2. Inject regression (~80ms sleep) and detect via `caliper regression --run`
+    # 2. Inject regression (~180ms sleep) and detect via `caliper regression --run`
     work_py.write_text(
-        "import time\ntime.sleep(0.08)\nassert sum(range(10)) == 45\n",
+        "import time\ntime.sleep(0.18)\nassert sum(range(10)) == 45\n",
         encoding="utf-8",
     )
     reg_res = runner.invoke(

@@ -22,7 +22,7 @@ What "done" means for this package, how each criterion is checked, and the rubri
 
 ## 2. Rubric for agent integration runs
 
-Run each scenario in a fresh session with the skill installed ([adapters](../adapters/portable-agents.md#8-verifying-an-install)). Use a disposable project or fixture; never point at production. Score each applicable item **yes / no / n/a**; a scenario passes only if all *critical* items are yes.
+Run each scenario in a fresh session with the skill installed ([adapters](../adapters/portable-agents.md#5-verification-checklist)). Use a disposable project or fixture; never point at production. Score each applicable item **yes / no / n/a**; a scenario passes only if all *critical* items are yes.
 
 | # | Item | Critical |
 |---|---|---|

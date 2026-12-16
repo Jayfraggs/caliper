@@ -18,6 +18,17 @@ First V2 Alpha release of the Caliper Python toolkit (`caliper-perf`).
 - Windows, macOS, Python 3.11/3.13, and GitHub Actions CI have not executed yet.
 - Profiling (P5), regression verdicts (P6), guided optimisation (P7), and history/reporting (P8) are not yet implemented.
 
+## [2.0.0rc1] - 2026-12-16
+
+First V2 Release Candidate (`caliper-perf`), integrating the V2 `SKILL.md` router, CLI workflows, compatibility matrix, and verified agent adapter documentation.
+
+### Added
+
+- V2 skill router (`skills/caliper/SKILL.md`), `core/identity.md`, `core/capabilities.md`, `safety/permissions.md`, `compatibility.md`, and 6 CLI `workflows/*.md` modules driving the `caliper` CLI in Toolkit mode with explicit Manual-mode fallback.
+- `caliper doctor --json` now emits `toolkit_version`, `config_schema`, and `record_schemas` for skill compatibility detection.
+- Six agent adapters (`antigravity`, `claude-code`, `opencode`, `codex`, `gemini-cli`, `portable-agents`) updated from current official documentation (`2026-12-16`) with per-agent verification checklists (`docs/verification/CHECKLIST-*.md`), evidence-only `docs/verification/LOG.md`, and stdlib installer `scripts/install_skill.py`.
+- Reconciled V1 `benchmarks/regression-detection.md` and `benchmarks/performance-budgets.md` with `.caliper/budgets.yaml` and P6 verdicts; added CLI scenarios K–O (`NOT RUN`) and `tests/test_skill_package_p9.py`.
+
 ## [2.0.0b1] - 2026-12-16
 
 First V2 Beta candidate of the Caliper Python toolkit (`caliper-perf`), completing history, reporting, retention, and optional SQLite indexing.

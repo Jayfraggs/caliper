@@ -2,6 +2,8 @@
 
 A budget is a stated limit on a metric, tied to a requirement and to measured variability. This skill does **not** impose universal thresholds (such as "fail on 5% slower"): the right number depends on the project, the metric, and the noise.
 
+> **Toolkit vs Manual mode:** In **Toolkit mode**, `.caliper/budgets.yaml` (validated by `caliper regression` / `caliper compare`) is the single source of truth. `perf/budgets.md` applies in **Manual mode only**.
+
 ## 1. Start from requirements
 
 Sources of a budget, strongest first:

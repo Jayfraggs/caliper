@@ -10,8 +10,8 @@
 
 ## Current status
 
-- **Available today:** the **Caliper** Agent Skill in [skills/caliper/](skills/caliper/SKILL.md) (Markdown-only, zero runtime dependencies) and the **V2 Python toolkit** `2.0.0b1` (`init`, `inspect`, `integrations`, `benchmark`, `baseline`, `profile`, `compare`, `regression`, `optimise`, `history`, `report`, `validate`, `doctor`).
-- **Planned (P9–P10):** V2 skill integration and final hardening/release. See [docs/ROADMAP.md](docs/ROADMAP.md).
+- **Available today:** the **Caliper** Agent Skill in [skills/caliper/](skills/caliper/SKILL.md) (Markdown-only, zero runtime dependencies) and the **V2 Python toolkit** `2.0.0rc1` (`init`, `inspect`, `integrations`, `benchmark`, `baseline`, `profile`, `compare`, `regression`, `optimise`, `history`, `report`, `validate`, `doctor`).
+- **Planned (P10):** final hardening and release. See [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Quick start (toolkit)
 
@@ -85,15 +85,16 @@ Copy-Item -Recurse $env:TEMP\caliper-repo\skills\caliper <skills-location>\calip
 
 You can also symlink `skills/caliper` if you keep a local clone (on Windows, directory symlinks require Developer Mode or an elevated shell).
 
-| Agent | Project location | User location | Guide |
-|---|---|---|---|
-| Claude Code | `.claude/skills/caliper/` | `~/.claude/skills/caliper/` | [claude-code.md](skills/caliper/adapters/claude-code.md) |
-| OpenCode | `.opencode/skills/caliper/` | `~/.config/opencode/skills/caliper/` | [opencode.md](skills/caliper/adapters/opencode.md) |
-| OpenAI Codex | `.agents/skills/caliper/` | `~/.agents/skills/caliper/` | [codex.md](skills/caliper/adapters/codex.md) |
-| Gemini CLI | `.gemini/skills/caliper/` | `~/.gemini/skills/caliper/` | [gemini-cli.md](skills/caliper/adapters/gemini-cli.md) |
-| Other Markdown-based agents | project instruction file | n/a | [portable-agents.md](skills/caliper/adapters/portable-agents.md) |
+| Agent | Project location | User location | Status | Guide |
+|---|---|---|---|---|
+| Google Antigravity | `.agents/skills/caliper/` | `~/.gemini/config/skills/caliper/` | `Documented` | [antigravity.md](skills/caliper/adapters/antigravity.md) |
+| Claude Code | `.claude/skills/caliper/` | `~/.claude/skills/caliper/` | `Documented` | [claude-code.md](skills/caliper/adapters/claude-code.md) |
+| OpenCode | `.opencode/skills/caliper/` | `~/.config/opencode/skills/caliper/` | `Documented` | [opencode.md](skills/caliper/adapters/opencode.md) |
+| OpenAI Codex | `.agents/skills/caliper/` | `~/.agents/skills/caliper/` | `Documented` | [codex.md](skills/caliper/adapters/codex.md) |
+| Gemini CLI | `.gemini/skills/caliper/` | `~/.gemini/skills/caliper/` | `Documented` | [gemini-cli.md](skills/caliper/adapters/gemini-cli.md) |
+| Other Markdown-based agents | project instruction file | n/a | `Documented` | [portable-agents.md](skills/caliper/adapters/portable-agents.md) |
 
-Adapter guides are currently marked **Documented** and are scheduled for re-verification against live agents in P9.
+All 6 adapter guides are currently **Documented** (checked against official docs on `2026-12-16`; awaiting user verification via [docs/verification/LOG.md](docs/verification/LOG.md)).
 
 ## Activation examples
 

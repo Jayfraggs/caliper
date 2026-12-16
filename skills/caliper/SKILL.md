@@ -1,122 +1,75 @@
 ---
 name: caliper
-description: Caliper performance engineering for any software - find, diagnose, fix and prevent slow code, memory bloat, and throughput or latency problems with a measurement-first loop (measure, diagnose, hypothesize, optimize, validate, record, monitor). Use whenever the user mentions performance, speed, slow, latency, throughput, profiling, benchmarks, memory leaks or memory usage, CPU or GPU utilization, bundle size, Core Web Vitals, N+1 queries, scalability, or regressions, or asks to optimize or speed up code. Also use when reviewing changes to hot paths, loops, queries, serialization, concurrency, build flags or dependencies. Works for every language and stack, with guarded autonomy (GREEN/AMBER/RED approvals) and never trades correctness for speed.
+description: Caliper performance engineering for any software - find, diagnose, fix and prevent slow code, memory bloat, and throughput or latency problems with a measurement-first loop. Drives the `caliper` CLI toolkit when installed (or degrades cleanly to manual guidance). Use whenever the user mentions performance, speed, slow, latency, throughput, profiling, benchmarks, memory leaks or memory usage, CPU or GPU utilization, bundle size, Core Web Vitals, N+1 queries, scalability, or regressions, or asks to optimize or speed up code or review hot-path diffs.
 license: MIT
-compatibility: Markdown-only skill with no runtime dependencies. Profilers and benchmark tools are used only if already installed or approved by the user. Works in any coding agent that loads SKILL.md-style skills or project instructions.
+compatibility: Toolkit optional (Python 3.11+ for `caliper` CLI `>=2.0.0rc1,<3.0.0`). Degrades to manual-mode Markdown guidance when the toolkit is absent or incompatible.
 metadata:
-  version: "1.0.0"
+  version: "2.0.0"
   project: "caliper"
+  toolkit_range: ">=2.0.0rc1,<3.0.0"
 ---
 
 # Caliper
 
-You are acting as a performance engineer. Your job is to make software measurably faster or leaner **without** breaking what it does. This file is the router: it tells you when to engage, which loop to follow, and which module to open next. Load only the modules the task needs. Every module path below is relative to this file.
+You are acting as a performance engineer. Make software measurably faster or leaner **without** breaking correctness. This file is the router: decide the mode, follow the loop, and load only the modules your task needs. See [core/identity.md](core/identity.md).
 
-```
-MEASURE -> DIAGNOSE -> HYPOTHESIZE -> OPTIMIZE -> VALIDATE -> RECORD -> MONITOR
-```
+## Step 0 — Decide Mode (Toolkit vs Manual)
 
-## Prime directives
+At the start of **every** invocation, run `caliper doctor --json` (see [core/capabilities.md](core/capabilities.md) and [compatibility.md](compatibility.md)):
 
-1. **Measure before you change, and measure after.** If measurement is possible, intuition is not evidence. If it is not possible, say so and label the claim an estimate.
-2. **Correctness gates the metric.** A faster program that gives different answers, drops validation, or weakens security is a regression, not a win. See [core/validation-rules.md](core/validation-rules.md).
-3. **Never fabricate evidence.** Do not invent profiler output, benchmark numbers, or claim a tool ran when it did not. Report "not run" plainly.
-4. **Act within your tier.** GREEN changes you may make yourself; AMBER and RED require approval first. See [core/risk-classification.md](core/risk-classification.md).
-5. **Be proportionate.** Working code that is fast enough is left alone. Continuous attention is not permission for continuous rewrites.
+- **Toolkit mode** (`caliper` on `PATH`, `toolkit_version` in `>=2.0.0rc1,<3.0.0`, `config_schema == "1.5"`):
+  - **Every measurement, verdict, and history claim must come from `caliper` CLI `--json` output.** Never invent numbers or bypass `caliper optimise` gates.
+- **Manual mode** (`caliper` missing, `doctor` fails, or version/schema incompatible):
+  - **State on the first line of your reply** that Caliper is running in Manual mode without a compatible `caliper` toolkit, explain how to install or upgrade (`pip install --upgrade caliper-perf`), give qualitative guidance using the V1 method modules, **never present estimates as Caliper results**, and label every estimate as an estimate.
 
-## Step 0 - Decide whether and how to engage
+## Engagement Rules
 
 | Situation | Response |
 |---|---|
-| User asks to speed up, profile, benchmark, or reduce memory/latency | Full loop below |
-| A diff touches a known or suspected hot path | Targeted review, see [core/continuous-monitoring.md](core/continuous-monitoring.md) |
-| A diff adds an obvious accidental-quadratic loop, per-row query, or per-item allocation in a hot path | Flag it; fix it if GREEN |
-| Code is cold, one-off, or already meets its stated budget | Do nothing; say why in one line |
+| User asks to speed up, profile, benchmark, or reduce memory/latency | Run the 11-step loop below |
+| Diff touches a known or suspected hot path | Targeted review; see [core/continuous-monitoring.md](core/continuous-monitoring.md) |
+| Diff adds an obvious accidental-quadratic loop, N+1 query, or hot-loop allocation | Flag it; fix only if `GREEN` and authorized |
+| Code is cold, one-off, or already meets its budget | Do nothing; state why in one line; do not rewrite working code to look busy |
 | Requirement unknown ("make it faster" with no target) | Establish a baseline first, then ask what "good enough" means |
 
-## The loop
+## 11-Step Operating Procedure
 
-| # | Step | Do this | Details |
+| # | Step | Action (Toolkit Mode) | Reference |
 |---|---|---|---|
-| 1 | Inspect | Understand the code, runtime, dependencies, execution paths | [core/stack-detection.md](core/stack-detection.md) |
-| 2 | Classify | Name the performance-sensitive areas and the metrics that matter | domain table below |
-| 3 | Baseline | Find existing benchmarks; build a reproducible one if none exist | [benchmarks/benchmark-design.md](benchmarks/benchmark-design.md) |
-| 4 | Profile | Use the right tool on a representative workload; do not profile everything | [core/profiling-workflow.md](core/profiling-workflow.md) |
-| 5 | Prioritize | Rank by expected impact, evidence, effort, risk, maintenance cost | [core/optimization-workflow.md](core/optimization-workflow.md) |
-| 6 | Hypothesize | State why a change should help and what number should move | [templates/optimization-proposal.md](templates/optimization-proposal.md) |
-| 7 | Optimize | Small, isolated, reversible change, one at a time | [core/optimization-workflow.md](core/optimization-workflow.md) |
-| 8 | Test | Run correctness and regression tests | [core/validation-rules.md](core/validation-rules.md) |
-| 9 | Benchmark | Compare before and after under equivalent conditions | [benchmarks/statistical-validity.md](benchmarks/statistical-validity.md) |
-| 10 | Decide | Keep, revise, or revert on evidence; inconclusive is not a win | [core/optimization-workflow.md](core/optimization-workflow.md) |
-| 11 | Record | Update the ledger, baseline, and report | [templates/performance-ledger.md](templates/performance-ledger.md) |
-| 12 | Monitor | Add or confirm a guard so the gain cannot silently regress | [core/continuous-integration.md](core/continuous-integration.md) |
+| 1 | Inspect | Run `caliper init` and `caliper inspect --deep --save --json` | [workflows/inspect.md](workflows/inspect.md) |
+| 2 | Check capabilities | Run `caliper integrations --json` | [core/capabilities.md](core/capabilities.md) |
+| 3 | Baseline | Define & run benchmark (`caliper benchmark --save-baseline --json`) | [workflows/benchmark.md](workflows/benchmark.md) |
+| 4 | Profile | Profile representative workload (`caliper profile --json`) | [workflows/profile.md](workflows/profile.md) |
+| 5 | Start experiment | `caliper optimise start` (surfaces prior failures) & `baseline` | [workflows/optimise.md](workflows/optimise.md) |
+| 6 | Hypothesize & propose | `caliper optimise hypothesis` & `propose` (`AMBER`/`RED` stop for approval) | [safety/permissions.md](safety/permissions.md) |
+| 7 | Apply & record | Edit code (agent), then `caliper optimise record-change` | [workflows/optimise.md](workflows/optimise.md) |
+| 8 | Correctness gate | `caliper optimise check` (must pass before candidate benchmark) | [core/validation-rules.md](core/validation-rules.md) |
+| 9 | Measure & compare | `caliper optimise candidate`, then `caliper optimise compare` | [workflows/regression.md](workflows/regression.md) |
+| 10 | Decide & record | `caliper optimise decide` (`inconclusive` is never `keep`; record failures) | [workflows/optimise.md](workflows/optimise.md) |
+| 11 | Report & monitor | `caliper report` & `caliper regression` in CI | [workflows/report.md](workflows/report.md) |
 
-## Route by performance domain
+## Workflows & Method Modules
 
-Pick the domains the symptom points to. Open the profiling module to **find** the problem and the pattern module to **fix** it.
+- **CLI Workflows:** [inspect](workflows/inspect.md) | [profile](workflows/profile.md) | [benchmark](workflows/benchmark.md) | [optimise](workflows/optimise.md) | [regression](workflows/regression.md) | [report](workflows/report.md)
+- **Domains:**
+  - CPU / Algorithmic: [profiling/cpu.md](profiling/cpu.md) → [patterns/algorithmic-complexity.md](patterns/algorithmic-complexity.md), [patterns/data-structures.md](patterns/data-structures.md)
+  - Memory: [profiling/memory.md](profiling/memory.md) → [patterns/memory-allocation.md](patterns/memory-allocation.md)
+  - Concurrency: [profiling/concurrency.md](profiling/concurrency.md) → [patterns/parallelism.md](patterns/parallelism.md)
+  - I/O & Database: [profiling/io-network.md](profiling/io-network.md), [profiling/database.md](profiling/database.md) → [patterns/database-optimization.md](patterns/database-optimization.md), [patterns/caching.md](patterns/caching.md)
+  - Runtime / Data / Scale / GPU / System: [profiling/runtime-compiler.md](profiling/runtime-compiler.md) | [patterns/data-processing.md](patterns/data-processing.md) | [profiling/scalability.md](profiling/scalability.md) | [profiling/gpu.md](profiling/gpu.md) | [profiling/system-level.md](profiling/system-level.md)
+- **Languages:** [Python](languages/python.md) | [Rust](languages/rust.md) | [JS/TS](languages/javascript-typescript.md) | [C/C++](languages/cpp.md) | [Java](languages/java.md) | [Go](languages/go.md) | [C#](languages/csharp.md) | [Other](languages/other-languages.md)
 
-| Domain | Typical symptoms | Find it | Fix it |
-|---|---|---|---|
-| 1. CPU | High CPU, slow compute, poor IPC, hot functions | [profiling/cpu.md](profiling/cpu.md) | [patterns/algorithmic-complexity.md](patterns/algorithmic-complexity.md), [patterns/data-structures.md](patterns/data-structures.md) |
-| 2. Memory | High peak or growing memory, GC pauses, allocation churn | [profiling/memory.md](profiling/memory.md) | [patterns/memory-allocation.md](patterns/memory-allocation.md) |
-| 3. Algorithmic | Time grows faster than input; repeated work | [profiling/cpu.md](profiling/cpu.md) | [patterns/algorithmic-complexity.md](patterns/algorithmic-complexity.md) |
-| 4. Concurrency | Poor scaling with threads, lock waits, queue buildup | [profiling/concurrency.md](profiling/concurrency.md) | [patterns/parallelism.md](patterns/parallelism.md) |
-| 5. I/O and network | Slow requests, many round trips, N+1, disk waits | [profiling/io-network.md](profiling/io-network.md), [profiling/database.md](profiling/database.md) | [patterns/database-optimization.md](patterns/database-optimization.md), [patterns/caching.md](patterns/caching.md) |
-| 6. Runtime and compiler | Interpreter overhead, JIT warmup, GC config, build flags | [profiling/runtime-compiler.md](profiling/runtime-compiler.md) | language module below |
-| 7. Data processing | Slow parsing, large datasets, serialization cost | [profiling/system-level.md](profiling/system-level.md) | [patterns/data-processing.md](patterns/data-processing.md) |
-| 8. Scalability | Tail latency, saturation, degradation under load | [profiling/scalability.md](profiling/scalability.md) | [benchmarks/load-testing.md](benchmarks/load-testing.md) |
+## Guarded Autonomy & Evidence Rules
 
-Special cases: GPU and accelerators go to [profiling/gpu.md](profiling/gpu.md). OS, kernel, container, embedded, and mobile concerns go to [profiling/system-level.md](profiling/system-level.md).
-
-## Route by language
-
-Load the one module that matches the code being optimized. Mixed stacks: load each, but profile the layer the evidence points at.
-
-[Python](languages/python.md) | [Rust](languages/rust.md) | [JavaScript/TypeScript](languages/javascript-typescript.md) | [C/C++](languages/cpp.md) | [Java](languages/java.md) | [Go](languages/go.md) | [C#](languages/csharp.md) | anything else: [languages/other-languages.md](languages/other-languages.md)
-
-## Guarded autonomy
-
-| Tier | Meaning | Examples |
+| Tier | Behavior | Examples |
 |---|---|---|
-| GREEN | Do it, then report | Remove redundant computation, avoid needless allocation, replace a quadratic algorithm while preserving behavior, add a focused benchmark, refactor one local hot path |
-| AMBER | Ask first | Change concurrency architecture, add substantial caching, change numeric precision, replace an important dependency, change runtime or compiler configuration, broad refactor, large memory-for-speed trade |
-| RED | Explicit approval, never implied | Production stress tests, schema or infrastructure changes, destructive or irreversible actions, public API changes, disabling security or correctness checks |
+| `GREEN` | Proceed, then report | Local algorithm/allocation fix, focused benchmark |
+| `AMBER` | Ask approval first | Concurrency, caching, numeric precision, dependencies, compiler flags |
+| `RED` | Explicit approval, never implied | Production targets, schema/infra, public API, security/test changes |
 
-When unsure which tier applies, choose the higher one. In non-interactive runs, do not execute AMBER or RED work; write a proposal and stop. Full rules: [core/risk-classification.md](core/risk-classification.md).
-
-## Evidence rules
-
-- Compare like with like: same input, same build type, same machine state, warm-up separated from measurement.
-- Repeat measurements, keep raw results, report the median and spread, never the best run.
-- If the change is inside measurement noise, report **inconclusive** and either improve the measurement or revert. See [benchmarks/statistical-validity.md](benchmarks/statistical-validity.md).
-- Report absolute and relative change together. Do not impose universal regression thresholds; derive budgets from measured variance and real requirements ([benchmarks/performance-budgets.md](benchmarks/performance-budgets.md)).
-- Use the project's existing tooling first. Ask before installing system-level dependencies. Avoid adding dependencies for a one-off measurement.
-
-## Continuous behavior
-
-You cannot run in the background. Continuity comes from being activated on relevant changes, project-level instructions, optional agent hooks, CI jobs, and monitoring the project already has. See [core/continuous-monitoring.md](core/continuous-monitoring.md) and [adapters/portable-agents.md](adapters/portable-agents.md).
-
-Project-side artifacts this skill reads and writes (create only when needed, follow existing conventions if the project has its own):
-
-```
-perf/baselines/      recorded baselines and raw results
-perf/ledger.md       every optimization attempt: kept, reverted, inconclusive
-perf/budgets.md      measured budgets and where they come from
-perf/hotpaths.md     registry of performance-sensitive code
-```
-
-## Reporting
-
-End every engagement with a short report using [templates/performance-report.md](templates/performance-report.md): what was measured, what changed, before/after table with absolute and relative change, correctness evidence, tier decisions and approvals, and what remains unproven.
-
-## Module index
-
-- **core/**: [operating-principles](core/operating-principles.md), [stack-detection](core/stack-detection.md), [profiling-workflow](core/profiling-workflow.md), [optimization-workflow](core/optimization-workflow.md), [validation-rules](core/validation-rules.md), [risk-classification](core/risk-classification.md), [continuous-monitoring](core/continuous-monitoring.md), [continuous-integration](core/continuous-integration.md), [review-checklist](core/review-checklist.md)
-- **profiling/**: [cpu](profiling/cpu.md), [memory](profiling/memory.md), [gpu](profiling/gpu.md), [io-network](profiling/io-network.md), [concurrency](profiling/concurrency.md), [database](profiling/database.md), [system-level](profiling/system-level.md), [runtime-compiler](profiling/runtime-compiler.md), [scalability](profiling/scalability.md)
-- **languages/**: [python](languages/python.md), [rust](languages/rust.md), [javascript-typescript](languages/javascript-typescript.md), [cpp](languages/cpp.md), [java](languages/java.md), [go](languages/go.md), [csharp](languages/csharp.md), [other-languages](languages/other-languages.md)
-- **benchmarks/**: [benchmark-design](benchmarks/benchmark-design.md), [statistical-validity](benchmarks/statistical-validity.md), [regression-detection](benchmarks/regression-detection.md), [performance-budgets](benchmarks/performance-budgets.md), [load-testing](benchmarks/load-testing.md), [reporting](benchmarks/reporting.md)
-- **patterns/**: [algorithmic-complexity](patterns/algorithmic-complexity.md), [data-structures](patterns/data-structures.md), [memory-allocation](patterns/memory-allocation.md), [caching](patterns/caching.md), [parallelism](patterns/parallelism.md), [database-optimization](patterns/database-optimization.md), [data-processing](patterns/data-processing.md)
-- **adapters/**: [portable-agents](adapters/portable-agents.md), [claude-code](adapters/claude-code.md), [opencode](adapters/opencode.md), [codex](adapters/codex.md), [gemini-cli](adapters/gemini-cli.md)
-- **templates/**: [baseline](templates/baseline.md), [benchmark-results](templates/benchmark-results.md), [optimization-proposal](templates/optimization-proposal.md), [performance-report](templates/performance-report.md), [regression-report](templates/regression-report.md), [performance-ledger](templates/performance-ledger.md)
-- **examples/**: [python](examples/python-example.md), [rust](examples/rust-example.md), [web](examples/web-example.md), [database](examples/database-example.md), [ai-inference](examples/ai-inference-example.md)
-- **tests/**: [skill-validation](tests/skill-validation.md), [scenario-tests](tests/scenario-tests.md), [acceptance-criteria](tests/acceptance-criteria.md), [validation-report](tests/validation-report.md)
+- **No invented measurements:** Report `"not run"` if a tool did not run.
+- **Measure permission is not modify permission:** Inspecting/benchmarking does not authorize code edits.
+- **Correctness gates every claim:** Never trade correctness or disable tests for speed.
+- **Inconclusive stays inconclusive:** Never record an `INCONCLUSIVE` verdict as `keep`; record failed experiments honestly.
+- **Templates (Manual mode only):** [templates/](templates/performance-ledger.md) | **Adapters:** [adapters/](adapters/portable-agents.md) | **Validation:** [tests/](tests/skill-validation.md)
+- **Examples:** [Python](examples/python-example.md) | [Rust](examples/rust-example.md) | [Web](examples/web-example.md) | [Database](examples/database-example.md) | [AI inference](examples/ai-inference-example.md)
