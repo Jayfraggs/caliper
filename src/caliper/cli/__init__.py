@@ -12,6 +12,7 @@ from caliper import __version__
 from caliper.benchmarking import BenchmarkStore
 from caliper.cli.baseline import baseline_app
 from caliper.cli.benchmark import benchmark_app
+from caliper.cli.optimise import optimise_app
 from caliper.cli.profile import profile_cmd
 from caliper.cli.regression import compare_cmd, regression_cmd
 from caliper.cli.support import (
@@ -38,6 +39,7 @@ app = typer.Typer(
 )
 app.add_typer(benchmark_app, name="benchmark")
 app.add_typer(baseline_app, name="baseline")
+app.add_typer(optimise_app, name="optimise")
 app.command("profile")(profile_cmd)
 app.command("compare")(compare_cmd)
 app.command("regression")(regression_cmd)

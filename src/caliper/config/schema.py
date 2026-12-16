@@ -6,7 +6,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-CURRENT_CONFIG_VERSION = "1.3"
+CURRENT_CONFIG_VERSION = "1.4"
 
 
 class ProjectConfig(BaseModel):
@@ -73,6 +73,26 @@ class RegressionConfig(BaseModel):
     require_correctness_tests: bool = True
 
 
+class OptimisationConfig(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    execution_mode: Literal["guided"] = "guided"
+    require_baseline: bool = True
+    require_correctness_tests: bool = True
+    auto_revert_failed_changes: Literal[False] = False
+    sensitive_file_patterns: list[str] = Field(
+        default_factory=lambda: [
+            "auth",
+            "security",
+            "permission",
+            "crypto",
+            "token",
+            "secret",
+            "password",
+        ]
+    )
+
+
 class SafetyConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -85,11 +105,11 @@ class SafetyConfig(BaseModel):
 
 
 class CaliperConfig(BaseModel):
-    """Top-level configuration model for schema 1.3."""
+    """Top-level configuration model for schema 1.4."""
 
     model_config = ConfigDict(extra="forbid")
 
-    schema_version: Literal["1.3"] = "1.3"
+    schema_version: Literal["1.4"] = "1.4"
     project: ProjectConfig = Field(default_factory=ProjectConfig)
     platform: PlatformConfig = Field(default_factory=PlatformConfig)
     storage: StorageConfig = Field(default_factory=StorageConfig)
@@ -97,4 +117,5 @@ class CaliperConfig(BaseModel):
     profiling: ProfilingConfig = Field(default_factory=ProfilingConfig)
     analysis: AnalysisConfig = Field(default_factory=AnalysisConfig)
     regression: RegressionConfig = Field(default_factory=RegressionConfig)
+    optimisation: OptimisationConfig = Field(default_factory=OptimisationConfig)
     safety: SafetyConfig = Field(default_factory=SafetyConfig)

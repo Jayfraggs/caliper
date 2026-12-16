@@ -40,7 +40,7 @@ safety:
 
 | Key | Type / Allowed Values | Default | Description |
 |---|---|---|---|
-| `schema_version` | `"1.3"` | `"1.3"` | Config schema version (migrated from `"1.0"`/`"1.1"`/`"1.2"` with backup) |
+| `schema_version` | `"1.4"` | `"1.4"` | Config schema version (migrated from `"1.0"`/`"1.1"`/`"1.2"`/`"1.3"` with backup) |
 | `project` | mapping | — | Project identification settings |
 | `project.name` | non-empty string | `"auto"` | Project name (`auto` uses root directory name) |
 | `project.root` | non-empty string | `"."` | Project root path |
@@ -72,6 +72,12 @@ safety:
 | `regression.default_policy` | `"warning"` \| `"fail"` \| `"strict"` | `"warning"` | Default policy mapping verdicts to exit codes |
 | `regression.compare_environment` | boolean | `true` | Require comparable environments before asserting PASS/WARNING/FAIL |
 | `regression.require_correctness_tests` | boolean | `true` | Block comparisons when correctness tests failed |
+| `optimisation` | mapping | — | Guided optimisation lifecycle settings |
+| `optimisation.execution_mode` | `"guided"` | `"guided"` | Execution mode (`guided` is the only accepted value) |
+| `optimisation.require_baseline` | boolean | `true` | Require an attached baseline before hypothesis/proposal |
+| `optimisation.require_correctness_tests` | boolean | `true` | Require passing correctness check before candidate benchmarking and `keep` |
+| `optimisation.auto_revert_failed_changes` | `false` | `false` | Caliper never auto-reverts code (`true` rejected) |
+| `optimisation.sensitive_file_patterns` | list of strings | `["auth", ...]` | Substring patterns that escalate touched files to `RED` |
 | `safety` | mapping | — | Guarded autonomy and safety limits |
 | `safety.autonomy` | `"guarded"` | `"guarded"` | Autonomy mode (`guarded` is the only accepted value) |
 | `safety.allow_production_targets` | boolean | `false` | Whether production targets may be proposed (still RED) |
@@ -83,6 +89,6 @@ safety:
 ## Schema Migrations
 
 - Migrations run on the raw YAML mapping so unknown fields in compatible records are preserved.
-- Registered migrations: `1.0` → `1.1` (`storage.retain_raw_data`, `safety.max_parallel_benchmarks`, `benchmarking.*`), `1.1` → `1.2` (`profiling.*`), and `1.2` → `1.3` (`analysis.*`, `regression.*`).
+- Registered migrations: `1.0` → `1.1` (`storage.retain_raw_data`, `safety.max_parallel_benchmarks`, `benchmarking.*`), `1.1` → `1.2` (`profiling.*`), `1.2` → `1.3` (`analysis.*`, `regression.*`), and `1.3` → `1.4` (`optimisation.*`).
 - Before modifying `.caliper/config.yaml`, a backup is written to `.caliper/backups/<timestamp>-config.yaml`.
 - Downgrades and versions newer than supported are rejected with an error.

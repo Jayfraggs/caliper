@@ -87,6 +87,13 @@ Evaluate stored runs against current baselines (`caliper.regression/1`). Never r
 
 - `--suite NAME`, `--policy warning|fail|strict`, `--budget PATH`, `--run`, `--json`
 
+### `caliper optimise`
+
+Guided optimisation experiment lifecycle (`caliper.optimise/1`). Bare `caliper optimise` shows active experiments and allowed next states.
+
+- Subcommands: `start`, `status`/`list`, `show`, `baseline`, `hypothesis`, `propose`, `approve`, `deny`, `record-change`, `check`, `candidate`, `compare`, `decide`, `abort`
+- Mutating subcommands support `--dry-run` and `--json`.
+
 ## Exit Codes
 
 | Code | Name | Meaning |
