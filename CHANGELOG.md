@@ -18,10 +18,13 @@ First V2 Alpha release of the Caliper Python toolkit (`caliper-perf`).
 - Windows, macOS, Python 3.11/3.13, and GitHub Actions CI have not executed yet.
 - Profiling (P5), regression verdicts (P6), guided optimisation (P7), and history/reporting (P8) are not yet implemented.
 
-## [Unreleased]
+## [2.0.0b1] - 2026-12-16
+
+First V2 Beta candidate of the Caliper Python toolkit (`caliper-perf`), completing history, reporting, retention, and optional SQLite indexing.
 
 ### Added
 
+- History & reporting (`caliper history`, `caliper report`, `docs/storage.md`): canonical JSON/JSONL queries (`runs`, `baselines`, `experiments`, `profiles`, `events`, `env-diff`, `trends` with intervals & sparklines), deterministic Markdown/JSON reports with verifiable evidence links and atomic `.caliper/reports/index.json`, explicit policy-gated `caliper history prune` (dry-run by default; protected categories untouchable), optional rebuildable SQLite index (`caliper history reindex`), config `1.5` (`1.4 -> 1.5` migration), and complete `caliper validate` checks.
 - Guided optimisation engine (`caliper optimise`, `docs/optimisation.md`): enforceable 15-state experiment lifecycle with atomic persistence and crash-resume, hard gates 1–5, `change_type` + diff-based risk escalation (`GREEN`/`AMBER`/`RED`), `SafetyPolicy` approval checkpoints, optional read-only Git capture + non-Git hash/recovery-plan fallback, history-aware prior failure surfacing, config `1.4` (`1.3 -> 1.4` migration), and end-to-end acceptance workflow.
 - Regression & analysis engine (`caliper compare`, `caliper regression`, `docs/regression-detection.md`): `.caliper/budgets.yaml` loader (`templates/performance-budget.yaml`), seeded two-sample bootstrap confidence intervals, 5-verdict decision table (`BLOCKED`, `INCONCLUSIVE`, `FAIL`, `WARNING`, `PASS`), `warning`/`fail`/`strict` policy exit-code mapping, 8-factor deterministic bottleneck ranking (`caliper.analysis`), config `1.3` (`1.2 -> 1.3` migration), and synthetic/real-timing regression-injection harness.
 - Profiling engine (`caliper profile`, `docs/profiling.md`): `cProfile`, `tracemalloc`, `node-cpuprof` (verified against real tools), `py-spy`, `perf`, `cargo-flamegraph`, `samply`, `generic` (fixture-tested/documented), byte-for-byte original output preservation, overhead disclosure, config `1.2` (`1.1 -> 1.2` migration), and strict isolation from benchmark comparison.

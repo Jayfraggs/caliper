@@ -1,10 +1,10 @@
 # Caliper V2 Build State
 
-- **Current Stage:** P7 complete (ready for P8)
-- **Active Branch:** `v2/p7`
-- **Last Verified Commit:** pending P7 commit (previous: `6459051` on `v2/p6`)
-- **Latest Tag / Release:** `2.0.0a1` (at P4)
-- **Config Schema Version:** `1.4` (`1.0 -> 1.1 -> 1.2 -> 1.3 -> 1.4` migrations registered)
+- **Current Stage:** P8 complete (`2.0.0b1` Beta candidate; ready for P9)
+- **Active Branch:** `v2/p8`
+- **Last Verified Commit:** pending P8 commit (previous: `ebce91a` on `v2/p7`)
+- **Latest Version:** `2.0.0b1` (wheel built and smoke-tested; not tagged or pushed)
+- **Config Schema Version:** `1.5` (`1.0 -> 1.1 -> 1.2 -> 1.3 -> 1.4 -> 1.5` migrations registered)
 
 ## Environment Facts
 
@@ -22,9 +22,11 @@
 - **P4 (`v2/p4`, `5f51196`, `2.0.0a1`):** `BenchmarkExecutor`, adapters, `caliper benchmark` & `caliper baseline` CLI.
 - **P5 (`v2/p5`, `b867ccc`):** Profiling engine (`caliper profile`), config `1.2`, `cProfile`/`tracemalloc`/`node-cpuprof` + fixture adapters.
 - **P6 (`v2/p6`, `6459051`):** Regression engine (`caliper compare`, `caliper regression`), budgets, 8-factor analysis ranking, config `1.3`.
-- **P7 (`v2/p7`):**
-  - Config `1.4` (`optimisation.*`, `1.3 -> 1.4` migration).
-  - Enforceable 15-state experiment lifecycle (`caliper.experiments.state_machine`) with atomic persistence & crash-resume (`ExperimentStore`).
-  - Hard gates 1–5 enforced in code (baseline required, correctness before candidate, `keep` gate, AMBER/RED approval gate, definition fingerprint lock).
-  - `change_type` + diff-based risk escalation (`GREEN`/`AMBER`/`RED`), `SafetyPolicy` approval checkpoints, read-only Git capture + non-Git SHA-256/`recovery_plan` fallback, history awareness (`find_prior_failures`).
-  - `caliper optimise` CLI (`caliper.optimise/1`) + `docs/optimisation.md` + full real-component acceptance workflow.
+- **P7 (`v2/p7`, `ebce91a`):** Guided optimisation engine (`caliper optimise`), 15-state machine, hard gates 1–5, risk/approvals, config `1.4`.
+- **P8 (`v2/p8`):**
+  - Config `1.5` (`storage.sqlite_index`, `storage.retention.*`, `reporting.*`, `1.4 -> 1.5` migration).
+  - Canonical history queries (`runs`, `baselines`, `experiments`, `profiles`, `events`, `env-diff`, `trends` with intervals & sparklines) in `caliper.history.queries`.
+  - Explicit policy-gated retention (`caliper history prune`, dry-run by default; protected categories untouchable) in `caliper.history.retention`.
+  - Optional, rebuildable SQLite index (`caliper history reindex`, parity-tested, resilient to corruption) in `caliper.history.sqlite_index`.
+  - Deterministic Markdown/JSON reports with verifiable evidence links and atomic `.caliper/reports/index.json` (`caliper report`).
+  - Complete `caliper validate` checks + `docs/storage.md` + `2.0.0b1` wheel build and clean-venv smoke test.

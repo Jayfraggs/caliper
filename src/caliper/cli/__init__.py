@@ -12,9 +12,11 @@ from caliper import __version__
 from caliper.benchmarking import BenchmarkStore
 from caliper.cli.baseline import baseline_app
 from caliper.cli.benchmark import benchmark_app
+from caliper.cli.history import history_app
 from caliper.cli.optimise import optimise_app
 from caliper.cli.profile import profile_cmd
 from caliper.cli.regression import compare_cmd, regression_cmd
+from caliper.cli.report import report_cmd
 from caliper.cli.support import (
     CLI_JSON_SCHEMA,
     INSPECT_JSON_SCHEMA,
@@ -26,9 +28,11 @@ from caliper.cli.support import (
 from caliper.config import CaliperConfig, ConfigError, load_config, render_config_yaml
 from caliper.detection import derive_project_id, inspect_project, save_project_inspection
 from caliper.environment import build_minimal_project_record, capture_environment, run_doctor
+from caliper.experiments import ExperimentStore
+from caliper.history import check_index_drift
 from caliper.integrations import CapabilityRegistry, register_detection_capabilities
 from caliper.models import ExitCode
-from caliper.storage import JsonStorage
+from caliper.storage import JsonStorage, StorageError
 from caliper.utils import utc_now, utc_now_iso
 
 app = typer.Typer(
@@ -40,9 +44,11 @@ app = typer.Typer(
 app.add_typer(benchmark_app, name="benchmark")
 app.add_typer(baseline_app, name="baseline")
 app.add_typer(optimise_app, name="optimise")
+app.add_typer(history_app, name="history")
 app.command("profile")(profile_cmd)
 app.command("compare")(compare_cmd)
 app.command("regression")(regression_cmd)
+app.command("report")(report_cmd)
 
 
 def _version_callback(value: bool) -> None:
@@ -187,7 +193,44 @@ def validate_cmd(
 
     storage = JsonStorage(caliper_dir)
     data_errors.extend(storage.validate_store())
-    data_errors.extend(BenchmarkStore(storage).validate_runs_and_baselines())
+    bench_store = BenchmarkStore(storage)
+    data_errors.extend(bench_store.validate_runs_and_baselines())
+    data_errors.extend(check_index_drift(storage))
+
+    # Validate experiment references
+    exp_store = ExperimentStore(storage)
+    for exp in exp_store.list_all():
+        for run_ref in (exp.baseline_benchmark_id, exp.candidate_benchmark_id):
+            if run_ref and not bench_store.summary_path(run_ref).is_file():
+                data_errors.append(f"Experiment {exp.id}: missing referenced run {run_ref}.")
+        if exp.baseline_id:
+            bpath = bench_store.baseline_dir(exp.benchmark_name) / f"{exp.baseline_id}.json"
+            if not bpath.is_file():
+                data_errors.append(
+                    f"Experiment {exp.id}: missing referenced baseline {exp.baseline_id}."
+                )
+
+    # Validate report index and evidence links
+    rep_index = caliper_dir / "reports" / "index.json"
+    if rep_index.is_file():
+        try:
+            idx_data = storage.read_json(rep_index)
+            for entry in idx_data.get("reports", []):
+                for rel in entry.get("files", {}).values():
+                    if not (caliper_dir / rel).is_file():
+                        data_errors.append(f"Report index missing artifact file: {rel}")
+                for link in entry.get("evidence_links", []):
+                    if not (caliper_dir / link).exists():
+                        data_errors.append(f"Report {entry.get('report_id')}: broken link {link}")
+        except StorageError as exc:
+            data_errors.append(str(exc))
+
+    # Check orphaned raw benchmark directories (no matching summary)
+    raw_root = caliper_dir / "benchmarks" / "raw"
+    if raw_root.is_dir():
+        for raw_dir in sorted(raw_root.iterdir()):
+            if raw_dir.is_dir() and not bench_store.summary_path(raw_dir.name).is_file():
+                data_errors.append(f"Orphaned raw benchmark directory: {raw_dir.name}")
 
     ok = not config_errors and not data_errors
     if json_out:

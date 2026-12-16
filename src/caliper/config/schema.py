@@ -6,7 +6,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-CURRENT_CONFIG_VERSION = "1.4"
+CURRENT_CONFIG_VERSION = "1.5"
 
 
 class ProjectConfig(BaseModel):
@@ -23,12 +23,23 @@ class PlatformConfig(BaseModel):
     target: Literal["auto", "linux", "windows", "macos"] = "auto"
 
 
+class StorageRetentionConfig(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    raw_data_days: int = Field(default=90, ge=1)
+    reports_days: int = Field(default=90, ge=1)
+    profiles_days: int = Field(default=90, ge=1)
+    cache_days: int = Field(default=30, ge=1)
+
+
 class StorageConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     backend: Literal["json"] = "json"
     directory: str = Field(default=".caliper", min_length=1)
     retain_raw_data: bool = True
+    sqlite_index: bool = False
+    retention: StorageRetentionConfig = Field(default_factory=StorageRetentionConfig)
 
 
 class ReliabilityThresholdsConfig(BaseModel):
@@ -93,6 +104,17 @@ class OptimisationConfig(BaseModel):
     )
 
 
+def _default_report_formats() -> list[Literal["markdown", "json"]]:
+    return ["markdown", "json"]
+
+
+class ReportingConfig(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    formats: list[Literal["markdown", "json"]] = Field(default_factory=_default_report_formats)
+    output_directory: str = Field(default=".caliper/reports", min_length=1)
+
+
 class SafetyConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -105,11 +127,11 @@ class SafetyConfig(BaseModel):
 
 
 class CaliperConfig(BaseModel):
-    """Top-level configuration model for schema 1.4."""
+    """Top-level configuration model for schema 1.5."""
 
     model_config = ConfigDict(extra="forbid")
 
-    schema_version: Literal["1.4"] = "1.4"
+    schema_version: Literal["1.5"] = "1.5"
     project: ProjectConfig = Field(default_factory=ProjectConfig)
     platform: PlatformConfig = Field(default_factory=PlatformConfig)
     storage: StorageConfig = Field(default_factory=StorageConfig)
@@ -118,4 +140,5 @@ class CaliperConfig(BaseModel):
     analysis: AnalysisConfig = Field(default_factory=AnalysisConfig)
     regression: RegressionConfig = Field(default_factory=RegressionConfig)
     optimisation: OptimisationConfig = Field(default_factory=OptimisationConfig)
+    reporting: ReportingConfig = Field(default_factory=ReportingConfig)
     safety: SafetyConfig = Field(default_factory=SafetyConfig)

@@ -18,8 +18,10 @@ from caliper.config.schema import (
     ProjectConfig,
     RegressionConfig,
     ReliabilityThresholdsConfig,
+    ReportingConfig,
     SafetyConfig,
     StorageConfig,
+    StorageRetentionConfig,
 )
 
 __all__ = [
@@ -38,8 +40,10 @@ __all__ = [
     "ProjectConfig",
     "RegressionConfig",
     "ReliabilityThresholdsConfig",
+    "ReportingConfig",
     "SafetyConfig",
     "StorageConfig",
+    "StorageRetentionConfig",
     "load_config",
     "render_config_yaml",
 ]

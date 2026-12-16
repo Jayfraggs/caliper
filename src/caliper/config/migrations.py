@@ -191,8 +191,33 @@ def _migrate_1_3_to_1_4(raw: dict[str, Any]) -> dict[str, Any]:
     return raw
 
 
+def _migrate_1_4_to_1_5(raw: dict[str, Any]) -> dict[str, Any]:
+    """Migrate config schema 1.4 -> 1.5 without discarding unknown keys."""
+    storage = raw.setdefault("storage", {})
+    if isinstance(storage, dict):
+        storage.setdefault("sqlite_index", False)
+        storage.setdefault(
+            "retention",
+            {
+                "raw_data_days": 90,
+                "reports_days": 90,
+                "profiles_days": 90,
+                "cache_days": 30,
+            },
+        )
+    raw.setdefault(
+        "reporting",
+        {
+            "formats": ["markdown", "json"],
+            "output_directory": ".caliper/reports",
+        },
+    )
+    return raw
+
+
 DEFAULT_MIGRATIONS = MigrationRegistry()
 DEFAULT_MIGRATIONS.register("1.0", "1.1", _migrate_1_0_to_1_1)
 DEFAULT_MIGRATIONS.register("1.1", "1.2", _migrate_1_1_to_1_2)
 DEFAULT_MIGRATIONS.register("1.2", "1.3", _migrate_1_2_to_1_3)
 DEFAULT_MIGRATIONS.register("1.3", "1.4", _migrate_1_3_to_1_4)
+DEFAULT_MIGRATIONS.register("1.4", "1.5", _migrate_1_4_to_1_5)

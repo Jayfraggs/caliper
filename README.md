@@ -10,8 +10,8 @@
 
 ## Current status
 
-- **Available today:** the **Caliper** Agent Skill in [skills/caliper/](skills/caliper/SKILL.md) (Markdown-only, zero runtime dependencies) and the **V2 Python toolkit** (`init`, `inspect`, `integrations`, `benchmark`, `baseline`, `profile`, `compare`, `regression`, `optimise`, `validate`, `doctor`).
-- **Planned (P8–P10):** history/reporting and V2 skill integration. See [docs/ROADMAP.md](docs/ROADMAP.md).
+- **Available today:** the **Caliper** Agent Skill in [skills/caliper/](skills/caliper/SKILL.md) (Markdown-only, zero runtime dependencies) and the **V2 Python toolkit** `2.0.0b1` (`init`, `inspect`, `integrations`, `benchmark`, `baseline`, `profile`, `compare`, `regression`, `optimise`, `history`, `report`, `validate`, `doctor`).
+- **Planned (P9–P10):** V2 skill integration and final hardening/release. See [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Quick start (toolkit)
 
@@ -25,6 +25,8 @@ caliper init
 caliper inspect
 caliper benchmark new --name smoke --command python3 --command -c --command pass
 caliper benchmark --name smoke --warmup 0 --iterations 20 --save-baseline
+caliper history trends --benchmark smoke
+caliper report --kind summary
 caliper validate
 ```
 

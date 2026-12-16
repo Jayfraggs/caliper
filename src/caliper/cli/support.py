@@ -19,6 +19,8 @@ INSPECT_JSON_SCHEMA = "caliper.inspect/1"
 BENCHMARK_JSON_SCHEMA = "caliper.benchmark/1"
 REGRESSION_JSON_SCHEMA = "caliper.regression/1"
 OPTIMISE_JSON_SCHEMA = "caliper.optimise/1"
+HISTORY_JSON_SCHEMA = "caliper.history/1"
+REPORT_JSON_SCHEMA = "caliper.report/1"
 
 
 @dataclass

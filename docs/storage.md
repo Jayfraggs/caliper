@@ -1,21 +1,49 @@
-# Local Storage (`JsonStorage`)
+# Storage Layout, Retention, and Optional SQLite Index
 
-Caliper stores all project data locally under `.caliper/` using UTF-8 encoding and `\n` line endings.
+Caliper stores all authoritative data in human-inspectable JSON and append-only JSONL files under `.caliper/`.
 
-## Directory Layout
+## 1. Canonical Directory Layout
 
-Created by `caliper init`:
+```text
+.caliper/
+├── config.yaml                 # Project configuration (schema 1.5)
+├── budgets.yaml                # Optional performance budgets
+├── project.json                # Project inspection metadata
+├── backups/                    # Timestamped config backups before migrations
+├── benchmarks/
+│   ├── definitions/*.yaml      # Benchmark definitions
+│   ├── summaries/run-*.json    # Immutable benchmark run summaries
+│   └── raw/run-*/*.json        # Raw sample arrays
+├── baselines/<name>/
+│   ├── base-*.json             # Immutable baseline records
+│   └── current.json            # Pointer to active baseline
+├── environments/env-*.json     # Captured hardware/OS/runtime snapshots
+├── profiles/prof-*.json        # Normalised profile records + preserved raw outputs
+├── experiments/
+│   ├── exp-*.json              # Experiment lifecycle records
+│   └── outputs/*.log           # Correctness check logs
+├── history/events.jsonl        # Append-only event stream
+├── reports/
+│   ├── index.json              # Atomic report index
+│   └── *.{md,json}             # Derived reports with verifiable evidence links
+├── database/caliper.sqlite     # Optional, rebuildable SQLite index (never authoritative)
+└── cache/                      # Ephemeral cache and run.lock
+```
 
-- `.caliper/config.yaml` — strict YAML configuration
-- `.caliper/project.json` — project metadata
-- `.caliper/.gitignore` — ignores `benchmarks/raw/`, `profiles/`, `cache/`, `database/`, `backups/`, `*.lock`, and `*.tmp.*` by default
-- `benchmarks/definitions/`, `benchmarks/raw/`, `benchmarks/summaries/`
-- `profiles/`, `baselines/`, `experiments/`, `history/`, `reports/`, `cache/`, `backups/`, `database/`
+## 2. What to Commit to Git
 
-## Guarantees and Limits
+- **Commit:** `.caliper/config.yaml`, `.caliper/budgets.yaml`, `.caliper/benchmarks/definitions/`, `.caliper/baselines/` (if sharing team baselines).
+- **Do not commit (`.gitignore`):** `.caliper/cache/`, `.caliper/database/caliper.sqlite`, `.caliper/backups/`, and large transient `benchmarks/raw/` or `profiles/` artifacts unless needed for audit.
 
-- **Atomic JSON writes:** Writes to a temporary file in the same directory, flushes and `fsync`s, then calls `os.replace` (with bounded retry on Windows `PermissionError`). Orphaned `*.tmp.*` files are cleaned up on storage startup.
-- **Exclusive create:** Immutable records (such as baselines) use `x` mode (`create_exclusive_json`) and raise `StorageExistsError` rather than overwriting.
-- **JSONL append & recovery:** Appends are serialized under an advisory `FileLock` with a single `os.write` + `fsync`. Reading tolerates and reports at most one truncated trailing line from an interrupted append without losing earlier records.
-- **Cross-platform file locking:** Uses `fcntl.flock` on POSIX and `msvcrt.locking` on Windows, with timeout and stale-PID cleanup. **Advisory locks do not guarantee mutual exclusion on network filesystems (NFS/SMB).**
-- **Corruption & schema checks:** Invalid JSON raises `StorageCorruptError` naming the file; records with a newer `schema_version` raise `UnsupportedSchemaError` non-destructively.
+## 3. Explicit Retention (`caliper history prune`)
+
+- `storage.retention` (`raw_data_days`, `reports_days`, `profiles_days`, `cache_days`) is **advisory**: nothing is ever deleted automatically.
+- `caliper history prune` runs in **dry-run mode by default** and only considers `raw_data` (not referenced by any baseline or experiment), `reports`, `profiles`, and `cache`.
+- `baselines`, `experiments`, and `history/events.jsonl` are **protected** and can never be selected for pruning.
+- Applying deletions (`--apply`) requires `SafetyPolicy` approval (non-interactive runs deny with exit `7` unless an explicit scope token is provided).
+
+## 4. Optional SQLite Index (`caliper history reindex`)
+
+- Disabled by default (`storage.sqlite_index: false`).
+- When enabled, `.caliper/database/caliper.sqlite` accelerates queries while returning results identical to canonical JSON/JSONL.
+- If the SQLite file is missing or corrupted, queries fall back seamlessly to canonical JSON/JSONL; `caliper validate` reports drift, and `caliper history reindex` rebuilds the index from canonical files.

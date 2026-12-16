@@ -123,7 +123,7 @@ def test_real_config_migration_1_0_to_1_1_with_backup(tmp_path: Path) -> None:
     migrated, applied, bkp = DEFAULT_MIGRATIONS.migrate_file(
         cfg_path, backup_dir, CURRENT_CONFIG_VERSION
     )
-    assert applied == ["1.0->1.1", "1.1->1.2", "1.2->1.3", "1.3->1.4"]
+    assert applied == ["1.0->1.1", "1.1->1.2", "1.2->1.3", "1.3->1.4", "1.4->1.5"]
     assert bkp is not None and bkp.is_file()
     assert migrated["user_note"] == "keep-me"
     assert migrated["storage"]["retain_raw_data"] is True

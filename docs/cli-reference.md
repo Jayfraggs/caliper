@@ -94,6 +94,18 @@ Guided optimisation experiment lifecycle (`caliper.optimise/1`). Bare `caliper o
 - Subcommands: `start`, `status`/`list`, `show`, `baseline`, `hypothesis`, `propose`, `approve`, `deny`, `record-change`, `check`, `candidate`, `compare`, `decide`, `abort`
 - Mutating subcommands support `--dry-run` and `--json`.
 
+### `caliper history`
+
+Query canonical JSON/JSONL performance history, trends, retention, and optional SQLite index (`caliper.history/1`).
+
+- Subcommands: `runs`, `baselines`, `experiments`, `profiles`, `events`, `env-diff`, `trends`, `prune` (dry-run by default), `reindex`
+
+### `caliper report`
+
+Generate deterministic Markdown and JSON reports with verifiable evidence links (`caliper.report/1`).
+
+- `--kind run|comparison|experiment|profile|summary`, `--id ID`, `--baseline ID`, `--latest`, `--format markdown|json|both`, `--output DIR`, `--json`
+
 ## Exit Codes
 
 | Code | Name | Meaning |
