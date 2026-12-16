@@ -123,7 +123,7 @@ def test_real_config_migration_1_0_to_1_1_with_backup(tmp_path: Path) -> None:
     migrated, applied, bkp = DEFAULT_MIGRATIONS.migrate_file(
         cfg_path, backup_dir, CURRENT_CONFIG_VERSION
     )
-    assert applied == ["1.0->1.1"]
+    assert applied == ["1.0->1.1", "1.1->1.2"]
     assert bkp is not None and bkp.is_file()
     assert migrated["user_note"] == "keep-me"
     assert migrated["storage"]["retain_raw_data"] is True
@@ -134,7 +134,7 @@ def test_real_config_migration_1_0_to_1_1_with_backup(tmp_path: Path) -> None:
     migrated.pop("user_note")
     cfg_path.write_text(yaml.safe_dump(migrated), encoding="utf-8")
     loaded = load_config(cfg_path)
-    assert loaded.schema_version == "1.1"
+    assert loaded.schema_version == CURRENT_CONFIG_VERSION
 
 
 def test_reliability_flags_cover_all_conditions() -> None:

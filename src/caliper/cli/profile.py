@@ -1,0 +1,213 @@
+"""`caliper profile` CLI command (L9)."""
+
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+from typing import Annotated
+
+import typer
+
+from caliper.benchmarking import DefinitionError, load_definition
+from caliper.cli.support import (
+    CLI_JSON_SCHEMA,
+    emit_json,
+    get_ctx,
+    load_project_config_or_exit,
+    resolve_project_id,
+)
+from caliper.detection import inspect_project
+from caliper.models import CapabilityStatus, ExitCode
+from caliper.profiling import (
+    PROFILE_BENCHMARK_WARNING,
+    ProfileMode,
+    ProfilerRegistry,
+    ProfilerUnavailableError,
+    ProfileStatus,
+    ProfilingEngine,
+)
+from caliper.safety import SafetyBlockedError
+
+PROFILE_JSON_SCHEMA = "caliper.profile/1"
+
+
+def profile_cmd(
+    ctx: typer.Context,
+    target: Annotated[
+        Path | None, typer.Option("--target", help="File, module, or directory to scope.")
+    ] = None,
+    benchmark: Annotated[
+        str | None, typer.Option("--benchmark", help="Existing benchmark definition name.")
+    ] = None,
+    tool: Annotated[str, typer.Option("--tool", help="Profiler tool name.")] = "cprofile",
+    mode: Annotated[ProfileMode | None, typer.Option("--mode", help="Profiling mode.")] = None,
+    timeout: Annotated[
+        int | None, typer.Option("--timeout", "--duration", help="Timeout in seconds.")
+    ] = None,
+    output: Annotated[
+        Path | None, typer.Option("--output", help="Output directory for reports.")
+    ] = None,
+    json_out: Annotated[bool, typer.Option("--json", help="Emit JSON output.")] = False,
+    dry_run: Annotated[
+        bool, typer.Option("--dry-run", help="Show plan without executing.")
+    ] = False,
+    list_tools: Annotated[
+        bool, typer.Option("--list-tools", help="List profiler adapters.")
+    ] = False,
+    command: Annotated[
+        list[str] | None, typer.Argument(help="Explicit command to profile.")
+    ] = None,
+) -> None:
+    """Profile CPU, memory, or allocations with original output preserved."""
+    state = get_ctx(ctx)
+    reg = ProfilerRegistry()
+
+    if list_tools:
+        caps = reg.capability_summary()
+        if json_out:
+            emit_json(
+                {
+                    "schema": CLI_JSON_SCHEMA,
+                    "command": "profile.tools",
+                    "tools": [c.model_dump(mode="json") for c in caps],
+                }
+            )
+            return
+        for c in caps:
+            tag = "Verified" if c.detail.get("real_tool_verified") else "real tool NOT RUN"
+            typer.echo(f"- {c.name}: {c.status.value} ({tag}) — {c.reason}")
+        return
+
+    cfg = load_project_config_or_exit(state.project_root, json_out=json_out)
+    resolved_cmd: list[str] | None = list(command) if command else None
+    target_label = " ".join(resolved_cmd) if resolved_cmd else None
+
+    if resolved_cmd is None and benchmark is not None:
+        def_path = (
+            state.project_root
+            / cfg.storage.directory
+            / "benchmarks"
+            / "definitions"
+            / f"{benchmark}.yaml"
+        )
+        try:
+            defn = load_definition(def_path)
+        except DefinitionError as exc:
+            typer.echo(str(exc), err=True)
+            raise typer.Exit(code=int(ExitCode.INVALID_ARGS_OR_CONFIG)) from exc
+        resolved_cmd = list(defn.command)
+        target_label = f"benchmark:{defn.name}"
+
+    if resolved_cmd is None and target is not None:
+        t_abs = (state.project_root / target).resolve() if not target.is_absolute() else target
+        if t_abs.is_file():
+            if t_abs.suffix == ".py":
+                resolved_cmd = [sys.executable, str(t_abs)]
+            elif t_abs.suffix in {".js", ".mjs", ".cjs"}:
+                resolved_cmd = ["node", str(t_abs)]
+            target_label = str(target)
+        elif t_abs.is_dir():
+            rep = inspect_project(t_abs)
+            avail = [
+                c.name for c in reg.capability_summary() if c.status == CapabilityStatus.AVAILABLE
+            ]
+            candidates = [
+                f.name for r in rep.roots for f in r.findings if f.category.value == "entry_point"
+            ]
+            ecosystems = [e for r in rep.roots for e in r.ecosystems]
+            plan = {
+                "schema": PROFILE_JSON_SCHEMA,
+                "executed": False,
+                "target": str(target),
+                "ecosystems": ecosystems,
+                "candidate_entry_points": candidates,
+                "available_profilers": avail,
+                "recommended_mode": "cpu",
+                "caveat": PROFILE_BENCHMARK_WARNING,
+                "next_step": "Pass an explicit command after `--` or `--benchmark NAME` to run.",
+            }
+            if json_out:
+                emit_json(plan)
+            else:
+                typer.echo(
+                    f"Profile plan for directory {target} (not executed — ambiguous target):"
+                )
+                typer.echo(f"  Ecosystems: {', '.join(ecosystems) or 'none'}")
+                typer.echo(f"  Candidate entry points: {', '.join(candidates) or 'none detected'}")
+                typer.echo(f"  Available profilers: {', '.join(avail)}")
+                typer.echo(f"  Recommended mode: cpu | Caveat: {PROFILE_BENCHMARK_WARNING}")
+            return
+
+    if not resolved_cmd:
+        typer.echo("Specify a command, `--benchmark NAME`, or `--target PATH`.", err=True)
+        raise typer.Exit(code=int(ExitCode.INVALID_ARGS_OR_CONFIG))
+
+    if dry_run:
+        adapter = reg.get(tool)
+        chosen_mode = mode or adapter.supported_modes[0]
+        inv = adapter.build_invocation(
+            resolved_cmd,
+            chosen_mode,
+            state.project_root,
+            state.project_root / cfg.storage.directory / "cache" / "dry_run",
+        )
+        if json_out:
+            emit_json(
+                {
+                    "schema": PROFILE_JSON_SCHEMA,
+                    "dry_run": True,
+                    "tool": tool,
+                    "mode": chosen_mode.value,
+                    "argv": list(inv.argv),
+                    "overhead_disclosure": adapter.overhead_disclosure,
+                }
+            )
+        else:
+            typer.echo(f"[dry-run] tool={tool} mode={chosen_mode.value} argv={list(inv.argv)}")
+            typer.echo(f"Overhead: {adapter.overhead_disclosure}")
+        return
+
+    engine = ProfilingEngine(state.project_root, cfg, registry=reg)
+    project_id = resolve_project_id(state.project_root, cfg)
+    try:
+        record, md_path, json_path = engine.run_profile(
+            resolved_cmd,
+            project_id=project_id,
+            tool=tool,
+            mode=mode,
+            target_label=target_label,
+            timeout_seconds=timeout,
+            output_dir=output,
+        )
+    except ProfilerUnavailableError as exc:
+        if json_out:
+            emit_json({"schema": PROFILE_JSON_SCHEMA, "ok": False, "error": str(exc)})
+        else:
+            typer.echo(str(exc), err=True)
+        raise typer.Exit(code=int(ExitCode.TOOL_UNAVAILABLE)) from exc
+    except SafetyBlockedError as exc:
+        if json_out:
+            emit_json({"schema": PROFILE_JSON_SCHEMA, "ok": False, "error": str(exc)})
+        else:
+            typer.echo(str(exc), err=True)
+        raise typer.Exit(code=int(ExitCode.SAFETY_BLOCKED)) from exc
+
+    if json_out:
+        emit_json(
+            {
+                "schema": PROFILE_JSON_SCHEMA,
+                "ok": record.status == ProfileStatus.COMPLETED,
+                "profile": record.model_dump(mode="json"),
+                "report_markdown": str(md_path),
+                "report_json": str(json_path),
+            }
+        )
+    elif not state.quiet:
+        typer.echo(
+            f"Profile {record.id} ({record.tool}/{record.mode.value}): status={record.status.value}"
+        )
+        typer.echo(f"Overhead: {record.overhead_disclosure}")
+        typer.echo(f"Report: {md_path}")
+
+    if record.status != ProfileStatus.COMPLETED:
+        raise typer.Exit(code=int(ExitCode.EXECUTION_FAILURE))

@@ -143,5 +143,19 @@ def _migrate_1_0_to_1_1(raw: dict[str, Any]) -> dict[str, Any]:
     return raw
 
 
+def _migrate_1_1_to_1_2(raw: dict[str, Any]) -> dict[str, Any]:
+    """Migrate config schema 1.1 -> 1.2 without discarding unknown keys."""
+    raw.setdefault(
+        "profiling",
+        {
+            "default_mode": "auto",
+            "timeout_seconds": 600,
+            "preserve_original_output": True,
+        },
+    )
+    return raw
+
+
 DEFAULT_MIGRATIONS = MigrationRegistry()
 DEFAULT_MIGRATIONS.register("1.0", "1.1", _migrate_1_0_to_1_1)
+DEFAULT_MIGRATIONS.register("1.1", "1.2", _migrate_1_1_to_1_2)

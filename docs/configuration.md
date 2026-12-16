@@ -2,10 +2,10 @@
 
 Caliper configuration lives at `.caliper/config.yaml` and is validated strictly using Pydantic v2 (`extra="forbid"`). Unknown keys in a same-version file fail validation with exit code `2`.
 
-## Schema `1.1` Keys (P1 + P3)
+## Schema `1.2` Keys (P1 + P3 + P5)
 
 ```yaml
-schema_version: "1.1"
+schema_version: "1.2"
 project:
   name: auto
   root: "."
@@ -25,6 +25,10 @@ benchmarking:
   extra_env_vars: []
   reliability:
     max_cv_warning: 0.25
+profiling:
+  default_mode: auto
+  timeout_seconds: 600
+  preserve_original_output: true
 safety:
   autonomy: guarded
   allow_production_targets: false
@@ -36,7 +40,7 @@ safety:
 
 | Key | Type / Allowed Values | Default | Description |
 |---|---|---|---|
-| `schema_version` | `"1.1"` | `"1.1"` | Config schema version (migrated from `"1.0"` with backup) |
+| `schema_version` | `"1.2"` | `"1.2"` | Config schema version (migrated from `"1.0"`/`"1.1"` with backup) |
 | `project` | mapping | — | Project identification settings |
 | `project.name` | non-empty string | `"auto"` | Project name (`auto` uses root directory name) |
 | `project.root` | non-empty string | `"."` | Project root path |
@@ -56,6 +60,10 @@ safety:
 | `benchmarking.extra_env_vars` | list of strings | `[]` | Allowlisted env var names to capture in environment records |
 | `benchmarking.reliability` | mapping | — | Reliability flag thresholds |
 | `benchmarking.reliability.max_cv_warning` | float > 0 | `0.25` | Coefficient-of-variation threshold for `high_variance` warning |
+| `profiling` | mapping | — | Profiling defaults and preservation rules |
+| `profiling.default_mode` | `"auto"` \| `"cpu"` \| `"memory"` \| `"allocation"` | `"auto"` | Default profiling mode |
+| `profiling.timeout_seconds` | integer >= 1 | `600` | Default profiler timeout in seconds |
+| `profiling.preserve_original_output` | `true` | `true` | Always preserve raw profiler output byte-for-byte (`false` rejected) |
 | `safety` | mapping | — | Guarded autonomy and safety limits |
 | `safety.autonomy` | `"guarded"` | `"guarded"` | Autonomy mode (`guarded` is the only accepted value) |
 | `safety.allow_production_targets` | boolean | `false` | Whether production targets may be proposed (still RED) |

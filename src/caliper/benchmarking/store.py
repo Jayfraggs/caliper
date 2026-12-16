@@ -98,6 +98,11 @@ class BenchmarkStore:
         return sp
 
     def get_run(self, benchmark_id: str) -> BenchmarkRun:
+        if benchmark_id.startswith("prof-"):
+            raise StorageError(
+                f"{benchmark_id!r} is a profile record, not a benchmark run; "
+                "instrumented timings are not comparable to benchmark timings."
+            )
         data = self.storage.read_json(self.summary_path(benchmark_id))
         return BenchmarkRun.model_validate(data)
 

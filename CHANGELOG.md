@@ -20,6 +20,10 @@ First V2 Alpha release of the Caliper Python toolkit (`caliper-perf`).
 
 ## [Unreleased]
 
+### Added
+
+- Profiling engine (`caliper profile`, `docs/profiling.md`): `cProfile`, `tracemalloc`, `node-cpuprof` (verified against real tools), `py-spy`, `perf`, `cargo-flamegraph`, `samply`, `generic` (fixture-tested/documented), byte-for-byte original output preservation, overhead disclosure, config `1.2` (`1.1 -> 1.2` migration), and strict isolation from benchmark comparison.
+
 ### Changed
 
 - Renamed skill and repository identity to **Caliper** (`skills/caliper/SKILL.md`, `README.md`, `CONTRIBUTING.md`, and `skills/caliper/adapters/*`).

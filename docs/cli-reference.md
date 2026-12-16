@@ -68,6 +68,13 @@ Manage immutable baselines (`caliper.benchmark/1`).
 - `caliper baseline list [--name NAME] [--json]`
 - `caliper baseline show BENCHMARK_NAME [--json]`
 
+### `caliper profile`
+
+Profile CPU, memory, or allocations (`caliper.profile/1`), preserving original profiler output and disclosing overhead.
+
+- `--target PATH`, `--benchmark NAME`, `--tool NAME`, `--mode MODE`, `--timeout SEC`, `--output DIR`, `--list-tools`, `--dry-run`, `--json`
+- Directory targets without an explicit command (e.g. `caliper profile --target src/`) print a safe plan without executing code.
+
 ## Exit Codes
 
 | Code | Name | Meaning |

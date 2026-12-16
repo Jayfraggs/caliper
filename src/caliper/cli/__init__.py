@@ -12,6 +12,7 @@ from caliper import __version__
 from caliper.benchmarking import BenchmarkStore
 from caliper.cli.baseline import baseline_app
 from caliper.cli.benchmark import benchmark_app
+from caliper.cli.profile import profile_cmd
 from caliper.cli.support import (
     CLI_JSON_SCHEMA,
     INSPECT_JSON_SCHEMA,
@@ -36,6 +37,7 @@ app = typer.Typer(
 )
 app.add_typer(benchmark_app, name="benchmark")
 app.add_typer(baseline_app, name="baseline")
+app.command("profile")(profile_cmd)
 
 
 def _version_callback(value: bool) -> None:

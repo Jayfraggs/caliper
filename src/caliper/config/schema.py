@@ -1,4 +1,4 @@
-"""Caliper configuration schema 1.1 (P1 + P3 keys, per D-08 and D-16)."""
+"""Caliper configuration schema 1.2 (P1 + P3 + P5 keys, per D-08 and D-16)."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-CURRENT_CONFIG_VERSION = "1.1"
+CURRENT_CONFIG_VERSION = "1.2"
 
 
 class ProjectConfig(BaseModel):
@@ -49,6 +49,14 @@ class BenchmarkingConfig(BaseModel):
     reliability: ReliabilityThresholdsConfig = Field(default_factory=ReliabilityThresholdsConfig)
 
 
+class ProfilingConfig(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    default_mode: Literal["auto", "cpu", "memory", "allocation"] = "auto"
+    timeout_seconds: int = Field(default=600, ge=1)
+    preserve_original_output: Literal[True] = True
+
+
 class SafetyConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -61,13 +69,14 @@ class SafetyConfig(BaseModel):
 
 
 class CaliperConfig(BaseModel):
-    """Top-level configuration model for schema 1.1."""
+    """Top-level configuration model for schema 1.2."""
 
     model_config = ConfigDict(extra="forbid")
 
-    schema_version: Literal["1.1"] = "1.1"
+    schema_version: Literal["1.2"] = "1.2"
     project: ProjectConfig = Field(default_factory=ProjectConfig)
     platform: PlatformConfig = Field(default_factory=PlatformConfig)
     storage: StorageConfig = Field(default_factory=StorageConfig)
     benchmarking: BenchmarkingConfig = Field(default_factory=BenchmarkingConfig)
+    profiling: ProfilingConfig = Field(default_factory=ProfilingConfig)
     safety: SafetyConfig = Field(default_factory=SafetyConfig)
