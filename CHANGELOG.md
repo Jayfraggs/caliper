@@ -22,6 +22,7 @@ First V2 Alpha release of the Caliper Python toolkit (`caliper-perf`).
 
 ### Added
 
+- Regression & analysis engine (`caliper compare`, `caliper regression`, `docs/regression-detection.md`): `.caliper/budgets.yaml` loader (`templates/performance-budget.yaml`), seeded two-sample bootstrap confidence intervals, 5-verdict decision table (`BLOCKED`, `INCONCLUSIVE`, `FAIL`, `WARNING`, `PASS`), `warning`/`fail`/`strict` policy exit-code mapping, 8-factor deterministic bottleneck ranking (`caliper.analysis`), config `1.3` (`1.2 -> 1.3` migration), and synthetic/real-timing regression-injection harness.
 - Profiling engine (`caliper profile`, `docs/profiling.md`): `cProfile`, `tracemalloc`, `node-cpuprof` (verified against real tools), `py-spy`, `perf`, `cargo-flamegraph`, `samply`, `generic` (fixture-tested/documented), byte-for-byte original output preservation, overhead disclosure, config `1.2` (`1.1 -> 1.2` migration), and strict isolation from benchmark comparison.
 
 ### Changed

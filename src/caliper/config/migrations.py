@@ -156,6 +156,28 @@ def _migrate_1_1_to_1_2(raw: dict[str, Any]) -> dict[str, Any]:
     return raw
 
 
+def _migrate_1_2_to_1_3(raw: dict[str, Any]) -> dict[str, Any]:
+    """Migrate config schema 1.2 -> 1.3 without discarding unknown keys."""
+    raw.setdefault(
+        "analysis",
+        {
+            "confidence_level": 0.95,
+            "minimum_samples": 20,
+            "flag_high_variance": True,
+        },
+    )
+    raw.setdefault(
+        "regression",
+        {
+            "default_policy": "warning",
+            "compare_environment": True,
+            "require_correctness_tests": True,
+        },
+    )
+    return raw
+
+
 DEFAULT_MIGRATIONS = MigrationRegistry()
 DEFAULT_MIGRATIONS.register("1.0", "1.1", _migrate_1_0_to_1_1)
 DEFAULT_MIGRATIONS.register("1.1", "1.2", _migrate_1_1_to_1_2)
+DEFAULT_MIGRATIONS.register("1.2", "1.3", _migrate_1_2_to_1_3)

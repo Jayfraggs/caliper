@@ -64,7 +64,7 @@ change_percent, direction, verdict, confidence
 
 | Record / Artifact | Location | Schema Version | Introduced In |
 |---|---|---|---|
-| Config (`.caliper/config.yaml`) | `.caliper/config.yaml` | `1.0` (then `1.1` at P3) | P1 |
+| Config (`.caliper/config.yaml`) | `.caliper/config.yaml` | `1.0` → `1.3` (P6) | P1 |
 | Project metadata | `.caliper/project.json` | `1.0` | P2 |
 | Benchmark definition | `.caliper/benchmarks/definitions/` | `1.0` | P3 |
 | Benchmark raw & summary | `.caliper/benchmarks/{raw,summaries}/` | `1.0` | P3 / P4 |

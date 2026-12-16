@@ -1,0 +1,300 @@
+"""`caliper compare` and `caliper regression` CLI commands (L9)."""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Annotated
+
+import typer
+
+from caliper.benchmarking import (
+    BaselineRecord,
+    BenchmarkDefinition,
+    BenchmarkExecutor,
+    BenchmarkRun,
+    BenchmarkStore,
+    load_definition,
+)
+from caliper.cli.support import (
+    REGRESSION_JSON_SCHEMA,
+    emit_json,
+    get_ctx,
+    load_project_config_or_exit,
+    resolve_project_id,
+)
+from caliper.config import CaliperConfig
+from caliper.environment import EnvironmentComparison, EnvironmentRecord, compare_environments
+from caliper.models import ExitCode
+from caliper.regression import (
+    BudgetsFile,
+    RegressionPolicy,
+    RegressionResult,
+    aggregate_exit_code,
+    evaluate_regression,
+    load_budgets,
+    load_budgets_if_present,
+    resolve_budget,
+)
+from caliper.storage import JsonStorage, StorageError
+
+
+def _resolve_run_or_baseline(store: BenchmarkStore, ref: str) -> BenchmarkRun:
+    if ref.startswith("base-"):
+        baselines_root = store.storage.root / "baselines"
+        if baselines_root.is_dir():
+            for path in baselines_root.glob(f"*/{ref}.json"):
+                record = BaselineRecord.model_validate(store.storage.read_json(path))
+                return store.get_run(record.benchmark_id)
+        raise StorageError(f"Baseline '{ref}' not found.")
+    return store.get_run(ref)
+
+
+def _load_env_comparison(
+    store: BenchmarkStore,
+    run_a: BenchmarkRun,
+    run_b: BenchmarkRun,
+) -> EnvironmentComparison | None:
+    path_a = store.env_path(run_a.environment_id)
+    path_b = store.env_path(run_b.environment_id)
+    if not path_a.is_file() or not path_b.is_file():
+        return None
+    env_a = EnvironmentRecord.model_validate(store.storage.read_json(path_a))
+    env_b = EnvironmentRecord.model_validate(store.storage.read_json(path_b))
+    return compare_environments(env_a, env_b)
+
+
+def _load_raw_samples(store: BenchmarkStore, run: BenchmarkRun, metric: str) -> list[float]:
+    try:
+        return list(store.get_raw(run.id, metric).samples)
+    except StorageError:
+        return []
+
+
+def _parse_policy(
+    raw_policy: str | None, cfg: CaliperConfig, *, json_out: bool
+) -> RegressionPolicy:
+    value = raw_policy if raw_policy is not None else cfg.regression.default_policy
+    try:
+        return RegressionPolicy(value)
+    except ValueError as exc:
+        msg = f"Invalid regression policy '{value}'. Expected one of: warning, fail, strict."
+        if json_out:
+            emit_json({"schema": REGRESSION_JSON_SCHEMA, "ok": False, "error": msg})
+        else:
+            typer.echo(msg, err=True)
+        raise typer.Exit(code=int(ExitCode.INVALID_ARGS_OR_CONFIG)) from exc
+
+
+def _load_budgets_or_exit(
+    project_root: Path,
+    budget_path: Path | None,
+    *,
+    json_out: bool,
+) -> BudgetsFile:
+    try:
+        if budget_path is not None:
+            return load_budgets(budget_path)
+        return load_budgets_if_present(project_root)
+    except (FileNotFoundError, ValueError) as exc:
+        if json_out:
+            emit_json({"schema": REGRESSION_JSON_SCHEMA, "ok": False, "error": str(exc)})
+        else:
+            typer.echo(str(exc), err=True)
+        raise typer.Exit(code=int(ExitCode.INVALID_ARGS_OR_CONFIG)) from exc
+
+
+def _evaluate_pair(
+    store: BenchmarkStore,
+    cfg: CaliperConfig,
+    budgets: BudgetsFile,
+    baseline_run: BenchmarkRun,
+    candidate_run: BenchmarkRun,
+    metrics: list[str],
+) -> list[RegressionResult]:
+    env_cmp = _load_env_comparison(store, baseline_run, candidate_run)
+    results: list[RegressionResult] = []
+    for metric_name in metrics:
+        base_samples = _load_raw_samples(store, baseline_run, metric_name)
+        cand_samples = _load_raw_samples(store, candidate_run, metric_name)
+        budget = resolve_budget(budgets, candidate_run.definition_name, metric_name)
+        res = evaluate_regression(
+            baseline_run,
+            candidate_run,
+            metric_name,
+            base_samples,
+            cand_samples,
+            budget=budget,
+            env_comparison=env_cmp,
+            compare_environment=cfg.regression.compare_environment,
+            require_correctness_tests=cfg.regression.require_correctness_tests,
+            confidence_level=cfg.analysis.confidence_level,
+            minimum_samples=cfg.analysis.minimum_samples,
+        )
+        results.append(res)
+    return results
+
+
+def _echo_results(results: list[RegressionResult]) -> None:
+    if not results:
+        typer.echo("No regression comparisons evaluated.")
+        return
+    for r in results:
+        pct_str = f"{r.worsening_pct:+.2f}%" if r.worsening_pct is not None else "n/a"
+        ci_str = (
+            f" [{r.interval.lower_pct:+.2f}%, {r.interval.upper_pct:+.2f}%]"
+            if r.interval is not None
+            else ""
+        )
+        typer.echo(
+            f"[{r.verdict.value}] {r.benchmark} ({r.metric}): "
+            f"worsening={pct_str}{ci_str} confidence={r.confidence.value}"
+        )
+        for reason in r.reasons:
+            typer.echo(f"  - {reason}")
+
+
+def compare_cmd(
+    ctx: typer.Context,
+    baseline: Annotated[str, typer.Option("--baseline", help="Baseline run ID or baseline ID.")],
+    candidate: Annotated[str, typer.Option("--candidate", help="Candidate run ID or baseline ID.")],
+    metric: Annotated[
+        str | None, typer.Option("--metric", help="Specific metric to compare.")
+    ] = None,
+    budget: Annotated[
+        Path | None, typer.Option("--budget", help="Path to budgets YAML file.")
+    ] = None,
+    policy: Annotated[
+        str | None, typer.Option("--policy", help="Regression policy: warning, fail, strict.")
+    ] = None,
+    json_out: Annotated[bool, typer.Option("--json", help="Emit JSON output.")] = False,
+) -> None:
+    """Compare a candidate benchmark run against a baseline run."""
+    state = get_ctx(ctx)
+    cfg = load_project_config_or_exit(state.project_root, json_out=json_out)
+    parsed_policy = _parse_policy(policy, cfg, json_out=json_out)
+    budgets = _load_budgets_or_exit(state.project_root, budget, json_out=json_out)
+    store = BenchmarkStore(JsonStorage(state.project_root / cfg.storage.directory))
+
+    try:
+        base_run = _resolve_run_or_baseline(store, baseline)
+        cand_run = _resolve_run_or_baseline(store, candidate)
+    except StorageError as exc:
+        if json_out:
+            emit_json({"schema": REGRESSION_JSON_SCHEMA, "ok": False, "error": str(exc)})
+        else:
+            typer.echo(str(exc), err=True)
+        raise typer.Exit(code=int(ExitCode.INVALID_ARGS_OR_CONFIG)) from exc
+
+    metrics = (
+        [metric]
+        if metric is not None
+        else sorted(set(base_run.summaries) | set(cand_run.summaries))
+    )
+    if not metrics:
+        metrics = ["duration_ms"]
+
+    results = _evaluate_pair(store, cfg, budgets, base_run, cand_run, metrics)
+    exit_code = aggregate_exit_code(results, parsed_policy)
+
+    if json_out:
+        emit_json(
+            {
+                "schema": REGRESSION_JSON_SCHEMA,
+                "command": "compare",
+                "policy": parsed_policy.value,
+                "exit_code": int(exit_code),
+                "results": [r.model_dump(mode="json") for r in results],
+            }
+        )
+    elif not state.quiet:
+        _echo_results(results)
+
+    if exit_code != ExitCode.SUCCESS:
+        raise typer.Exit(code=int(exit_code))
+
+
+def _discover_definitions(
+    project_root: Path, caliper_dir_name: str, suite: str | None
+) -> list[BenchmarkDefinition]:
+    defs_dir = project_root / caliper_dir_name / "benchmarks" / "definitions"
+    if not defs_dir.is_dir():
+        return []
+    out: list[BenchmarkDefinition] = []
+    for p in sorted(defs_dir.glob("*.yaml")) + sorted(defs_dir.glob("*.yml")):
+        defn = load_definition(p)
+        if suite is None or suite in defn.suite:
+            out.append(defn)
+    return out
+
+
+def regression_cmd(
+    ctx: typer.Context,
+    suite: Annotated[
+        str | None, typer.Option("--suite", help="Filter benchmarks by suite.")
+    ] = None,
+    policy: Annotated[
+        str | None, typer.Option("--policy", help="Regression policy: warning, fail, strict.")
+    ] = None,
+    budget: Annotated[
+        Path | None, typer.Option("--budget", help="Path to budgets YAML file.")
+    ] = None,
+    run_benchmarks: Annotated[
+        bool, typer.Option("--run", help="Execute benchmarks before evaluating regressions.")
+    ] = False,
+    json_out: Annotated[bool, typer.Option("--json", help="Emit JSON output.")] = False,
+) -> None:
+    """Evaluate regressions against stored baselines (never runs benchmarks unless --run is set)."""
+    state = get_ctx(ctx)
+    cfg = load_project_config_or_exit(state.project_root, json_out=json_out)
+    parsed_policy = _parse_policy(policy, cfg, json_out=json_out)
+    budgets = _load_budgets_or_exit(state.project_root, budget, json_out=json_out)
+    store = BenchmarkStore(JsonStorage(state.project_root / cfg.storage.directory))
+
+    definitions = _discover_definitions(state.project_root, cfg.storage.directory, suite)
+    if run_benchmarks and definitions:
+        executor = BenchmarkExecutor(state.project_root, cfg)
+        project_id = resolve_project_id(state.project_root, cfg)
+        for defn in definitions:
+            executor.run_definition(defn, project_id=project_id)
+
+    # Determine benchmark names to evaluate
+    if suite is not None:
+        bench_names = [d.name for d in definitions]
+    else:
+        baselines_dir = store.storage.root / "baselines"
+        bench_names = (
+            sorted(p.name for p in baselines_dir.iterdir() if p.is_dir())
+            if baselines_dir.is_dir()
+            else []
+        )
+
+    results: list[RegressionResult] = []
+    for name in bench_names:
+        baseline_rec = store.get_current_baseline(name)
+        if baseline_rec is None:
+            continue
+        latest = store.latest_run(name, completed_only=True)
+        if latest is None:
+            continue
+        base_run = store.get_run(baseline_rec.benchmark_id)
+        metrics = sorted(set(base_run.summaries) | set(latest.summaries)) or ["duration_ms"]
+        results.extend(_evaluate_pair(store, cfg, budgets, base_run, latest, metrics))
+
+    exit_code = aggregate_exit_code(results, parsed_policy)
+
+    if json_out:
+        emit_json(
+            {
+                "schema": REGRESSION_JSON_SCHEMA,
+                "command": "regression",
+                "policy": parsed_policy.value,
+                "ran_benchmarks": run_benchmarks,
+                "exit_code": int(exit_code),
+                "results": [r.model_dump(mode="json") for r in results],
+            }
+        )
+    elif not state.quiet:
+        _echo_results(results)
+
+    if exit_code != ExitCode.SUCCESS:
+        raise typer.Exit(code=int(exit_code))

@@ -75,6 +75,18 @@ Profile CPU, memory, or allocations (`caliper.profile/1`), preserving original p
 - `--target PATH`, `--benchmark NAME`, `--tool NAME`, `--mode MODE`, `--timeout SEC`, `--output DIR`, `--list-tools`, `--dry-run`, `--json`
 - Directory targets without an explicit command (e.g. `caliper profile --target src/`) print a safe plan without executing code.
 
+### `caliper compare`
+
+Compare a candidate benchmark run against a baseline run or baseline ID (`caliper.regression/1`).
+
+- `--baseline ID` (required), `--candidate ID` (required), `--metric NAME`, `--budget PATH`, `--policy warning|fail|strict`, `--json`
+
+### `caliper regression`
+
+Evaluate stored runs against current baselines (`caliper.regression/1`). Never runs benchmarks unless `--run` is passed.
+
+- `--suite NAME`, `--policy warning|fail|strict`, `--budget PATH`, `--run`, `--json`
+
 ## Exit Codes
 
 | Code | Name | Meaning |

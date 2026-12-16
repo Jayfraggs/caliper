@@ -10,8 +10,8 @@
 
 ## Current status
 
-- **Available today:** the **Caliper** Agent Skill in [skills/caliper/](skills/caliper/SKILL.md) (Markdown-only, zero runtime dependencies) and the **V2 Python toolkit** (`init`, `inspect`, `integrations`, `benchmark`, `baseline`, `profile`, `validate`, `doctor`).
-- **Planned (P6–P10):** regression detection, experiment lifecycle, history/reporting, and V2 skill integration. See [docs/ROADMAP.md](docs/ROADMAP.md).
+- **Available today:** the **Caliper** Agent Skill in [skills/caliper/](skills/caliper/SKILL.md) (Markdown-only, zero runtime dependencies) and the **V2 Python toolkit** (`init`, `inspect`, `integrations`, `benchmark`, `baseline`, `profile`, `compare`, `regression`, `validate`, `doctor`).
+- **Planned (P7–P10):** experiment lifecycle, history/reporting, and V2 skill integration. See [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Quick start (toolkit)
 

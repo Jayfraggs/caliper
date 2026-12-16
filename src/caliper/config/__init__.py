@@ -9,17 +9,20 @@ from caliper.config.migrations import (
 )
 from caliper.config.schema import (
     CURRENT_CONFIG_VERSION,
+    AnalysisConfig,
     BenchmarkingConfig,
     CaliperConfig,
     PlatformConfig,
     ProfilingConfig,
     ProjectConfig,
+    RegressionConfig,
     ReliabilityThresholdsConfig,
     SafetyConfig,
     StorageConfig,
 )
 
 __all__ = [
+    "AnalysisConfig",
     "BenchmarkingConfig",
     "CURRENT_CONFIG_VERSION",
     "CaliperConfig",
@@ -31,6 +34,7 @@ __all__ = [
     "PlatformConfig",
     "ProfilingConfig",
     "ProjectConfig",
+    "RegressionConfig",
     "ReliabilityThresholdsConfig",
     "SafetyConfig",
     "StorageConfig",

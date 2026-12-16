@@ -40,7 +40,7 @@ safety:
 
 | Key | Type / Allowed Values | Default | Description |
 |---|---|---|---|
-| `schema_version` | `"1.2"` | `"1.2"` | Config schema version (migrated from `"1.0"`/`"1.1"` with backup) |
+| `schema_version` | `"1.3"` | `"1.3"` | Config schema version (migrated from `"1.0"`/`"1.1"`/`"1.2"` with backup) |
 | `project` | mapping | — | Project identification settings |
 | `project.name` | non-empty string | `"auto"` | Project name (`auto` uses root directory name) |
 | `project.root` | non-empty string | `"."` | Project root path |
@@ -64,6 +64,14 @@ safety:
 | `profiling.default_mode` | `"auto"` \| `"cpu"` \| `"memory"` \| `"allocation"` | `"auto"` | Default profiling mode |
 | `profiling.timeout_seconds` | integer >= 1 | `600` | Default profiler timeout in seconds |
 | `profiling.preserve_original_output` | `true` | `true` | Always preserve raw profiler output byte-for-byte (`false` rejected) |
+| `analysis` | mapping | — | Statistical analysis defaults |
+| `analysis.confidence_level` | `0 < float < 1` | `0.95` | Bootstrap confidence level for regression intervals |
+| `analysis.minimum_samples` | integer >= 2 | `20` | Minimum samples per run when no budget overrides it |
+| `analysis.flag_high_variance` | boolean | `true` | Flag high-variance runs during analysis |
+| `regression` | mapping | — | Regression evaluation defaults |
+| `regression.default_policy` | `"warning"` \| `"fail"` \| `"strict"` | `"warning"` | Default policy mapping verdicts to exit codes |
+| `regression.compare_environment` | boolean | `true` | Require comparable environments before asserting PASS/WARNING/FAIL |
+| `regression.require_correctness_tests` | boolean | `true` | Block comparisons when correctness tests failed |
 | `safety` | mapping | — | Guarded autonomy and safety limits |
 | `safety.autonomy` | `"guarded"` | `"guarded"` | Autonomy mode (`guarded` is the only accepted value) |
 | `safety.allow_production_targets` | boolean | `false` | Whether production targets may be proposed (still RED) |
@@ -75,6 +83,6 @@ safety:
 ## Schema Migrations
 
 - Migrations run on the raw YAML mapping so unknown fields in compatible records are preserved.
-- Registered migration `1.0` → `1.1` adds `storage.retain_raw_data`, `safety.max_parallel_benchmarks`, and `benchmarking.*`.
+- Registered migrations: `1.0` → `1.1` (`storage.retain_raw_data`, `safety.max_parallel_benchmarks`, `benchmarking.*`), `1.1` → `1.2` (`profiling.*`), and `1.2` → `1.3` (`analysis.*`, `regression.*`).
 - Before modifying `.caliper/config.yaml`, a backup is written to `.caliper/backups/<timestamp>-config.yaml`.
 - Downgrades and versions newer than supported are rejected with an error.

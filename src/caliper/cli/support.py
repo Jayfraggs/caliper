@@ -17,6 +17,7 @@ from caliper.models import ExitCode
 CLI_JSON_SCHEMA = "caliper.cli/1"
 INSPECT_JSON_SCHEMA = "caliper.inspect/1"
 BENCHMARK_JSON_SCHEMA = "caliper.benchmark/1"
+REGRESSION_JSON_SCHEMA = "caliper.regression/1"
 
 
 @dataclass

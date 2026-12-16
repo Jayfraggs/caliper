@@ -1,4 +1,4 @@
-"""Caliper configuration schema 1.2 (P1 + P3 + P5 keys, per D-08 and D-16)."""
+"""Caliper configuration schema 1.3 (P1 + P3 + P5 + P6 keys, per D-08 and D-16)."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-CURRENT_CONFIG_VERSION = "1.2"
+CURRENT_CONFIG_VERSION = "1.3"
 
 
 class ProjectConfig(BaseModel):
@@ -57,6 +57,22 @@ class ProfilingConfig(BaseModel):
     preserve_original_output: Literal[True] = True
 
 
+class AnalysisConfig(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    confidence_level: float = Field(default=0.95, gt=0.5, lt=1.0)
+    minimum_samples: int = Field(default=20, ge=1)
+    flag_high_variance: bool = True
+
+
+class RegressionConfig(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    default_policy: Literal["warning", "fail", "strict"] = "warning"
+    compare_environment: bool = True
+    require_correctness_tests: bool = True
+
+
 class SafetyConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -69,14 +85,16 @@ class SafetyConfig(BaseModel):
 
 
 class CaliperConfig(BaseModel):
-    """Top-level configuration model for schema 1.2."""
+    """Top-level configuration model for schema 1.3."""
 
     model_config = ConfigDict(extra="forbid")
 
-    schema_version: Literal["1.2"] = "1.2"
+    schema_version: Literal["1.3"] = "1.3"
     project: ProjectConfig = Field(default_factory=ProjectConfig)
     platform: PlatformConfig = Field(default_factory=PlatformConfig)
     storage: StorageConfig = Field(default_factory=StorageConfig)
     benchmarking: BenchmarkingConfig = Field(default_factory=BenchmarkingConfig)
     profiling: ProfilingConfig = Field(default_factory=ProfilingConfig)
+    analysis: AnalysisConfig = Field(default_factory=AnalysisConfig)
+    regression: RegressionConfig = Field(default_factory=RegressionConfig)
     safety: SafetyConfig = Field(default_factory=SafetyConfig)
