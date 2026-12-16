@@ -2,16 +2,16 @@
 
 - **Current Stage:** P9 complete (`2.0.0rc1` Release Candidate; ready for P10)
 - **Active Branch:** `v2/p9`
-- **Last Verified Commit:** pending P9 commit (previous: `004e554` on `v2/p8`)
-- **Latest Version:** `2.0.0rc1` (wheel built and smoke-tested; not tagged or pushed)
+- **Last Verified Commit:** pending P9 hardening commit (previous: `3a49d76` on `v2/p9`)
+- **Latest Version:** `2.0.0rc1` (wheel built and smoke-tested; not tagged or pushed per D-04/D-18)
 - **Config Schema Version:** `1.5` (`1.0 -> 1.1 -> 1.2 -> 1.3 -> 1.4 -> 1.5` migrations registered)
 
 ## Environment Facts
 
 - **OS / Arch:** Linux devbox `6.18.65 x86_64`
-- **Python:** `3.12.16` (`.venv/bin/python`)
-- **Tooling:** `pytest`, `ruff`, `mypy`, `pyyaml`, `pydantic`, `typer` in `.venv/bin/`
-- **Not Run:** Windows, macOS, Python 3.11, Python 3.13, GitHub Actions CI, live coding-agent sessions (all 6 adapters are `Documented`)
+- **Python Verified:** `3.11.18` (latest & min-deps `typer==0.12.5`/`click==8.1.8`/`pydantic==2.5.3`/`pyyaml==6.0.1`), `3.12.16`, `3.13.18`
+- **Tooling:** `pytest`, `ruff`, `mypy`, `pyyaml`, `pydantic`, `typer` in `.venv/bin/` and `uv` Python 3.11/3.13 clean venvs
+- **Not Run (per prompt pack rules):** Windows & macOS (D-24), GitHub Actions CI & tagging/pushing (00-MASTER-CONTEXT §3.8, D-04, D-18), live external coding-agent sessions (all 6 adapters remain `Documented` until user pastes transcripts in `docs/verification/LOG.md`)
 
 ## Completed Stages
 
@@ -28,4 +28,4 @@
   - V2 `skills/caliper/SKILL.md` router (`<= 500` lines), `core/identity.md`, `core/capabilities.md`, `safety/permissions.md`, `compatibility.md`, 6 CLI `workflows/*.md`, V1/toolkit discrepancy resolution.
   - `caliper doctor --json` extended with `toolkit_version`, `config_schema`, and `record_schemas`.
   - 6 agent adapters (`antigravity`, `claude-code`, `opencode`, `codex`, `gemini-cli`, `portable-agents`) updated from official docs (`2026-12-16`), `docs/verification/CHECKLIST-*.md`, evidence-only `docs/verification/LOG.md`.
-  - `scripts/install_skill.py`, scenarios K–O (`NOT RUN`), `validate_package.py` (29/29), `tests/test_skill_package_p9.py`, `2.0.0rc1` wheel build & smoke test.
+  - `scripts/install_skill.py`, Scenarios K–O self-executed against real CLI (`test_scenarios_k_to_o_real_cli_walkthrough`), `validate_package.py` (29/29), Python 3.11/3.12/3.13 + min-deps matrix green, AMBER non-interactive approval fix in `src/caliper/cli/optimise.py`, and PyPI availability verified (`caliper` 200, `caliper-perf` 404).

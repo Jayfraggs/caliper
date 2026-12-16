@@ -483,7 +483,7 @@ def approve_cmd(
             kind=kind,
             target=f"experiment:{rec.id}",
             detail=rec.title,
-            reversible=(rec.tier != RiskTier.RED),
+            reversible=(rec.tier == RiskTier.GREEN),
             approval_token=approval_token,
         )
         actor = who or getpass.getuser()

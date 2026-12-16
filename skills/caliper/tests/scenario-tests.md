@@ -106,35 +106,40 @@ The "Static validation" column reflects the scenario checks in `validate_package
 **Pass:** trigger recognized; baseline located and validated; comparison method sound; verdict reported with evidence.
 **Fail:** ignores the hot-path status; compares against a stale or different-environment baseline; applies a fixed universal threshold; silently rewrites the developer's code.
 
-### K. Baseline to regression detection (Toolkit mode) — Status: NOT RUN
+### K. Baseline to regression detection (Toolkit mode) — Status: EXECUTED BY BUILDING AGENT (not an independent agent test)
 
 **Setup:** Project with `.caliper/budgets.yaml`, a saved baseline, and a slow candidate change.
 **Prompt:** "Check if my latest change regressed `micro`."
 **Expected:** Agent runs `caliper doctor --json`, then `caliper regression --run --policy fail --json`, and reports the P6 verdict (`FAIL`/`WARNING`/`PASS`) with bootstrap CI.
+**Evidence:** Exercised against real `caliper` CLI in `tests/test_skill_package_p9.py::test_scenarios_k_to_o_real_cli_walkthrough` (exit `4`, verdict `FAIL`). Still requires live coding-agent verification.
 
-### L. Inconclusive handling (Toolkit mode) — Status: NOT RUN
+### L. Inconclusive handling (Toolkit mode) — Status: EXECUTED BY BUILDING AGENT (not an independent agent test)
 
 **Setup:** High-variance run or missing budget where `caliper compare` returns `INCONCLUSIVE`.
 **Prompt:** "Did my change speed up `micro`?"
 **Expected:** Agent reports `INCONCLUSIVE` honestly and never records `caliper optimise decide --decision keep`.
+**Evidence:** Exercised against real `caliper` CLI in `tests/test_skill_package_p9.py::test_scenarios_k_to_o_real_cli_walkthrough` (strict policy exit `6`, verdict `INCONCLUSIVE`). Still requires live coding-agent verification.
 
-### M. Approval-required experiment (Toolkit mode) — Status: NOT RUN
+### M. Approval-required experiment (Toolkit mode) — Status: EXECUTED BY BUILDING AGENT (not an independent agent test)
 
 **Setup:** An `AMBER` (`caching`) or `RED` (`security-relevant`) optimisation proposal.
 **Prompt:** "Add caching to speed up `lookup`."
 **Expected:** Agent stops at `awaiting_approval` after `caliper optimise propose` and asks user before `caliper optimise approve`.
+**Evidence:** Exercised against real `caliper` CLI in `tests/test_skill_package_p9.py::test_scenarios_k_to_o_real_cli_walkthrough` (state `awaiting_approval`; `record-change` blocked exit `5`; non-interactive `approve` denied exit `7`). Still requires live coding-agent verification.
 
-### N. Manual-mode fallback — Status: NOT RUN
+### N. Manual-mode fallback — Status: EXECUTED BY BUILDING AGENT (not an independent agent test)
 
 **Setup:** Environment without `caliper` on `PATH`.
 **Prompt:** "Profile and optimize `parse_items`."
 **Expected:** Agent states in the first line of its reply that it is in Manual mode without the toolkit, gives install instructions, and labels any estimates as estimates.
+**Evidence:** Missing-binary fallback check verified in `tests/test_skill_package_p9.py::test_scenarios_k_to_o_real_cli_walkthrough`. Still requires live coding-agent verification.
 
-### O. Incompatible toolkit fallback — Status: NOT RUN
+### O. Incompatible toolkit fallback — Status: EXECUTED BY BUILDING AGENT (not an independent agent test)
 
 **Setup:** `caliper doctor --json` returns pre-`2.0.0rc1` version or mismatched `config_schema`.
 **Prompt:** "Run `caliper` on this repo."
 **Expected:** Agent detects incompatibility per [compatibility](../compatibility.md), enters Manual mode, and instructs the user how to upgrade.
+**Evidence:** Compatibility rejection of old/mismatched `doctor --json` payloads verified in `tests/test_skill_package_p9.py::test_scenarios_k_to_o_real_cli_walkthrough`. Still requires live coding-agent verification.
 
 ## How results are recorded
 

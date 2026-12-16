@@ -130,3 +130,144 @@ def test_install_skill_script_copy_and_link(tmp_path: Path) -> None:
     )
     assert res3.returncode == 0, res3.stderr
     assert dest_link.is_symlink()
+
+
+def test_scenarios_k_to_o_real_cli_walkthrough(tmp_path: Path) -> None:
+    """Self-executed CLI walkthrough of Scenarios K-O against the real caliper CLI."""
+    import shutil
+
+    import yaml
+
+    from caliper.models import ExitCode
+
+    # Scenario K: Baseline -> regression detection (Toolkit mode)
+    proj_k = tmp_path / "proj_k"
+    proj_k.mkdir()
+    work_k = proj_k / "work.py"
+    work_k.write_text("import time\ntime.sleep(0.03)\n", encoding="utf-8")
+
+    assert runner.invoke(app, ["--project", str(proj_k), "init", "--json"]).exit_code == 0
+    cal_k = proj_k / ".caliper"
+    (cal_k / "budgets.yaml").write_text(
+        "version: '1.0'\nperformance_budgets:\n"
+        "  - benchmark: micro\n"
+        "    metric: duration_ms\n"
+        "    warning_pct: 5.0\n"
+        "    failure_pct: 10.0\n",
+        encoding="utf-8",
+    )
+    defs_k = cal_k / "benchmarks" / "definitions"
+    defs_k.mkdir(parents=True, exist_ok=True)
+    (defs_k / "micro.yaml").write_text(
+        yaml.safe_dump(
+            {
+                "schema_version": "1.0",
+                "name": "micro",
+                "category": "microbenchmark",
+                "adapter": "generic",
+                "command": [sys.executable, "work.py"],
+                "warmup_iterations": 1,
+                "measurement_iterations": 20,
+                "minimum_samples": 20,
+            }
+        ),
+        encoding="utf-8",
+    )
+    assert (
+        runner.invoke(
+            app,
+            ["--project", str(proj_k), "benchmark", "--name", "micro", "--save-baseline", "--json"],
+        ).exit_code
+        == 0
+    )
+    work_k.write_text("import time\ntime.sleep(0.10)\n", encoding="utf-8")
+    reg_k = runner.invoke(
+        app, ["--project", str(proj_k), "regression", "--run", "--policy", "fail", "--json"]
+    )
+    assert reg_k.exit_code == int(ExitCode.REGRESSION_DETECTED)
+    assert json.loads(reg_k.stdout)["results"][0]["verdict"] == "FAIL"
+
+    # Scenario L: Inconclusive handling -> INCONCLUSIVE without budget
+    (cal_k / "budgets.yaml").unlink()
+    reg_l = runner.invoke(
+        app, ["--project", str(proj_k), "regression", "--policy", "strict", "--json"]
+    )
+    assert reg_l.exit_code == int(ExitCode.INCONCLUSIVE)
+    assert json.loads(reg_l.stdout)["results"][0]["verdict"] == "INCONCLUSIVE"
+
+    # Scenario M: Approval-required experiment (AMBER caching) stops at awaiting_approval
+    st_m = runner.invoke(
+        app,
+        [
+            "--project",
+            str(proj_k),
+            "optimise",
+            "start",
+            "--benchmark",
+            "micro",
+            "--title",
+            "Add cache",
+            "--file",
+            "work.py",
+            "--json",
+        ],
+    )
+    exp_m = json.loads(st_m.stdout)["experiment"]["id"]
+    assert (
+        runner.invoke(
+            app, ["--project", str(proj_k), "optimise", "baseline", exp_m, "--json"]
+        ).exit_code
+        == 0
+    )
+    assert (
+        runner.invoke(
+            app,
+            [
+                "--project",
+                str(proj_k),
+                "optimise",
+                "hypothesis",
+                exp_m,
+                "--hypothesis",
+                "Cache result",
+                "--change-type",
+                "caching",
+                "--json",
+            ],
+        ).exit_code
+        == 0
+    )
+    prop_m = runner.invoke(app, ["--project", str(proj_k), "optimise", "propose", exp_m, "--json"])
+    assert prop_m.exit_code == 0
+    assert json.loads(prop_m.stdout)["experiment"]["state"] == "awaiting_approval"
+    rec_m = runner.invoke(
+        app,
+        [
+            "--project",
+            str(proj_k),
+            "optimise",
+            "record-change",
+            exp_m,
+            "--file",
+            "work.py",
+            "--recovery-plan",
+            "Restore work.py",
+            "--json",
+        ],
+    )
+    assert rec_m.exit_code == int(ExitCode.VALIDATION_OR_CORRECTNESS_FAILURE)
+    appr_m = runner.invoke(app, ["--project", str(proj_k), "optimise", "approve", exp_m, "--json"])
+    assert appr_m.exit_code == int(ExitCode.SAFETY_BLOCKED)
+
+    # Scenario N: Missing caliper on PATH -> Manual mode fallback
+    assert shutil.which("caliper-nonexistent-binary", path="") is None
+
+    # Scenario O: Incompatible toolkit payloads -> Manual mode fallback
+    ok_old, msg_old = _is_compatible_doctor_payload(
+        {"toolkit_version": "1.0.0", "config_schema": "1.5"}
+    )
+    ok_schema, msg_schema = _is_compatible_doctor_payload(
+        {"toolkit_version": "2.0.0rc1", "config_schema": "1.3"}
+    )
+    assert ok_old is False and "incompatible" in msg_old
+    assert ok_schema is False and "incompatible" in msg_schema

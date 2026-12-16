@@ -297,11 +297,15 @@ def test_history_awareness_surfaces_prior_failures(tmp_path: Path) -> None:
 
 def test_full_acceptance_workflow_with_real_p4_p6_p7(tmp_path: Path) -> None:
     """Acceptance workflow: init -> inspect -> benchmark -> regress -> optimise -> keep."""
+    import sys
+
     work_py = tmp_path / "work.py"
-    # Fast baseline version
+    # Slow baseline version (~40ms) so optimising it yields a true >50% speedup
     work_py.write_text(
-        "import sys\n"
+        "import sys, time\n"
         "mode = sys.argv[1] if len(sys.argv) > 1 else 'run'\n"
+        "if mode != 'check':\n"
+        "    time.sleep(0.04)\n"
         "assert sum(range(10)) == 45\n",
         encoding="utf-8",
     )
@@ -324,8 +328,8 @@ def test_full_acceptance_workflow_with_real_p4_p6_p7(tmp_path: Path) -> None:
         "name": "micro",
         "category": "microbenchmark",
         "adapter": "generic",
-        "command": ["python3", "work.py"],
-        "correctness_command": ["python3", "work.py", "check"],
+        "command": [sys.executable, "work.py"],
+        "correctness_command": [sys.executable, "work.py", "check"],
         "warmup_iterations": 1,
         "measurement_iterations": 22,
         "minimum_samples": 20,
@@ -341,9 +345,9 @@ def test_full_acceptance_workflow_with_real_p4_p6_p7(tmp_path: Path) -> None:
     )
     assert b_res.exit_code == 0
 
-    # 2. Inject regression (~180ms sleep) and detect via `caliper regression --run`
+    # 2. Inject regression (~140ms sleep) and detect via `caliper regression --run`
     work_py.write_text(
-        "import time\ntime.sleep(0.18)\nassert sum(range(10)) == 45\n",
+        "import time\ntime.sleep(0.14)\nassert sum(range(10)) == 45\n",
         encoding="utf-8",
     )
     reg_res = runner.invoke(

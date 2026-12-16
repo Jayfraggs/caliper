@@ -72,6 +72,7 @@ packages = ["caliper"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+norecursedirs = ["fixtures", ".*", "build", "dist", "venv", ".venv"]
 markers = [
     "slow: tests that take longer or spawn multiple processes",
     "platform: platform-specific behavior tests",
