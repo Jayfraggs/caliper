@@ -151,7 +151,7 @@ def main():
         if any(part in JUNK for part in p.relative_to(ROOT).parts):
             junk.append(str(p.relative_to(ROOT)))
     for p in files:
-        rel = str(p.relative_to(ROOT))
+        rel = p.relative_to(ROOT).as_posix()
         if not re.fullmatch(r"[A-Za-z0-9._/-]+", rel) or " " in rel:
             badnames.append(rel)
         if p.suffix in (".md", ".py") or p.name == "LICENSE":
