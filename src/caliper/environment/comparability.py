@@ -138,10 +138,8 @@ def compare_environments(a: EnvironmentRecord, b: EnvironmentRecord) -> Environm
         if va != vb:
             soft_diffs.append(FieldDifference(field=f, kind="soft", left=va, right=vb))
 
-    if a.id == b.id and not hard_diffs and not soft_diffs:
-        status: Literal["identical", "compatible", "different", "unknown"] = "identical"
-    elif hard_diffs:
-        status = "different"
+    if hard_diffs:
+        status: Literal["identical", "compatible", "different", "unknown"] = "different"
     elif unknown and not soft_diffs:
         status = "unknown"
     elif soft_diffs:

@@ -100,11 +100,41 @@ def capture_full_environment(project_root: Path) -> dict[str, Any]:
         r_cpu = runner.run(["sysctl", "-n", "machdep.cpu.brand_string"])
         if r_cpu.classification == ExecutionClassification.OK and r_cpu.stdout.strip():
             cpu_model = r_cpu.stdout.strip()
+        else:
+            r_model = runner.run(["sysctl", "-n", "hw.model"])
+            if r_model.classification == ExecutionClassification.OK and r_model.stdout.strip():
+                cpu_model = r_model.stdout.strip()
+        r_phys = runner.run(["sysctl", "-n", "hw.physicalcpu"])
+        if r_phys.classification == ExecutionClassification.OK and r_phys.stdout.strip().isdigit():
+            physical_cores = int(r_phys.stdout.strip())
+        elif base.cpu_count is not None:
+            physical_cores = base.cpu_count
         r_mem = runner.run(["sysctl", "-n", "hw.memsize"])
         if r_mem.classification == ExecutionClassification.OK and r_mem.stdout.strip().isdigit():
             ram_bytes = int(r_mem.stdout.strip())
     elif sys.platform == "win32":  # pragma: no cover - Windows
+        import ctypes
+
         cpu_model = os.environ.get("PROCESSOR_IDENTIFIER") or platform.processor() or None
+        physical_cores = base.cpu_count
+
+        class _MemoryStatusEx(ctypes.Structure):
+            _fields_ = [
+                ("dwLength", ctypes.c_ulong),
+                ("dwMemoryLoad", ctypes.c_ulong),
+                ("ullTotalPhys", ctypes.c_ulonglong),
+                ("ullAvailPhys", ctypes.c_ulonglong),
+                ("ullTotalPageFile", ctypes.c_ulonglong),
+                ("ullAvailPageFile", ctypes.c_ulonglong),
+                ("ullTotalVirtual", ctypes.c_ulonglong),
+                ("ullAvailVirtual", ctypes.c_ulonglong),
+                ("ullAvailExtendedVirtual", ctypes.c_ulonglong),
+            ]
+
+        mem_status = _MemoryStatusEx()
+        mem_status.dwLength = ctypes.sizeof(_MemoryStatusEx)
+        if ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(mem_status)):  # type: ignore[attr-defined]
+            ram_bytes = int(mem_status.ullTotalPhys)
 
     if cpu_model is None:
         cpu_model = platform.processor().strip() or None
