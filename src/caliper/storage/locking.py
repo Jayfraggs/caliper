@@ -42,6 +42,7 @@ def _try_lock_fd(fd: int) -> bool:
         import msvcrt
 
         try:
+            os.lseek(fd, 1024, os.SEEK_SET)
             msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
             return True
         except OSError:
@@ -60,7 +61,7 @@ def _unlock_fd(fd: int) -> None:
         import msvcrt
 
         with contextlib.suppress(OSError):
-            os.lseek(fd, 0, os.SEEK_SET)
+            os.lseek(fd, 1024, os.SEEK_SET)
             msvcrt.locking(fd, msvcrt.LK_UNLCK, 1)
         return
     import fcntl
@@ -102,7 +103,16 @@ class FileLock:
         self.lock_path.parent.mkdir(parents=True, exist_ok=True)
         deadline = time.monotonic() + self.timeout_seconds
         while True:
-            fd = os.open(self.lock_path, os.O_CREAT | os.O_RDWR, 0o666)
+            try:
+                fd = os.open(self.lock_path, os.O_CREAT | os.O_RDWR, 0o666)
+            except PermissionError as exc:
+                if time.monotonic() >= deadline:
+                    raise LockTimeoutError(
+                        f"Timed out after {self.timeout_seconds:.1f}s waiting "
+                        f"for lock {self.lock_path}"
+                    ) from exc
+                time.sleep(self.poll_interval)
+                continue
             if _try_lock_fd(fd):
                 os.ftruncate(fd, 0)
                 os.lseek(fd, 0, os.SEEK_SET)
@@ -135,8 +145,9 @@ class FileLock:
             self._fd = None
             _unlock_fd(fd)
             os.close(fd)
-            with contextlib.suppress(PermissionError):
-                self.lock_path.unlink(missing_ok=True)
+            if sys.platform != "win32":
+                with contextlib.suppress(PermissionError):
+                    self.lock_path.unlink(missing_ok=True)
 
     def __enter__(self) -> FileLock:
         self.acquire()
