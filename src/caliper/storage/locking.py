@@ -60,6 +60,7 @@ def _unlock_fd(fd: int) -> None:
         import msvcrt
 
         with contextlib.suppress(OSError):
+            os.lseek(fd, 0, os.SEEK_SET)
             msvcrt.locking(fd, msvcrt.LK_UNLCK, 1)
         return
     import fcntl
@@ -118,7 +119,8 @@ class FileLock:
                 and not _is_pid_alive(holder_pid)
             ):
                 # Stale lock left by a dead process; remove and retry immediately.
-                self.lock_path.unlink(missing_ok=True)
+                with contextlib.suppress(PermissionError):
+                    self.lock_path.unlink(missing_ok=True)
                 continue
 
             if time.monotonic() >= deadline:
@@ -133,7 +135,8 @@ class FileLock:
             self._fd = None
             _unlock_fd(fd)
             os.close(fd)
-            self.lock_path.unlink(missing_ok=True)
+            with contextlib.suppress(PermissionError):
+                self.lock_path.unlink(missing_ok=True)
 
     def __enter__(self) -> FileLock:
         self.acquire()
