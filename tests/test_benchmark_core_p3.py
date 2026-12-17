@@ -177,8 +177,8 @@ def test_environment_record_and_comparability(tmp_path: Path) -> None:
     assert compare_environments(rec_a, rec_soft).status == "compatible"
 
     for hard_field, new_val in (
-        ("os_name", "windows"),
-        ("architecture", "arm64"),
+        ("os_name", "linux" if rec_a.os_name != "linux" else "windows"),
+        ("architecture", "x86_64" if rec_a.architecture != "x86_64" else "arm64"),
         ("cpu_model", "Different CPU"),
         ("logical_cores", 999),
         ("physical_cores", 999),
