@@ -3,15 +3,24 @@
 </p>
 
 <h1 align="center">Caliper</h1>
-<p align="center">A portable, guarded-autonomy performance engineering skill and planned V2 measurement toolkit</p>
-<p align="center">Skill v1.0.0 (MIT licensed, Markdown only) - V2 Python toolkit planned</p>
+<p align="center">A cross-platform, local-first performance engineering toolkit and portable coding-agent skill</p>
+
+<p align="center">
+  <a href="https://github.com/Jayfraggs/caliper/actions/workflows/tests.yml"><img src="https://github.com/Jayfraggs/caliper/actions/workflows/tests.yml/badge.svg?branch=main" alt="Tests"></a>
+  <a href="https://github.com/Jayfraggs/caliper/actions/workflows/lint.yml"><img src="https://github.com/Jayfraggs/caliper/actions/workflows/lint.yml/badge.svg?branch=main" alt="Lint and Static Checks"></a>
+  <a href="https://github.com/Jayfraggs/caliper/actions/workflows/docs.yml"><img src="https://github.com/Jayfraggs/caliper/actions/workflows/docs.yml/badge.svg?branch=main" alt="Docs Site"></a>
+  <a href="pyproject.toml"><img src="https://img.shields.io/badge/version-2.0.0rc1-blue" alt="Version 2.0.0rc1"></a>
+  <a href="pyproject.toml"><img src="https://img.shields.io/badge/python-3.11%2B-blue" alt="Python 3.11+"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="License: MIT"></a>
+</p>
 
 ---
 
 ## Current status
 
-- **Available today:** the **Caliper** Agent Skill in [skills/caliper/](skills/caliper/SKILL.md) (Markdown-only, zero runtime dependencies) and the **V2 Python toolkit** `2.0.0rc1` (`init`, `inspect`, `integrations`, `benchmark`, `baseline`, `profile`, `compare`, `regression`, `optimise`, `history`, `report`, `validate`, `doctor`).
-- **Planned (P10):** final hardening and release. See [docs/ROADMAP.md](docs/ROADMAP.md).
+- **Toolkit (`caliper-perf` `2.0.0rc1`):** complete on `main` (`init`, `inspect`, `integrations`, `benchmark`, `baseline`, `profile`, `compare`, `regression`, `optimise`, `history`, `report`, `validate`, `doctor`). Core suite passes on Linux, macOS, and Windows across Python `3.11`–`3.13` (see [docs/release/CI-RESULTS.md](docs/release/CI-RESULTS.md)).
+- **Agent Skill (`skills/caliper/`):** portable, Markdown-only skill with zero runtime dependencies and static package validation (`29/29` checks).
+- **Release readiness:** see [docs/release/V2-GATES.md](docs/release/V2-GATES.md) for verified vs `NOT VERIFIED` gates (live agent host checklists, real external profilers/benchmark tools, and PyPI publishing) and [docs/release/RELEASING.md](docs/release/RELEASING.md) for maintainer steps.
 
 ## Quick start (toolkit)
 
@@ -48,7 +57,7 @@ The agent acts alone only on safe, reversible work and asks before anything risk
 | **AMBER** | Asks first | Concurrency architecture, substantial caching, numeric precision, important dependencies, runtime or compiler configuration, broad refactors, large memory-for-speed trades |
 | **RED** | Explicit approval, never implied | Production stress tests, database schema changes, infrastructure changes, destructive actions, public API changes, disabling security or correctness checks |
 
-When unsure, the agent chooses the higher tier. In headless runs it never performs AMBER or RED work; it writes a proposal. See [risk-classification.md](skills/caliper/core/risk-classification.md).
+When unsure, the agent chooses the higher tier. In headless runs it never performs AMBER or RED work; it writes a proposal. See [risk-classification.md](skills/caliper/core/risk-classification.md) and [docs/security-model.md](docs/security-model.md).
 
 ## Repository layout
 
@@ -56,20 +65,28 @@ When unsure, the agent chooses the higher tier. In headless runs it never perfor
 caliper/
 ├── README.md
 ├── LICENSE
+├── SECURITY.md
+├── THIRD-PARTY-NOTICES.md
 ├── CHANGELOG.md
 ├── CONTRIBUTING.md
 ├── SOURCES-AND-INTEGRATION.md
+├── pyproject.toml
+├── md2site.config.json
+├── .github/workflows/            CI (tests, lint, docs) and release workflows
 ├── assets/
 │   └── caliper.jpeg
+├── src/caliper/                  V2 Python toolkit and CLI
+├── tests/                        unit, integration, regression, and fixture tests
+├── templates/                    benchmark and performance budget templates
 ├── skills/
 │   └── caliper/                  self-contained Agent Skill (SKILL.md + modules)
-├── docs/                         V2 architecture, roadmap, audits, and V1 history
-└── scripts/                      repository validation scripts
+├── docs/                         architecture, CLI reference, release gates, and V1 history
+└── scripts/                      repository validation and install scripts
 ```
 
 ## Installing the skill
 
-Agents that support Agent Skills load a folder named **`caliper`** containing `SKILL.md`. Because this repository also holds documentation and the planned V2 toolkit, clone the repository anywhere, then copy `skills/caliper` into your agent's skills directory:
+Agents that support Agent Skills load a folder named **`caliper`** containing `SKILL.md`. Clone the repository anywhere, then copy `skills/caliper` into your agent's skills directory:
 
 ```bash
 # Linux / macOS
@@ -117,8 +134,21 @@ GPU utilization is 30% on inference. What is the bottleneck?
 - [Database approval flow](skills/caliper/examples/database-example.md)
 - [AI inference](skills/caliper/examples/ai-inference-example.md)
 
+## Documentation site (`md2site`)
+
+The `docs/` directory builds as a static, offline-capable HTML site with [md2site](https://github.com/Jayfraggs/md2site) using [md2site.config.json](md2site.config.json):
+
+```bash
+pip install "git+https://github.com/Jayfraggs/md2site.git"
+md2site build docs --config md2site.config.json --strict
+```
+
+Built automatically in `.github/workflows/docs.yml` (output written to `_site/`, git-ignored).
+
 ## Validation status
 
+- **Cross-platform CI:** Linux, macOS, and Windows × Python `3.11`, `3.12`, `3.13`, plus minimum-dependency Linux job ([docs/release/CI-RESULTS.md](docs/release/CI-RESULTS.md)).
 - **Static skill validation:** `python3 -B skills/caliper/tests/validate_package.py` checks skill structure, frontmatter, links, hygiene, and scenario instruction coverage. Results are in [validation-report.md](skills/caliper/tests/validation-report.md).
 - **Repository doc & identity checks:** `python3 scripts/check_repo_docs.py` and `python3 scripts/check_identity.py`.
-- **Agent integration tests:** the ten scenarios in [scenario-tests.md](skills/caliper/tests/scenario-tests.md) have **not** been run against real coding agents yet.
+- **Security & notices:** [SECURITY.md](SECURITY.md), [docs/security-model.md](docs/security-model.md), and [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+- **Agent integration tests:** live host invocation across the 6 adapters remains `NOT VERIFIED` until run via [docs/verification/LOG.md](docs/verification/LOG.md).
