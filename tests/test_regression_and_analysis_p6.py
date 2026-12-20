@@ -207,12 +207,12 @@ def test_five_verdict_decision_table() -> None:
     )
     assert no_budget_pass.verdict == Verdict.PASS
 
-    # D-19: No budget + CI straddling zero -> INCONCLUSIVE
+    # FX1 T3: No budget + CI straddling zero -> PASS (no statistically supported change)
     noisy_a = [100.0 + (i % 5 - 2) * 5.0 for i in range(25)]
     noisy_b = [100.5 + (i % 5 - 2) * 5.0 for i in range(25)]
     na_run, _ = _make_run("bench-na", noisy_a)
     nb_run, _ = _make_run("bench-nb", noisy_b)
-    no_budget_inc = evaluate_regression(
+    no_budget_straddle = evaluate_regression(
         na_run,
         nb_run,
         "duration_ms",
@@ -221,7 +221,8 @@ def test_five_verdict_decision_table() -> None:
         budget=None,
         env_comparison=same_env,
     )
-    assert no_budget_inc.verdict == Verdict.INCONCLUSIVE
+    assert no_budget_straddle.verdict == Verdict.PASS
+    assert "no statistically supported change" in no_budget_straddle.reasons[0]
 
     # Never FAIL when environment is different or unknown
     diff_env_res = evaluate_regression(
@@ -495,3 +496,118 @@ def test_regression_persistence_history_and_baseline_labels(tmp_path: Path) -> N
     bc_data = json.loads(bc_res.stdout)["comparison"]
     assert bc_data["baseline_id"] == b_run.id
     assert bc_data["candidate_id"] == c_run.id
+
+
+def test_fx1_gaps_closed(tmp_path: Path) -> None:
+    from caliper.environment import capture_environment_record
+    from caliper.reporting import ReportKind, generate_report
+
+    caliper_dir = tmp_path / ".caliper"
+    storage = JsonStorage(caliper_dir)
+    storage.ensure_layout()
+    (caliper_dir / "config.yaml").write_text("schema_version: '1.5'\n", encoding="utf-8")
+    store = BenchmarkStore(storage)
+    env = capture_environment_record(tmp_path)
+
+    base_samples = [100.0 + (i % 2) * 0.1 for i in range(25)]
+    cand_samples = [120.0 + (i % 2) * 0.1 for i in range(25)]
+    b_run, b_raw = _make_run("bench-fx1-base", base_samples, name="demo")
+    c_run, c_raw = _make_run("bench-fx1-cand", cand_samples, name="demo")
+    b_run = b_run.model_copy(update={"environment_id": env.id})
+    c_run = c_run.model_copy(update={"environment_id": env.id})
+    store.save_run(b_run, {"duration_ms": b_raw}, env=env)
+    store.save_run(c_run, {"duration_ms": c_raw}, env=env)
+
+    # T4: production-reference caveat + baseline show --label
+    b_res = runner.invoke(
+        app,
+        [
+            "--project",
+            str(tmp_path),
+            "baseline",
+            "create",
+            b_run.id,
+            "--label",
+            "production-reference",
+        ],
+    )
+    assert b_res.exit_code == 0
+    assert "does not verify that the environment is production-like" in b_res.output
+
+    show_res = runner.invoke(
+        app,
+        [
+            "--project",
+            str(tmp_path),
+            "baseline",
+            "show",
+            "demo",
+            "--label",
+            "production-reference",
+            "--json",
+        ],
+    )
+    assert show_res.exit_code == 0
+    assert json.loads(show_res.stdout)["baseline"]["label"] == "production-reference"
+
+    # T1/T4: compare --no-save persists nothing
+    ns_res = runner.invoke(
+        app,
+        [
+            "--project",
+            str(tmp_path),
+            "compare",
+            "--benchmark",
+            "demo",
+            "--baseline",
+            "production-reference",
+            "--candidate",
+            "latest",
+            "--no-save",
+            "--json",
+        ],
+    )
+    assert ns_res.exit_code == 0
+    assert list((caliper_dir / "regressions").glob("cmp-*.json")) == []
+
+    # T1: saved compare -> history --since, report --kind comparison --id cmp-*, and validate
+    sv_res = runner.invoke(
+        app,
+        [
+            "--project",
+            str(tmp_path),
+            "compare",
+            "--benchmark",
+            "demo",
+            "--baseline",
+            "production-reference",
+            "--candidate",
+            "latest",
+            "--json",
+        ],
+    )
+    assert sv_res.exit_code == 0
+    cmp_id = json.loads(sv_res.stdout)["results"][0]["comparison_id"]
+
+    since_res = runner.invoke(
+        app,
+        [
+            "--project",
+            str(tmp_path),
+            "history",
+            "regressions",
+            "--since",
+            "2099-01-01T00:00:00Z",
+            "--json",
+        ],
+    )
+    assert since_res.exit_code == 0
+    assert json.loads(since_res.stdout)["regressions"] == []
+
+    rep = generate_report(storage, tmp_path, ReportKind.COMPARISON, target_id=cmp_id)
+    assert rep["report"]["target_id"] == cmp_id
+    assert f"regressions/{cmp_id}.json" in rep["report"]["evidence_links"]
+
+    val_res = runner.invoke(app, ["--project", str(tmp_path), "validate", "--json"])
+    assert val_res.exit_code == 0, val_res.stdout
+    assert json.loads(val_res.stdout)["ok"] is True

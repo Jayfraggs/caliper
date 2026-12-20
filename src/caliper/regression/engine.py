@@ -267,11 +267,12 @@ def evaluate_regression(
                 "in the improvement direction."
             )
         else:
-            nb_verdict = Verdict.INCONCLUSIVE
+            nb_verdict = Verdict.PASS
             nb_confidence = VerdictConfidence.LOW
             nb_reason = (
                 f"No performance budget configured for {target_label}; "
-                f"CI [{interval.lower_pct:+.2f}%, {interval.upper_pct:+.2f}%] includes 0%."
+                "no statistically supported change was found "
+                f"(CI [{interval.lower_pct:+.2f}%, {interval.upper_pct:+.2f}%])."
             )
         return RegressionResult(
             benchmark=candidate_run.definition_name,

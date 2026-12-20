@@ -153,6 +153,10 @@ def compare_cmd(
         str,
         typer.Option("--candidate", help="Candidate run ID, baseline ID, label, or latest."),
     ],
+    benchmark: Annotated[
+        str | None,
+        typer.Option("--benchmark", help="Benchmark name to disambiguate labels or 'latest'."),
+    ] = None,
     metric: Annotated[
         str | None, typer.Option("--metric", help="Specific metric to compare.")
     ] = None,
@@ -162,6 +166,9 @@ def compare_cmd(
     policy: Annotated[
         str | None, typer.Option("--policy", help="Regression policy: warning, fail, strict.")
     ] = None,
+    no_save: Annotated[
+        bool, typer.Option("--no-save", help="Evaluate without persisting regression records.")
+    ] = False,
     json_out: Annotated[bool, typer.Option("--json", help="Emit JSON output.")] = False,
 ) -> None:
     """Compare a candidate benchmark run against a baseline run."""
@@ -173,8 +180,10 @@ def compare_cmd(
     project_id = resolve_project_id(state.project_root, cfg)
 
     try:
-        base_run = store.resolve_run_or_baseline(baseline)
-        cand_run = store.resolve_run_or_baseline(candidate)
+        base_run = store.resolve_run_or_baseline(baseline, benchmark_name=benchmark)
+        cand_run = store.resolve_run_or_baseline(
+            candidate, benchmark_name=benchmark or base_run.definition_name
+        )
     except StorageError as exc:
         if json_out:
             emit_json({"schema": REGRESSION_JSON_SCHEMA, "ok": False, "error": str(exc)})
@@ -191,8 +200,9 @@ def compare_cmd(
         metrics = ["duration_ms"]
 
     results = _evaluate_pair(store, cfg, budgets, base_run, cand_run, metrics)
-    for r in results:
-        save_regression_result(store.storage, r, project_id=project_id)
+    if not no_save:
+        for r in results:
+            save_regression_result(store.storage, r, project_id=project_id)
     exit_code = aggregate_exit_code(results, parsed_policy)
 
     if json_out:
@@ -240,6 +250,9 @@ def regression_cmd(
     run_benchmarks: Annotated[
         bool, typer.Option("--run", help="Execute benchmarks before evaluating regressions.")
     ] = False,
+    no_save: Annotated[
+        bool, typer.Option("--no-save", help="Evaluate without persisting regression records.")
+    ] = False,
     json_out: Annotated[bool, typer.Option("--json", help="Emit JSON output.")] = False,
 ) -> None:
     """Evaluate regressions against stored baselines (never runs benchmarks unless --run is set)."""
@@ -279,8 +292,9 @@ def regression_cmd(
         metrics = sorted(set(base_run.summaries) | set(latest.summaries)) or ["duration_ms"]
         results.extend(_evaluate_pair(store, cfg, budgets, base_run, latest, metrics))
 
-    for r in results:
-        save_regression_result(store.storage, r, project_id=project_id)
+    if not no_save:
+        for r in results:
+            save_regression_result(store.storage, r, project_id=project_id)
 
     exit_code = aggregate_exit_code(results, parsed_policy)
 

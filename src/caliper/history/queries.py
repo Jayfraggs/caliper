@@ -129,6 +129,7 @@ def query_regressions(
     *,
     benchmark: str | None = None,
     verdict: str | None = None,
+    since: datetime | None = None,
     limit: int = 50,
 ) -> list[dict[str, Any]]:
     """Query canonical regression comparison records from `.caliper/regressions/`."""
@@ -142,6 +143,10 @@ def query_regressions(
             continue
         if verdict is not None and str(rec.get("verdict", "")).upper() != verdict.upper():
             continue
+        if since is not None:
+            ev_raw = str(rec.get("evaluated_at", ""))
+            if not ev_raw or datetime.fromisoformat(ev_raw.replace("Z", "+00:00")) < since:
+                continue
         out.append(rec)
     out.sort(key=lambda d: str(d.get("evaluated_at", "")))
     if limit > 0:

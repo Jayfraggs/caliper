@@ -225,6 +225,25 @@ def validate_cmd(
         except StorageError as exc:
             data_errors.append(str(exc))
 
+    # Validate persisted regression comparison records
+    reg_dir = caliper_dir / "regressions"
+    if reg_dir.is_dir():
+        from pydantic import ValidationError
+
+        from caliper.regression import RegressionResult
+
+        for reg_path in sorted(reg_dir.glob("cmp-*.json")):
+            try:
+                rec = RegressionResult.model_validate(storage.read_json(reg_path))
+            except (StorageError, ValidationError) as exc:
+                data_errors.append(f"Invalid regression record {reg_path.name}: {exc}")
+                continue
+            for run_ref in (rec.baseline_id, rec.candidate_id):
+                if not bench_store.summary_path(run_ref).is_file():
+                    data_errors.append(
+                        f"Regression {rec.comparison_id}: missing referenced run {run_ref}."
+                    )
+
     # Check orphaned raw benchmark directories (no matching summary)
     raw_root = caliper_dir / "benchmarks" / "raw"
     if raw_root.is_dir():

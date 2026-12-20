@@ -63,6 +63,12 @@ def baseline_create_cmd(
     typer.echo(
         f"Created baseline {base.id} for {base.benchmark_name} (run={base.benchmark_id}){lbl}"
     )
+    if base.label == "production-reference":
+        typer.echo(
+            "Caveat: label asserted by the user; Caliper does not verify that the "
+            "environment is production-like.",
+            err=True,
+        )
 
 
 @baseline_app.command("list")
@@ -107,13 +113,18 @@ def baseline_list_cmd(
 def baseline_show_cmd(
     ctx: typer.Context,
     benchmark_name: Annotated[str, typer.Argument(help="Benchmark name.")],
+    label: Annotated[str | None, typer.Option("--label", help="Filter by baseline label.")] = None,
     json_out: Annotated[bool, typer.Option("--json", help="Emit JSON output.")] = False,
 ) -> None:
-    """Show the current baseline for a benchmark."""
+    """Show the current baseline (or latest for --label) for a benchmark."""
     state = get_ctx(ctx)
     cfg = load_project_config_or_exit(state.project_root, json_out=json_out)
     store = BenchmarkStore(JsonStorage(state.project_root / cfg.storage.directory))
-    base = store.get_current_baseline(benchmark_name)
+    if label is not None:
+        matches = [b for b in store.list_baselines(benchmark_name) if b.label == label]
+        base = matches[-1] if matches else None
+    else:
+        base = store.get_current_baseline(benchmark_name)
     if base is None:
         typer.echo(f"No baseline found for {benchmark_name!r}.", err=True)
         raise typer.Exit(code=int(ExitCode.GENERAL_FAILURE))
@@ -126,4 +137,5 @@ def baseline_show_cmd(
             }
         )
         return
-    typer.echo(f"Baseline {base.id} ({base.benchmark_name}): run={base.benchmark_id}")
+    lbl = f" label={base.label}" if base.label else ""
+    typer.echo(f"Baseline {base.id} ({base.benchmark_name}): run={base.benchmark_id}{lbl}")

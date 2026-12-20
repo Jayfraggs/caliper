@@ -178,14 +178,28 @@ def history_regressions_cmd(
         str | None, typer.Option("--benchmark", help="Filter by benchmark name.")
     ] = None,
     verdict: Annotated[str | None, typer.Option("--verdict", help="Filter by verdict.")] = None,
+    since: Annotated[
+        str | None, typer.Option("--since", help="ISO-8601 lower bound timestamp.")
+    ] = None,
     limit: Annotated[int, typer.Option("--limit", help="Maximum rows.")] = 50,
     json_out: Annotated[bool, typer.Option("--json", help="Emit JSON output.")] = False,
 ) -> None:
     """List persisted regression comparison records."""
+    from datetime import datetime
+
     state = get_ctx(ctx)
     cfg = load_project_config_or_exit(state.project_root, json_out=json_out)
     storage = JsonStorage(state.project_root / cfg.storage.directory)
-    items = query_regressions(storage, benchmark=benchmark, verdict=verdict, limit=limit)
+    since_dt: datetime | None = None
+    if since is not None:
+        try:
+            since_dt = datetime.fromisoformat(since.replace("Z", "+00:00"))
+        except ValueError as exc:
+            typer.echo(f"Invalid --since timestamp '{since}': {exc}", err=True)
+            raise typer.Exit(code=int(ExitCode.INVALID_ARGS_OR_CONFIG)) from exc
+    items = query_regressions(
+        storage, benchmark=benchmark, verdict=verdict, since=since_dt, limit=limit
+    )
     if json_out:
         emit_json(
             {

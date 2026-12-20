@@ -93,6 +93,32 @@ def _build_comparison_payload(
     baseline_id: str | None,
     candidate_id: str | None,
 ) -> dict[str, Any]:
+    if candidate_id is not None and candidate_id.startswith("cmp-"):
+        from caliper.regression import RegressionResult
+
+        reg_path = storage.root / "regressions" / f"{candidate_id}.json"
+        if not reg_path.is_file():
+            raise StorageError(f"Regression comparison '{candidate_id}' not found.")
+        rec = RegressionResult.model_validate(storage.read_json(reg_path))
+        d = rec.model_dump(mode="json")
+        d.pop("evaluated_at", None)
+        reg_links = [
+            f"regressions/{rec.comparison_id}.json",
+            f"benchmarks/summaries/{rec.baseline_id}.json",
+            f"benchmarks/summaries/{rec.candidate_id}.json",
+        ]
+        return {
+            "kind": ReportKind.COMPARISON.value,
+            "target_id": rec.comparison_id,
+            "title": f"Comparison Report: {rec.benchmark} ({rec.comparison_id})",
+            "statistical_method": "Seeded two-sample bootstrap median CI (R-7 quantiles)",
+            "environment_comparability": rec.environment_comparability,
+            "baseline_flags": [],
+            "candidate_flags": [],
+            "results": [d],
+            "evidence_links": sorted(p for p in set(reg_links) if _rel_if_exists(storage, p)),
+        }
+
     store = BenchmarkStore(storage)
     runs = store.list_runs()
     if candidate_id is None:
@@ -215,6 +241,8 @@ def _build_experiment_payload(storage: JsonStorage, exp_id: str | None) -> dict[
 
 
 def _build_profile_payload(storage: JsonStorage, prof_id: str | None) -> dict[str, Any]:
+    from caliper.analysis import build_analysis_finding
+
     prof_dir = storage.root / "profiles"
     if not prof_dir.is_dir():
         raise StorageError("No profiles found.")
@@ -237,6 +265,7 @@ def _build_profile_payload(storage: JsonStorage, prof_id: str | None) -> dict[st
         if _rel_if_exists(storage, rel):
             links.append(rel)
 
+    finding = build_analysis_finding(prof)
     return {
         "kind": ReportKind.PROFILE.value,
         "target_id": prof.id,
@@ -246,6 +275,13 @@ def _build_profile_payload(storage: JsonStorage, prof_id: str | None) -> dict[st
         "warnings": prof.warnings,
         "top_functions": [f.model_dump(mode="json") for f in prof.top_functions],
         "allocation_hotspots": [h.model_dump(mode="json") for h in prof.allocation_hotspots],
+        "analysis": {
+            "profile_id": prof.id,
+            "observed": [{"profile_id": prof.id, "text": t} for t in finding.observed_facts],
+            "inference": [{"profile_id": prof.id, "text": t} for t in finding.inferences],
+            "hypothesis": [{"profile_id": prof.id, "text": t} for t in finding.hypotheses],
+            "recommendation": [{"profile_id": prof.id, "text": t} for t in finding.recommendations],
+        },
         "evidence_links": sorted(set(links)),
     }
 

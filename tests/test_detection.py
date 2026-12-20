@@ -230,3 +230,20 @@ def test_python_framework_detection_with_evidence(tmp_path: Path) -> None:
     assert any(
         e.path == "requirements.txt" and "line 1" in e.ref for e in frameworks["django"].evidence
     )
+
+
+def test_monorepo_ignores_false_roots_and_finds_fsproj(tmp_path: Path) -> None:
+    for rel, content in {
+        "pyproject.toml": '[project]\nname = "app"\n',
+        "docs/requirements.txt": "sphinx>=7.0\n",
+        "web/package.json": '{"name": "web"}\n',
+        "web/src/tsconfig.json": "{}\n",
+        "fsharp/App.fsproj": "<Project></Project>",
+    }.items():
+        p = tmp_path / rel
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(content, encoding="utf-8")
+    roots = {r.root for r in inspect_project(tmp_path).roots}
+    assert "fsharp" in roots
+    assert "docs" not in roots
+    assert "web/src" not in roots

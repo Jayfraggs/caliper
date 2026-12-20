@@ -25,7 +25,7 @@ ROOT_MANIFESTS = frozenset(
     }
 )
 
-ROOT_MANIFEST_SUFFIXES = (".csproj", ".sln")
+ROOT_MANIFEST_SUFFIXES = (".csproj", ".fsproj", ".sln")
 
 
 def _is_root_manifest(name: str) -> bool:
@@ -96,7 +96,12 @@ def discover_roots(index: FileIndex) -> list[str]:
     # Also discover nested manifest directories up to depth 3
     for rel in index.files:
         p = Path(rel)
-        if _is_root_manifest(p.name) and len(p.parts) >= 2 and len(p.parts) <= 4:
-            _add(p.parent.as_posix())
+        if not (_is_root_manifest(p.name) and 2 <= len(p.parts) <= 4):
+            continue
+        if p.name == "requirements.txt" and "docs" in p.parts[:-1]:
+            continue
+        if p.name == "tsconfig.json" and "src" in p.parts[:-1]:
+            continue
+        _add(p.parent.as_posix())
 
     return roots

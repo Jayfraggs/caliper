@@ -195,3 +195,44 @@ def test_safety_policy_tiers_and_approvals(tmp_path: Path) -> None:
     assert warnings == []
     assert len(records) == 2
     assert all(r["event"] == "approval" for r in records)
+
+
+@pytest.mark.parametrize(
+    ("kind", "target", "interactive", "approved", "expected_allow"),
+    [
+        # GREEN always allowed within scope
+        (ActionKind.RUN_COMMAND, "python3", False, False, True),
+        (ActionKind.RUN_COMMAND, "python3", True, False, True),
+        # AMBER requires explicit token or interactive confirmation
+        (ActionKind.MODIFY_DEPENDENCY, "pyproject.toml", False, False, False),
+        (ActionKind.MODIFY_DEPENDENCY, "pyproject.toml", False, True, True),
+        (ActionKind.MODIFY_DEPENDENCY, "pyproject.toml", True, False, False),
+        (ActionKind.MODIFY_DEPENDENCY, "pyproject.toml", True, True, True),
+        # RED production target is denied by default
+        (ActionKind.PRODUCTION_TARGET, "prod-db", False, False, False),
+        (ActionKind.PRODUCTION_TARGET, "prod-db", True, True, False),
+    ],
+)
+def test_safety_approval_matrix(
+    tmp_path: Path,
+    kind: ActionKind,
+    target: str,
+    interactive: bool,
+    approved: bool,
+    expected_allow: bool,
+) -> None:
+    storage = JsonStorage(tmp_path / ".caliper")
+    storage.ensure_layout()
+    policy = SafetyPolicy(
+        SafetyConfig(),
+        storage=storage,
+        history_path=tmp_path / ".caliper" / "history" / "events.jsonl",
+    )
+    token = f"{kind.value}:{target}" if (not interactive and approved) else None
+    action = SafetyAction(kind=kind, target=target, approval_token=token)
+    if expected_allow:
+        dec = policy.enforce(action, interactive=interactive, prompt_fn=lambda _: approved)
+        assert dec.outcome == DecisionOutcome.ALLOW
+    else:
+        with pytest.raises(SafetyBlockedError):
+            policy.enforce(action, interactive=interactive, prompt_fn=lambda _: approved)
