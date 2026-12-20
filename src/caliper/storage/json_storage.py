@@ -19,6 +19,7 @@ CALIPER_SUBDIRS = (
     "benchmarks/summaries",
     "profiles",
     "baselines",
+    "regressions",
     "experiments",
     "history",
     "reports",

@@ -12,6 +12,7 @@ from caliper.regression.engine import (
     compute_worsening_pct,
     evaluate_regression,
     policy_exit_code,
+    save_regression_result,
 )
 from caliper.regression.models import (
     REGRESSION_SCHEMA_VERSION,
@@ -42,4 +43,5 @@ __all__ = [
     "load_budgets_if_present",
     "policy_exit_code",
     "resolve_budget",
+    "save_regression_result",
 ]

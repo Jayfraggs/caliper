@@ -5,6 +5,7 @@ from __future__ import annotations
 import random
 from collections.abc import Sequence
 from datetime import UTC, datetime
+from pathlib import Path
 
 from caliper.benchmarking.models import (
     BenchmarkRun,
@@ -22,6 +23,8 @@ from caliper.regression.models import (
     Verdict,
     VerdictConfidence,
 )
+from caliper.storage import JsonStorage
+from caliper.utils import generate_id, utc_now_iso
 
 
 def compute_worsening_pct(
@@ -220,11 +223,6 @@ def evaluate_regression(
         inconclusive_reasons.append(
             f"Candidate has {len(candidate_samples)} samples (< minimum {required_samples})."
         )
-    if budget is None:
-        inconclusive_reasons.append(
-            f"No performance budget configured for ({candidate_run.definition_name}, {metric})."
-        )
-
     if inconclusive_reasons:
         return RegressionResult(
             benchmark=candidate_run.definition_name,
@@ -246,9 +244,54 @@ def evaluate_regression(
             evaluated_at=now,
         )
 
-    assert budget is not None
     assert interval is not None
     assert worsening_pct is not None
+
+    # --- 2b. No-budget comparison (D-19: at most WARNING when interval excludes zero) ---
+    if budget is None:
+        target_label = f"({candidate_run.definition_name}, {metric})"
+        if interval.lower_pct > 0.0:
+            nb_verdict = Verdict.WARNING
+            nb_confidence = VerdictConfidence.MEDIUM
+            nb_reason = (
+                f"No performance budget configured for {target_label}; "
+                f"CI [{interval.lower_pct:+.2f}%, {interval.upper_pct:+.2f}%] excludes 0% "
+                "in the worsening direction, so verdict is capped at WARNING (D-19)."
+            )
+        elif interval.upper_pct < 0.0:
+            nb_verdict = Verdict.PASS
+            nb_confidence = VerdictConfidence.MEDIUM
+            nb_reason = (
+                f"No performance budget configured for {target_label}; "
+                f"CI [{interval.lower_pct:+.2f}%, {interval.upper_pct:+.2f}%] excludes 0% "
+                "in the improvement direction."
+            )
+        else:
+            nb_verdict = Verdict.INCONCLUSIVE
+            nb_confidence = VerdictConfidence.LOW
+            nb_reason = (
+                f"No performance budget configured for {target_label}; "
+                f"CI [{interval.lower_pct:+.2f}%, {interval.upper_pct:+.2f}%] includes 0%."
+            )
+        return RegressionResult(
+            benchmark=candidate_run.definition_name,
+            metric=metric,
+            direction=direction,
+            baseline_id=baseline_run.id,
+            candidate_id=candidate_run.id,
+            baseline_median=base_med,
+            candidate_median=cand_med,
+            baseline_samples=len(baseline_samples),
+            candidate_samples=len(candidate_samples),
+            worsening_pct=worsening_pct,
+            interval=interval,
+            budget=None,
+            environment_comparability=env_status,
+            verdict=nb_verdict,
+            confidence=nb_confidence,
+            reasons=[nb_reason],
+            evaluated_at=now,
+        )
 
     # --- 3. Threshold & CI evaluation ---
     has_warning_flag = any(
@@ -353,3 +396,32 @@ def aggregate_exit_code(
         if code in codes:
             return code
     return ExitCode.SUCCESS
+
+
+def save_regression_result(
+    storage: JsonStorage,
+    result: RegressionResult,
+    *,
+    project_id: str = "unknown",
+) -> Path:
+    """Persist RegressionResult under `.caliper/regressions/` and log a history event."""
+    storage.ensure_layout()
+    out_path = storage.root / "regressions" / f"{result.comparison_id}.json"
+    storage.create_exclusive_json(out_path, result.model_dump(mode="json"))
+    storage.append_jsonl(
+        storage.root / "history" / "events.jsonl",
+        {
+            "schema_version": "1.0",
+            "id": generate_id("evt"),
+            "event": "regression_comparison",
+            "created_at": utc_now_iso(),
+            "project_id": project_id,
+            "comparison_id": result.comparison_id,
+            "benchmark": result.benchmark,
+            "metric": result.metric,
+            "baseline_id": result.baseline_id,
+            "candidate_id": result.candidate_id,
+            "verdict": result.verdict.value,
+        },
+    )
+    return out_path

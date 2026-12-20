@@ -27,6 +27,10 @@ baseline_app = typer.Typer(
 def baseline_create_cmd(
     ctx: typer.Context,
     run_id: Annotated[str, typer.Argument(help="Completed benchmark run ID.")],
+    label: Annotated[
+        str | None,
+        typer.Option("--label", help="Optional label (e.g. main, release)."),
+    ] = None,
     replace: Annotated[
         bool, typer.Option("--replace", help="Supersede existing baseline for this benchmark.")
     ] = False,
@@ -38,7 +42,7 @@ def baseline_create_cmd(
     store = BenchmarkStore(JsonStorage(state.project_root / cfg.storage.directory))
     try:
         run = store.get_run(run_id)
-        base = store.save_baseline(run, replace=replace)
+        base = store.save_baseline(run, replace=replace, label=label)
     except BaselineExistsError as exc:
         typer.echo(str(exc), err=True)
         raise typer.Exit(code=int(ExitCode.INVALID_ARGS_OR_CONFIG)) from exc
@@ -55,13 +59,17 @@ def baseline_create_cmd(
             }
         )
         return
-    typer.echo(f"Created baseline {base.id} for {base.benchmark_name} (run={base.benchmark_id})")
+    lbl = f" label={base.label}" if base.label else ""
+    typer.echo(
+        f"Created baseline {base.id} for {base.benchmark_name} (run={base.benchmark_id}){lbl}"
+    )
 
 
 @baseline_app.command("list")
 def baseline_list_cmd(
     ctx: typer.Context,
     name: Annotated[str | None, typer.Option("--name", help="Filter by benchmark name.")] = None,
+    label: Annotated[str | None, typer.Option("--label", help="Filter by baseline label.")] = None,
     json_out: Annotated[bool, typer.Option("--json", help="Emit JSON output.")] = False,
 ) -> None:
     """List immutable baselines."""
@@ -78,6 +86,8 @@ def baseline_list_cmd(
     items = []
     for bname in names:
         items.extend(store.list_baselines(bname))
+    if label is not None:
+        items = [b for b in items if b.label == label]
     if json_out:
         emit_json(
             {
@@ -88,8 +98,9 @@ def baseline_list_cmd(
         )
         return
     for b in items:
+        lbl = f" label={b.label}" if b.label else ""
         sup = f" supersedes={b.supersedes}" if b.supersedes else ""
-        typer.echo(f"{b.id}  {b.benchmark_name}  run={b.benchmark_id}{sup}")
+        typer.echo(f"{b.id}  {b.benchmark_name}  run={b.benchmark_id}{lbl}{sup}")
 
 
 @baseline_app.command("show")

@@ -8,7 +8,6 @@ from typing import Annotated
 import typer
 
 from caliper.benchmarking import (
-    BaselineRecord,
     BenchmarkDefinition,
     BenchmarkExecutor,
     BenchmarkRun,
@@ -34,19 +33,9 @@ from caliper.regression import (
     load_budgets,
     load_budgets_if_present,
     resolve_budget,
+    save_regression_result,
 )
 from caliper.storage import JsonStorage, StorageError
-
-
-def _resolve_run_or_baseline(store: BenchmarkStore, ref: str) -> BenchmarkRun:
-    if ref.startswith("base-"):
-        baselines_root = store.storage.root / "baselines"
-        if baselines_root.is_dir():
-            for path in baselines_root.glob(f"*/{ref}.json"):
-                record = BaselineRecord.model_validate(store.storage.read_json(path))
-                return store.get_run(record.benchmark_id)
-        raise StorageError(f"Baseline '{ref}' not found.")
-    return store.get_run(ref)
 
 
 def _load_env_comparison(
@@ -147,7 +136,8 @@ def _echo_results(results: list[RegressionResult]) -> None:
         )
         typer.echo(
             f"[{r.verdict.value}] {r.benchmark} ({r.metric}): "
-            f"worsening={pct_str}{ci_str} confidence={r.confidence.value}"
+            f"worsening={pct_str}{ci_str} confidence={r.confidence.value} "
+            f"comparison_id={r.comparison_id}"
         )
         for reason in r.reasons:
             typer.echo(f"  - {reason}")
@@ -155,8 +145,14 @@ def _echo_results(results: list[RegressionResult]) -> None:
 
 def compare_cmd(
     ctx: typer.Context,
-    baseline: Annotated[str, typer.Option("--baseline", help="Baseline run ID or baseline ID.")],
-    candidate: Annotated[str, typer.Option("--candidate", help="Candidate run ID or baseline ID.")],
+    baseline: Annotated[
+        str,
+        typer.Option("--baseline", help="Baseline run ID, baseline ID, label, or latest."),
+    ],
+    candidate: Annotated[
+        str,
+        typer.Option("--candidate", help="Candidate run ID, baseline ID, label, or latest."),
+    ],
     metric: Annotated[
         str | None, typer.Option("--metric", help="Specific metric to compare.")
     ] = None,
@@ -174,10 +170,11 @@ def compare_cmd(
     parsed_policy = _parse_policy(policy, cfg, json_out=json_out)
     budgets = _load_budgets_or_exit(state.project_root, budget, json_out=json_out)
     store = BenchmarkStore(JsonStorage(state.project_root / cfg.storage.directory))
+    project_id = resolve_project_id(state.project_root, cfg)
 
     try:
-        base_run = _resolve_run_or_baseline(store, baseline)
-        cand_run = _resolve_run_or_baseline(store, candidate)
+        base_run = store.resolve_run_or_baseline(baseline)
+        cand_run = store.resolve_run_or_baseline(candidate)
     except StorageError as exc:
         if json_out:
             emit_json({"schema": REGRESSION_JSON_SCHEMA, "ok": False, "error": str(exc)})
@@ -194,6 +191,8 @@ def compare_cmd(
         metrics = ["duration_ms"]
 
     results = _evaluate_pair(store, cfg, budgets, base_run, cand_run, metrics)
+    for r in results:
+        save_regression_result(store.storage, r, project_id=project_id)
     exit_code = aggregate_exit_code(results, parsed_policy)
 
     if json_out:
@@ -249,11 +248,11 @@ def regression_cmd(
     parsed_policy = _parse_policy(policy, cfg, json_out=json_out)
     budgets = _load_budgets_or_exit(state.project_root, budget, json_out=json_out)
     store = BenchmarkStore(JsonStorage(state.project_root / cfg.storage.directory))
+    project_id = resolve_project_id(state.project_root, cfg)
 
     definitions = _discover_definitions(state.project_root, cfg.storage.directory, suite)
     if run_benchmarks and definitions:
         executor = BenchmarkExecutor(state.project_root, cfg)
-        project_id = resolve_project_id(state.project_root, cfg)
         for defn in definitions:
             executor.run_definition(defn, project_id=project_id)
 
@@ -279,6 +278,9 @@ def regression_cmd(
         base_run = store.get_run(baseline_rec.benchmark_id)
         metrics = sorted(set(base_run.summaries) | set(latest.summaries)) or ["duration_ms"]
         results.extend(_evaluate_pair(store, cfg, budgets, base_run, latest, metrics))
+
+    for r in results:
+        save_regression_result(store.storage, r, project_id=project_id)
 
     exit_code = aggregate_exit_code(results, parsed_policy)
 

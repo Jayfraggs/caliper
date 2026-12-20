@@ -208,6 +208,7 @@ class BaselineRecord(BaseModel):
     project_id: str
     benchmark_name: str
     benchmark_id: str
+    label: str | None = None
     created_at: datetime
     supersedes: str | None = None
     sampling_plan: SamplingPlan

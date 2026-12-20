@@ -181,3 +181,52 @@ def test_inspect_cli_read_only_save_and_integrations(tmp_path: Path) -> None:
 def test_windows_path_compatibility() -> None:
     p = PureWindowsPath(r"crates\core\Cargo.toml")
     assert p.as_posix() == "crates/core/Cargo.toml"
+
+
+def test_monorepo_discovers_expanded_root_manifests(tmp_path: Path) -> None:
+    manifests = {
+        "svc_csproj/App.csproj": "<Project></Project>",
+        "svc_sln/App.sln": "Microsoft Visual Studio Solution File",
+        "svc_global/global.json": '{"sdk": {"version": "8.0.100"}}',
+        "svc_make/Makefile": "all:\n\techo hi\n",
+        "svc_req/requirements.txt": "flask>=3.0\n",
+        "svc_setup/setup.py": "from setuptools import setup\n",
+        "svc_ts/tsconfig.json": "{}",
+    }
+    for rel, content in manifests.items():
+        p = tmp_path / rel
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(content, encoding="utf-8")
+
+    report = inspect_project(tmp_path)
+    root_paths = {r.root for r in report.roots}
+    for expected in (
+        "svc_csproj",
+        "svc_sln",
+        "svc_global",
+        "svc_make",
+        "svc_req",
+        "svc_setup",
+        "svc_ts",
+    ):
+        assert expected in root_paths, f"Missing monorepo root {expected!r} in {root_paths}"
+
+
+def test_python_framework_detection_with_evidence(tmp_path: Path) -> None:
+    (tmp_path / "pyproject.toml").write_text(
+        '[project]\nname = "api"\ndependencies = ["fastapi>=0.110", "sqlalchemy>=2.0"]\n',
+        encoding="utf-8",
+    )
+    (tmp_path / "requirements.txt").write_text("django>=5.0\n", encoding="utf-8")
+
+    report = inspect_project(tmp_path)
+    frameworks = {
+        f.name: f for f in report.roots[0].findings if f.category == FindingCategory.FRAMEWORK
+    }
+    for name in ("fastapi", "sqlalchemy", "django"):
+        assert name in frameworks, f"Expected Python framework {name!r}"
+        assert frameworks[name].evidence, f"Framework {name!r} missing evidence"
+    assert any(e.path == "pyproject.toml" for e in frameworks["fastapi"].evidence)
+    assert any(
+        e.path == "requirements.txt" and "line 1" in e.ref for e in frameworks["django"].evidence
+    )

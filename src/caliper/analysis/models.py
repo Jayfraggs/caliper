@@ -41,8 +41,11 @@ class AnalysisFinding(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     schema_version: Literal["1.0"] = ANALYSIS_SCHEMA_VERSION
+    profile_id: str | None = None
     target: str
     observed_facts: list[str] = Field(default_factory=list)
+    inferences: list[str] = Field(default_factory=list)
     hypotheses: list[str] = Field(default_factory=list)
+    recommendations: list[str] = Field(default_factory=list)
     evidence_refs: list[str] = Field(default_factory=list)
     ranked_bottlenecks: list[RankedBottleneck] = Field(default_factory=list)

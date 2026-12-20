@@ -19,6 +19,21 @@ from caliper.detection.models import (
 _CONF_RANK = {Confidence.LOW: 0, Confidence.MEDIUM: 1, Confidence.HIGH: 2}
 _REQ_NAME_RE = re.compile(r"^\s*([A-Za-z0-9_.-]+)")
 _GO_BENCH_RE = re.compile(r"^\s*func\s+(Benchmark\w+)\s*\(", re.M)
+_PYTHON_FRAMEWORKS = frozenset(
+    {
+        "django",
+        "fastapi",
+        "flask",
+        "starlette",
+        "tornado",
+        "aiohttp",
+        "pydantic",
+        "sqlalchemy",
+        "celery",
+        "click",
+        "typer",
+    }
+)
 
 
 class FindingCollector:
@@ -146,6 +161,13 @@ def _detect_python(index: FileIndex, subroot: str, files: set[str], col: Finding
                             confidence=Confidence.HIGH,
                             evidence=[Evidence(path=rel, ref="project.dependencies")],
                         )
+                    elif pkg in _PYTHON_FRAMEWORKS:
+                        col.add(
+                            FindingCategory.FRAMEWORK,
+                            pkg,
+                            confidence=Confidence.HIGH,
+                            evidence=[Evidence(path=rel, ref="project.dependencies")],
+                        )
 
             bs = data.get("build-system", {})
             if isinstance(bs, dict) and isinstance(bs.get("build-backend"), str):
@@ -205,6 +227,13 @@ def _detect_python(index: FileIndex, subroot: str, files: set[str], col: Finding
                 col.add(
                     FindingCategory.TEST_FRAMEWORK,
                     "pytest",
+                    confidence=Confidence.HIGH,
+                    evidence=[Evidence(path=rel, ref=f"line {lineno}")],
+                )
+            elif pkg in _PYTHON_FRAMEWORKS:
+                col.add(
+                    FindingCategory.FRAMEWORK,
+                    pkg,
                     confidence=Confidence.HIGH,
                     evidence=[Evidence(path=rel, ref=f"line {lineno}")],
                 )

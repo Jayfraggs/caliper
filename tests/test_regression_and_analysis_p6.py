@@ -182,8 +182,8 @@ def test_five_verdict_decision_table() -> None:
         == Verdict.FAIL
     )
 
-    # Never FAIL without a budget
-    no_budget_res = evaluate_regression(
+    # D-19: Never FAIL without a budget; cap at WARNING when CI excludes zero (worsening)
+    no_budget_warn = evaluate_regression(
         b_run,
         f_run,
         "duration_ms",
@@ -192,7 +192,36 @@ def test_five_verdict_decision_table() -> None:
         budget=None,
         env_comparison=same_env,
     )
-    assert no_budget_res.verdict == Verdict.INCONCLUSIVE
+    assert no_budget_warn.verdict == Verdict.WARNING
+    assert "D-19" in no_budget_warn.reasons[0]
+
+    # D-19: No budget + clear improvement -> PASS
+    no_budget_pass = evaluate_regression(
+        b_run,
+        p_run,
+        "duration_ms",
+        base_samples,
+        fast_samples,
+        budget=None,
+        env_comparison=same_env,
+    )
+    assert no_budget_pass.verdict == Verdict.PASS
+
+    # D-19: No budget + CI straddling zero -> INCONCLUSIVE
+    noisy_a = [100.0 + (i % 5 - 2) * 5.0 for i in range(25)]
+    noisy_b = [100.5 + (i % 5 - 2) * 5.0 for i in range(25)]
+    na_run, _ = _make_run("bench-na", noisy_a)
+    nb_run, _ = _make_run("bench-nb", noisy_b)
+    no_budget_inc = evaluate_regression(
+        na_run,
+        nb_run,
+        "duration_ms",
+        noisy_a,
+        noisy_b,
+        budget=None,
+        env_comparison=same_env,
+    )
+    assert no_budget_inc.verdict == Verdict.INCONCLUSIVE
 
     # Never FAIL when environment is different or unknown
     diff_env_res = evaluate_regression(
@@ -303,8 +332,11 @@ def test_eight_factor_ranking_and_finding_separation() -> None:
     assert len(finding.ranked_bottlenecks) == 2
     assert finding.ranked_bottlenecks[0].name == "hot_loop"
     assert len(finding.ranked_bottlenecks[0].factors) == 8
+    assert finding.profile_id == profile.id
     assert finding.observed_facts
+    assert finding.inferences
     assert finding.hypotheses
+    assert finding.recommendations
     assert all("Hypothesis" in h or "candidate" in h for h in finding.hypotheses)
     # Deterministic on repeat
     assert rank_bottlenecks(profile, run) == finding.ranked_bottlenecks
@@ -368,3 +400,98 @@ def test_cli_compare_and_regression_never_runs_by_default(tmp_path: Path) -> Non
     reg_payload = json.loads(reg_res.stdout)
     assert reg_payload["ran_benchmarks"] is False
     assert reg_payload["results"][0]["verdict"] == "FAIL"
+
+
+def test_regression_persistence_history_and_baseline_labels(tmp_path: Path) -> None:
+    from caliper.environment import capture_environment_record
+    from caliper.history import check_index_drift, query_events, rebuild_index
+
+    caliper_dir = tmp_path / ".caliper"
+    storage = JsonStorage(caliper_dir)
+    storage.ensure_layout()
+    store = BenchmarkStore(storage)
+    env = capture_environment_record(tmp_path)
+
+    base_samples = [100.0 + (i % 2) * 0.1 for i in range(25)]
+    cand_samples = [120.0 + (i % 2) * 0.1 for i in range(25)]
+    b_run, b_raw = _make_run("bench-lbl-base", base_samples)
+    c_run, c_raw = _make_run("bench-lbl-cand", cand_samples)
+    b_run = b_run.model_copy(update={"environment_id": env.id})
+    c_run = c_run.model_copy(update={"environment_id": env.id})
+    store.save_run(b_run, {"duration_ms": b_raw}, env=env)
+    store.save_run(c_run, {"duration_ms": c_raw}, env=env)
+
+    # baseline create with --label main
+    b_res = runner.invoke(
+        app,
+        ["--project", str(tmp_path), "baseline", "create", b_run.id, "--label", "main", "--json"],
+    )
+    assert b_res.exit_code == 0, b_res.stdout + b_res.stderr
+    b_data = json.loads(b_res.stdout)["baseline"]
+    assert b_data["label"] == "main"
+
+    # baseline list --label main
+    l_res = runner.invoke(
+        app,
+        ["--project", str(tmp_path), "baseline", "list", "--label", "main", "--json"],
+    )
+    assert l_res.exit_code == 0
+    listed = json.loads(l_res.stdout)["baselines"]
+    assert len(listed) == 1
+    assert listed[0]["id"] == b_data["id"]
+
+    # compare using label 'main' and 'latest' with NO budget -> D-19 WARNING
+    cmp_res = runner.invoke(
+        app,
+        [
+            "--project",
+            str(tmp_path),
+            "compare",
+            "--baseline",
+            "main",
+            "--candidate",
+            "latest",
+            "--json",
+        ],
+    )
+    assert cmp_res.exit_code == int(ExitCode.SUCCESS)
+    cmp_payload = json.loads(cmp_res.stdout)
+    res_item = cmp_payload["results"][0]
+    assert res_item["verdict"] == "WARNING"
+    cmp_id = res_item["comparison_id"]
+    assert cmp_id.startswith("cmp-")
+
+    # Persisted under .caliper/regressions/<comparison_id>.json
+    reg_file = caliper_dir / "regressions" / f"{cmp_id}.json"
+    assert reg_file.is_file()
+    reg_disk = json.loads(reg_file.read_text(encoding="utf-8"))
+    assert reg_disk["schema_version"] == "1.0"
+    assert reg_disk["comparison_id"] == cmp_id
+
+    # Added to history events
+    events = query_events(storage, event_type="regression_comparison")
+    assert any(e.get("comparison_id") == cmp_id for e in events)
+
+    # Queryable via `caliper history regressions --json`
+    h_res = runner.invoke(
+        app,
+        ["--project", str(tmp_path), "history", "regressions", "--verdict", "WARNING", "--json"],
+    )
+    assert h_res.exit_code == 0
+    h_items = json.loads(h_res.stdout)["regressions"]
+    assert any(r["comparison_id"] == cmp_id for r in h_items)
+
+    # SQLite index includes regressions with zero drift
+    counts = rebuild_index(storage)
+    assert counts["regressions"] == 1
+    assert check_index_drift(storage) == []
+
+    # Informational `benchmark compare main latest` resolves labels & latest
+    bc_res = runner.invoke(
+        app,
+        ["--project", str(tmp_path), "benchmark", "compare", "main", "latest", "--json"],
+    )
+    assert bc_res.exit_code == 0
+    bc_data = json.loads(bc_res.stdout)["comparison"]
+    assert bc_data["baseline_id"] == b_run.id
+    assert bc_data["candidate_id"] == c_run.id

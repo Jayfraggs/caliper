@@ -187,13 +187,13 @@ def test_scenarios_k_to_o_real_cli_walkthrough(tmp_path: Path) -> None:
     assert reg_k.exit_code == int(ExitCode.REGRESSION_DETECTED)
     assert json.loads(reg_k.stdout)["results"][0]["verdict"] == "FAIL"
 
-    # Scenario L: Inconclusive handling -> INCONCLUSIVE without budget
+    # Scenario L: No budget on clear slowdown -> capped at WARNING (D-19, never FAIL)
     (cal_k / "budgets.yaml").unlink()
     reg_l = runner.invoke(
         app, ["--project", str(proj_k), "regression", "--policy", "strict", "--json"]
     )
-    assert reg_l.exit_code == int(ExitCode.INCONCLUSIVE)
-    assert json.loads(reg_l.stdout)["results"][0]["verdict"] == "INCONCLUSIVE"
+    assert reg_l.exit_code == int(ExitCode.SUCCESS)
+    assert json.loads(reg_l.stdout)["results"][0]["verdict"] == "WARNING"
 
     # Scenario M: Approval-required experiment (AMBER caching) stops at awaiting_approval
     st_m = runner.invoke(

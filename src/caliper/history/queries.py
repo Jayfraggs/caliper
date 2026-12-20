@@ -124,6 +124,31 @@ def query_profiles(
     return out
 
 
+def query_regressions(
+    storage: JsonStorage,
+    *,
+    benchmark: str | None = None,
+    verdict: str | None = None,
+    limit: int = 50,
+) -> list[dict[str, Any]]:
+    """Query canonical regression comparison records from `.caliper/regressions/`."""
+    reg_dir = storage.root / "regressions"
+    if not reg_dir.is_dir():
+        return []
+    out: list[dict[str, Any]] = []
+    for p in sorted(reg_dir.glob("cmp-*.json")):
+        rec = storage.read_json(p)
+        if benchmark is not None and rec.get("benchmark") != benchmark:
+            continue
+        if verdict is not None and str(rec.get("verdict", "")).upper() != verdict.upper():
+            continue
+        out.append(rec)
+    out.sort(key=lambda d: str(d.get("evaluated_at", "")))
+    if limit > 0:
+        return out[-limit:]
+    return out
+
+
 def query_events(
     storage: JsonStorage,
     *,

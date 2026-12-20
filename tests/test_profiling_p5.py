@@ -149,9 +149,22 @@ def test_real_node_cpuprof(tmp_path: Path) -> None:
         ],
     )
     assert res.exit_code == 0
-    prof = json.loads(res.stdout)["profile"]
+    payload = json.loads(res.stdout)
+    prof = payload["profile"]
     assert prof["status"] == "completed"
     assert prof["parse_status"] == "parsed"
+    analysis = payload["analysis"]
+    assert analysis["profile_id"] == prof["id"]
+    for key in ("observed", "inference", "hypothesis", "recommendation"):
+        assert analysis[key], f"Missing analysis section {key!r}"
+        assert all(item["profile_id"] == prof["id"] for item in analysis[key])
+    report_json = json.loads(Path(payload["report_json"]).read_text(encoding="utf-8"))
+    assert report_json["analysis"]["profile_id"] == prof["id"]
+    report_md = Path(payload["report_markdown"]).read_text(encoding="utf-8")
+    assert "## Analysis Findings" in report_md
+    for heading in ("### Observed", "### Inference", "### Hypothesis", "### Recommendation"):
+        assert heading in report_md
+    assert prof["id"] in report_md
 
 
 def test_pyspy_and_perf_fixtures_and_permission_errors(tmp_path: Path) -> None:

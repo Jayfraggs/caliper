@@ -9,6 +9,7 @@ from typing import Literal
 from pydantic import AliasChoices, BaseModel, ConfigDict, Field, model_validator
 
 from caliper.benchmarking.models import MetricDirection
+from caliper.utils import generate_id
 
 REGRESSION_SCHEMA_VERSION: Literal["1.0"] = "1.0"
 
@@ -99,6 +100,7 @@ class RegressionResult(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     schema_version: Literal["1.0"] = REGRESSION_SCHEMA_VERSION
+    comparison_id: str = Field(default_factory=lambda: generate_id("cmp"))
     benchmark: str
     metric: str
     direction: MetricDirection

@@ -145,6 +145,7 @@ class BenchmarkStore:
         run: BenchmarkRun,
         *,
         replace: bool = False,
+        label: str | None = None,
     ) -> BaselineRecord:
         if run.status != BenchmarkStatus.COMPLETED:
             raise BaselineError(
@@ -174,11 +175,13 @@ class BenchmarkStore:
                 )
             supersedes = str(cur_id) if cur_id else None
 
+        clean_label = label.strip() if (label is not None and label.strip()) else None
         baseline = BaselineRecord(
             id=generate_id("base"),
             project_id=run.project_id,
             benchmark_name=run.definition_name,
             benchmark_id=run.id,
+            label=clean_label,
             created_at=utc_now(),
             supersedes=supersedes,
             sampling_plan=run.sampling_plan,
@@ -219,6 +222,54 @@ class BenchmarkStore:
             out.append(BaselineRecord.model_validate(self.storage.read_json(p)))
         out.sort(key=lambda b: b.created_at)
         return out
+
+    def resolve_run_or_baseline(
+        self,
+        ref: str,
+        *,
+        benchmark_name: str | None = None,
+    ) -> BenchmarkRun:
+        """Resolve a run ID, baseline ID (`base-...`), baseline label, or `latest`."""
+        if ref == "latest":
+            if benchmark_name is not None:
+                found = self.latest_run(benchmark_name, completed_only=True)
+                if found is None:
+                    raise StorageError(f"No completed runs found for benchmark {benchmark_name!r}.")
+                return found
+            runs = self.list_runs(status=BenchmarkStatus.COMPLETED)
+            if not runs:
+                raise StorageError("No completed benchmark runs found for 'latest'.")
+            return runs[-1]
+
+        if ref.startswith("base-"):
+            baselines_root = self.storage.root / "baselines"
+            if baselines_root.is_dir():
+                for path in baselines_root.glob(f"*/{ref}.json"):
+                    record = BaselineRecord.model_validate(self.storage.read_json(path))
+                    return self.get_run(record.benchmark_id)
+            raise StorageError(f"Baseline '{ref}' not found.")
+
+        if not ref.startswith("bench-"):
+            baselines_root = self.storage.root / "baselines"
+            if baselines_root.is_dir():
+                search_dirs = (
+                    [self.baseline_dir(benchmark_name)]
+                    if benchmark_name is not None
+                    else sorted(p for p in baselines_root.iterdir() if p.is_dir())
+                )
+                matches: list[BaselineRecord] = []
+                for bdir in search_dirs:
+                    if not bdir.is_dir():
+                        continue
+                    for path in sorted(bdir.glob("base-*.json")):
+                        rec = BaselineRecord.model_validate(self.storage.read_json(path))
+                        if rec.label == ref:
+                            matches.append(rec)
+                if matches:
+                    matches.sort(key=lambda b: b.created_at)
+                    return self.get_run(matches[-1].benchmark_id)
+
+        return self.get_run(ref)
 
     def validate_runs_and_baselines(self) -> list[str]:
         """Recompute stats from raw samples, check baseline hashes, and find orphans."""

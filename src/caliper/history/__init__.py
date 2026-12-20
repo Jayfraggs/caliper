@@ -7,6 +7,7 @@ from caliper.history.queries import (
     query_events,
     query_experiments,
     query_profiles,
+    query_regressions,
     query_runs,
     query_trends,
 )
@@ -38,6 +39,7 @@ __all__ = [
     "query_events",
     "query_experiments",
     "query_profiles",
+    "query_regressions",
     "query_runs",
     "query_runs_indexed",
     "query_trends",

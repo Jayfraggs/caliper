@@ -23,14 +23,15 @@ Caliper evaluates performance regressions by comparing a candidate benchmark run
 | Verdict | Condition |
 |---|---|
 | `BLOCKED` | Benchmark name mismatch, non-`completed` run status, failed correctness test (`require_correctness_tests=true`), missing metric, direction mismatch, `baseline_median <= 0`, or any `blocking` reliability flag |
-| `INCONCLUSIVE` | Environment comparability is `different` or `unknown` (`compare_environment=true`), sample count `< min_samples`, no performance budget configured, or high-variance CI straddles `0%` and `warning_pct` |
+| `INCONCLUSIVE` | Environment comparability is `different` or `unknown` (`compare_environment=true`), sample count `< min_samples`, no-budget CI includes `0%`, or budgeted high-variance CI straddles `0%` and `warning_pct` |
 | `FAIL` | `worsening_pct >= failure_pct` and `interval.lower_pct > 0.0` (with budget and compatible/identical environment) |
-| `WARNING` | `worsening_pct >= warning_pct` and `interval.lower_pct > 0.0` (below `failure_pct`) |
-| `PASS` | Within budget (`worsening_pct < warning_pct` and CI does not straddle `0%`–`warning_pct`) |
+| `WARNING` | `worsening_pct >= warning_pct` and `interval.lower_pct > 0.0` (below `failure_pct`), **or** no budget configured and `interval.lower_pct > 0.0` (D-19 cap) |
+| `PASS` | Within budget (`worsening_pct < warning_pct` and CI does not straddle `0%`–`warning_pct`), or no budget configured and `interval.upper_pct < 0.0` (clear improvement) |
 
 **Key invariants:**
-- Caliper **never** issues `FAIL` without a configured budget in `.caliper/budgets.yaml`.
+- Caliper **never** issues `FAIL` without a configured budget in `.caliper/budgets.yaml` (D-19: at most `WARNING` when the interval excludes zero in the worsening direction).
 - Caliper **never** issues `FAIL` when environment comparability is `different` or `unknown`.
+- Every `compare` and `regression` evaluation persists a versioned record under `.caliper/regressions/<comparison_id>.json`, appends a `regression_comparison` event to `.caliper/history/events.jsonl`, and is queryable via `caliper history regressions`.
 
 ## 3. Policies & Exit Codes
 

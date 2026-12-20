@@ -159,6 +159,7 @@ def _build_comparison_payload(
         )
         d = res.model_dump(mode="json")
         d.pop("evaluated_at", None)
+        d.pop("comparison_id", None)
         results.append(d)
 
     return {

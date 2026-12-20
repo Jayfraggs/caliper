@@ -8,6 +8,7 @@ from typing import Annotated
 
 import typer
 
+from caliper.analysis import AnalysisFinding, build_analysis_finding
 from caliper.benchmarking import DefinitionError, load_definition
 from caliper.cli.support import (
     CLI_JSON_SCHEMA,
@@ -27,8 +28,41 @@ from caliper.profiling import (
     ProfilingEngine,
 )
 from caliper.safety import SafetyBlockedError
+from caliper.storage import JsonStorage
 
 PROFILE_JSON_SCHEMA = "caliper.profile/1"
+
+
+def _build_analysis_payload(finding: AnalysisFinding, profile_id: str) -> dict[str, object]:
+    return {
+        "schema_version": finding.schema_version,
+        "profile_id": profile_id,
+        "evidence_refs": list(finding.evidence_refs),
+        "observed": [{"profile_id": profile_id, "text": t} for t in finding.observed_facts],
+        "inference": [{"profile_id": profile_id, "text": t} for t in finding.inferences],
+        "hypothesis": [{"profile_id": profile_id, "text": t} for t in finding.hypotheses],
+        "recommendation": [{"profile_id": profile_id, "text": t} for t in finding.recommendations],
+        "ranked_bottlenecks": [b.model_dump(mode="json") for b in finding.ranked_bottlenecks],
+    }
+
+
+def _render_analysis_markdown(finding: AnalysisFinding, profile_id: str) -> str:
+    lines = ["", "## Analysis Findings", ""]
+    sections = (
+        ("Observed", finding.observed_facts),
+        ("Inference", finding.inferences),
+        ("Hypothesis", finding.hypotheses),
+        ("Recommendation", finding.recommendations),
+    )
+    for heading, items in sections:
+        lines.append(f"### {heading}")
+        lines.append("")
+        for item in items:
+            lines.append(f"- [profile: `{profile_id}`] {item}")
+        if not items:
+            lines.append(f"- [profile: `{profile_id}`] none")
+        lines.append("")
+    return "\n".join(lines)
 
 
 def profile_cmd(
@@ -192,12 +226,27 @@ def profile_cmd(
             typer.echo(str(exc), err=True)
         raise typer.Exit(code=int(ExitCode.SAFETY_BLOCKED)) from exc
 
+    finding = build_analysis_finding(record)
+    analysis_payload = _build_analysis_payload(finding, record.id)
+    md_text = md_path.read_text(encoding="utf-8")
+    md_path.write_text(
+        md_text + _render_analysis_markdown(finding, record.id),
+        encoding="utf-8",
+        newline="\n",
+    )
+    report_payload = record.model_dump(mode="json")
+    report_payload["analysis"] = analysis_payload
+    JsonStorage(state.project_root / cfg.storage.directory).write_json_atomic(
+        json_path, report_payload
+    )
+
     if json_out:
         emit_json(
             {
                 "schema": PROFILE_JSON_SCHEMA,
                 "ok": record.status == ProfileStatus.COMPLETED,
                 "profile": record.model_dump(mode="json"),
+                "analysis": analysis_payload,
                 "report_markdown": str(md_path),
                 "report_json": str(json_path),
             }

@@ -17,8 +17,19 @@ ROOT_MANIFESTS = frozenset(
         "build.gradle",
         "build.gradle.kts",
         "CMakeLists.txt",
+        "global.json",
+        "Makefile",
+        "requirements.txt",
+        "setup.py",
+        "tsconfig.json",
     }
 )
+
+ROOT_MANIFEST_SUFFIXES = (".csproj", ".sln")
+
+
+def _is_root_manifest(name: str) -> bool:
+    return name in ROOT_MANIFESTS or name.endswith(ROOT_MANIFEST_SUFFIXES)
 
 
 def _expand_workspace_patterns(index: FileIndex, patterns: list[str]) -> list[str]:
@@ -85,7 +96,7 @@ def discover_roots(index: FileIndex) -> list[str]:
     # Also discover nested manifest directories up to depth 3
     for rel in index.files:
         p = Path(rel)
-        if p.name in ROOT_MANIFESTS and len(p.parts) >= 2 and len(p.parts) <= 4:
+        if _is_root_manifest(p.name) and len(p.parts) >= 2 and len(p.parts) <= 4:
             _add(p.parent.as_posix())
 
     return roots

@@ -218,17 +218,41 @@ def build_analysis_finding(
             f"completed with status '{benchmark_run.status.value}'."
         )
 
+    inferences: list[str] = []
     hypotheses: list[str] = []
+    recommendations: list[str] = []
     if ranked:
         top = ranked[0]
+        top_factor = max(top.factors, key=lambda f: f.weighted_score)
+        inferences.append(
+            f"From profile {profile.id}, '{top.name}' ranks #1 (score {top.total_score:.3f}), "
+            f"driven primarily by {top_factor.factor} ({top_factor.explanation})."
+        )
         hypotheses.append(
             f"Primary candidate bottleneck is '{top.name}' (score {top.total_score:.3f}); "
             "verify with targeted profiling before modifying code."
         )
+        recommendations.append(
+            f"Inspect '{top.name}' (profile {profile.id}) and establish a benchmark baseline "
+            "before applying a single isolated change."
+        )
+        if profile.allocation_hotspots:
+            top_alloc = max(profile.allocation_hotspots, key=lambda h: h.size_bytes)
+            recommendations.append(
+                f"Review allocation hotspot '{top_alloc.location}' ({top_alloc.size_bytes} bytes, "
+                f"profile {profile.id}) for avoidable temporary allocations."
+            )
     else:
+        inferences.append(
+            f"Profile {profile.id} produced no ranked function entries to attribute cost."
+        )
         hypotheses.append(
             "No top functions were recorded in the profile; "
             "capture a higher-frequency CPU or allocation profile."
+        )
+        recommendations.append(
+            f"Re-run profiling for a longer workload than profile {profile.id} "
+            "or switch to a higher-resolution profiler mode."
         )
 
     evidence_refs = [profile.id]
@@ -236,9 +260,12 @@ def build_analysis_finding(
         evidence_refs.append(benchmark_run.id)
 
     return AnalysisFinding(
+        profile_id=profile.id,
         target=profile.target,
         observed_facts=observed_facts,
+        inferences=inferences,
         hypotheses=hypotheses,
+        recommendations=recommendations,
         evidence_refs=evidence_refs,
         ranked_bottlenecks=ranked,
     )

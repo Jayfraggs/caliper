@@ -84,6 +84,26 @@ def test_find_executable_does_not_resolve_symlink(tmp_path: Path) -> None:
     assert found != real_bin
 
 
+def _process_alive(pid: int) -> bool:
+    """Return True if *pid* exists and is not a zombie process."""
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    stat_path = Path(f"/proc/{pid}/stat")
+    if stat_path.is_file():
+        try:
+            text = stat_path.read_text(encoding="utf-8", errors="ignore")
+            rparen = text.rfind(")")
+            if rparen != -1:
+                state = text[rparen + 2 : rparen + 3]
+                if state == "Z":
+                    return False
+        except OSError:
+            return False
+    return True
+
+
 def test_timeout_kills_process_tree(tmp_path: Path) -> None:
     if sys.platform == "win32":
         pytest.skip("POSIX killpg verification; Windows uses taskkill /T /F")
@@ -99,9 +119,10 @@ def test_timeout_kills_process_tree(tmp_path: Path) -> None:
     assert res.classification == ExecutionClassification.TIMED_OUT
     assert pid_file.is_file()
     gc_pid = int(pid_file.read_text(encoding="utf-8").strip())
-    time.sleep(0.1)
-    with pytest.raises(ProcessLookupError):
-        os.kill(gc_pid, 0)
+    deadline = time.monotonic() + 1.0
+    while time.monotonic() < deadline and _process_alive(gc_pid):
+        time.sleep(0.05)
+    assert not _process_alive(gc_pid), f"Grandchild PID {gc_pid} is still alive"
 
 
 def test_cancellation_keyboard_interrupt_cleans_up_child(tmp_path: Path) -> None:

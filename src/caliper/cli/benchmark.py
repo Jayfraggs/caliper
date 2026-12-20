@@ -208,7 +208,9 @@ def _execute_benchmark_run(
         comp_dict: dict[str, object] | None = None
         if baseline_id and run.status == BenchmarkStatus.COMPLETED:
             try:
-                base_run = executor.store.get_run(baseline_id)
+                base_run = executor.store.resolve_run_or_baseline(
+                    baseline_id, benchmark_name=d.name
+                )
                 comp_dict = compare_runs(base_run, run).model_dump(mode="json")
             except StorageError:
                 comp_dict = {"error": f"Baseline run {baseline_id!r} not found"}
@@ -479,8 +481,8 @@ def benchmark_show_cmd(
 @benchmark_app.command("compare")
 def benchmark_compare_cmd(
     ctx: typer.Context,
-    run_a: Annotated[str, typer.Argument(help="Baseline run ID.")],
-    run_b: Annotated[str, typer.Argument(help="Candidate run ID.")],
+    run_a: Annotated[str, typer.Argument(help="Baseline run ID, baseline ID, label, or latest.")],
+    run_b: Annotated[str, typer.Argument(help="Candidate run ID, baseline ID, label, or latest.")],
     json_out: Annotated[bool, typer.Option("--json", help="Emit JSON output.")] = False,
 ) -> None:
     """Informationally compare two stored benchmark runs (no regression verdict)."""
@@ -488,8 +490,8 @@ def benchmark_compare_cmd(
     cfg = load_project_config_or_exit(state.project_root, json_out=json_out)
     store = BenchmarkStore(JsonStorage(state.project_root / cfg.storage.directory))
     try:
-        a = store.get_run(run_a)
-        b = store.get_run(run_b)
+        a = store.resolve_run_or_baseline(run_a)
+        b = store.resolve_run_or_baseline(run_b)
     except StorageError as exc:
         typer.echo(str(exc), err=True)
         raise typer.Exit(code=int(ExitCode.GENERAL_FAILURE)) from exc

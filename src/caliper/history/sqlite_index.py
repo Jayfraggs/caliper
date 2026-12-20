@@ -12,6 +12,7 @@ from caliper.history.queries import (
     query_events,
     query_experiments,
     query_profiles,
+    query_regressions,
     query_runs,
 )
 from caliper.storage import JsonStorage
@@ -52,6 +53,16 @@ def _init_schema(conn: sqlite3.Connection) -> None:
             mode TEXT NOT NULL,
             started_at TEXT NOT NULL
         );
+        CREATE TABLE IF NOT EXISTS regressions (
+            comparison_id TEXT PRIMARY KEY,
+            benchmark TEXT NOT NULL,
+            metric TEXT NOT NULL,
+            baseline_id TEXT NOT NULL,
+            candidate_id TEXT NOT NULL,
+            verdict TEXT NOT NULL,
+            evaluated_at TEXT NOT NULL,
+            payload_json TEXT NOT NULL
+        );
         CREATE TABLE IF NOT EXISTS events (
             rowid_seq INTEGER PRIMARY KEY AUTOINCREMENT,
             event TEXT NOT NULL,
@@ -74,6 +85,7 @@ def rebuild_index(storage: JsonStorage) -> dict[str, int]:
     baselines = query_baselines(storage)
     experiments = query_experiments(storage, limit=0)
     profiles = query_profiles(storage, limit=0)
+    regressions = query_regressions(storage, limit=0)
     events = query_events(storage, limit=0)
 
     conn = sqlite3.connect(tmp_path)
@@ -129,6 +141,25 @@ def rebuild_index(storage: JsonStorage) -> dict[str, int]:
                 [(p.id, p.tool, p.mode.value, p.started_at.isoformat()) for p in profiles],
             )
             conn.executemany(
+                "INSERT INTO regressions "
+                "(comparison_id, benchmark, metric, baseline_id, candidate_id, "
+                "verdict, evaluated_at, payload_json) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                [
+                    (
+                        str(rg["comparison_id"]),
+                        str(rg["benchmark"]),
+                        str(rg["metric"]),
+                        str(rg["baseline_id"]),
+                        str(rg["candidate_id"]),
+                        str(rg["verdict"]),
+                        str(rg.get("evaluated_at", "")),
+                        json.dumps(rg, separators=(",", ":")),
+                    )
+                    for rg in regressions
+                ],
+            )
+            conn.executemany(
                 "INSERT INTO events (event, created_at, payload_json) VALUES (?, ?, ?)",
                 [
                     (
@@ -148,6 +179,7 @@ def rebuild_index(storage: JsonStorage) -> dict[str, int]:
         "baselines": len(baselines),
         "experiments": len(experiments),
         "profiles": len(profiles),
+        "regressions": len(regressions),
         "events": len(events),
     }
 
@@ -204,6 +236,9 @@ def check_index_drift(storage: JsonStorage) -> list[str]:
             idx_runs = {r[0] for r in conn.execute("SELECT id FROM runs").fetchall()}
             idx_exps = {r[0] for r in conn.execute("SELECT id FROM experiments").fetchall()}
             idx_profs = {r[0] for r in conn.execute("SELECT id FROM profiles").fetchall()}
+            idx_regs = {
+                r[0] for r in conn.execute("SELECT comparison_id FROM regressions").fetchall()
+            }
         finally:
             conn.close()
     except sqlite3.DatabaseError as exc:
@@ -212,6 +247,7 @@ def check_index_drift(storage: JsonStorage) -> list[str]:
     canon_runs = {r.id for r in query_runs(storage, limit=0)}
     canon_exps = {str(e["id"]) for e in query_experiments(storage, limit=0)}
     canon_profs = {p.id for p in query_profiles(storage, limit=0)}
+    canon_regs = {str(r["comparison_id"]) for r in query_regressions(storage, limit=0)}
 
     if idx_runs != canon_runs:
         errors.append(
@@ -224,5 +260,9 @@ def check_index_drift(storage: JsonStorage) -> list[str]:
     if idx_profs != canon_profs:
         errors.append(
             f"SQLite index drift in profiles: index={len(idx_profs)} canonical={len(canon_profs)}"
+        )
+    if idx_regs != canon_regs:
+        errors.append(
+            f"SQLite index drift in regressions: index={len(idx_regs)} canonical={len(canon_regs)}"
         )
     return errors

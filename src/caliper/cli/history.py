@@ -22,6 +22,7 @@ from caliper.history import (
     query_events,
     query_experiments,
     query_profiles,
+    query_regressions,
     query_runs,
     query_runs_indexed,
     query_trends,
@@ -168,6 +169,38 @@ def history_profiles_cmd(
         return
     for p in items:
         typer.echo(f"  - {p['id']} ({p['tool']}/{p['mode']}): target={p['target']}")
+
+
+@history_app.command("regressions")
+def history_regressions_cmd(
+    ctx: typer.Context,
+    benchmark: Annotated[
+        str | None, typer.Option("--benchmark", help="Filter by benchmark name.")
+    ] = None,
+    verdict: Annotated[str | None, typer.Option("--verdict", help="Filter by verdict.")] = None,
+    limit: Annotated[int, typer.Option("--limit", help="Maximum rows.")] = 50,
+    json_out: Annotated[bool, typer.Option("--json", help="Emit JSON output.")] = False,
+) -> None:
+    """List persisted regression comparison records."""
+    state = get_ctx(ctx)
+    cfg = load_project_config_or_exit(state.project_root, json_out=json_out)
+    storage = JsonStorage(state.project_root / cfg.storage.directory)
+    items = query_regressions(storage, benchmark=benchmark, verdict=verdict, limit=limit)
+    if json_out:
+        emit_json(
+            {
+                "schema": HISTORY_JSON_SCHEMA,
+                "command": "history.regressions",
+                "disclaimer": HISTORICAL_EVIDENCE_LABEL,
+                "regressions": items,
+            }
+        )
+        return
+    for r in items:
+        typer.echo(
+            f"  - {r['comparison_id']} ({r['benchmark']}/{r['metric']}): "
+            f"verdict={r['verdict']} base={r['baseline_id']} cand={r['candidate_id']}"
+        )
 
 
 @history_app.command("events")
