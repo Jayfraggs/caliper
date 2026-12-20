@@ -1,0 +1,16 @@
+{
+  "site_title": "Caliper Documentation",
+  "docs_dir": "docs",
+  "output_dir": "_site",
+  "repo_root": ".",
+  "exclude": [
+    "caliper-prompt-pack/**"
+  ],
+  "nav_from": "auto",
+  "search": {
+    "enabled": true
+  },
+  "llms": {
+    "enabled": true
+  }
+}

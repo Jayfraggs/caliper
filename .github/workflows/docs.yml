@@ -1,0 +1,24 @@
+name: Docs Site
+
+on:
+  push:
+    branches: ["main", "v2/*"]
+  pull_request:
+
+jobs:
+  build-docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install md2site
+        run: python -m pip install --upgrade pip && pip install "git+https://github.com/Jayfraggs/md2site.git"
+      - name: Build and link-check docs site
+        run: md2site build docs --config md2site.config.json --strict
+      - name: Upload built docs site
+        uses: actions/upload-artifact@v4
+        with:
+          name: caliper-docs-site
+          path: _site/
