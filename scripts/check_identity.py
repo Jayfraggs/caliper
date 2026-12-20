@@ -25,6 +25,7 @@ ALLOWLIST_EXACT = {
 ALLOWLIST_PREFIXES = (
     "docs/history/",
     "docs/caliper-prompt-pack/",
+    "_site/",
     ".git/",
 )
 
