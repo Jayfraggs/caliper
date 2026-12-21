@@ -145,6 +145,8 @@ md2site build docs --config md2site.config.json --strict
 
 Built automatically in `.github/workflows/docs.yml` (output written to `_site/`, git-ignored).
 
+Key guides: [profiler-integrations.md](docs/profiler-integrations.md) · [profile-interpretation.md](docs/profile-interpretation.md) · [performance-analysis.md](docs/performance-analysis.md) · [performance-budgets.md](docs/performance-budgets.md) · [statistical-methodology.md](docs/statistical-methodology.md) · [ci-integration.md](docs/ci-integration.md) · [v2-foundation-audit.md](docs/audits/v2-foundation-audit.md) · [profiling-regression-audit.md](docs/audits/profiling-regression-audit.md).
+
 ## Validation status
 
 - **Cross-platform CI:** Linux, macOS, and Windows × Python `3.11`, `3.12`, `3.13`, plus minimum-dependency Linux job ([docs/release/CI-RESULTS.md](docs/release/CI-RESULTS.md)).

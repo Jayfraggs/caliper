@@ -123,6 +123,14 @@ def _evaluate_pair(
     return results
 
 
+_ENV_LABELS = {
+    "identical": "Equivalent",
+    "compatible": "Comparable with warnings",
+    "different": "Materially different",
+    "unknown": "Unknown",
+}
+
+
 def _echo_results(results: list[RegressionResult]) -> None:
     if not results:
         typer.echo("No regression comparisons evaluated.")
@@ -134,10 +142,11 @@ def _echo_results(results: list[RegressionResult]) -> None:
             if r.interval is not None
             else ""
         )
+        env_label = _ENV_LABELS.get(r.environment_comparability, r.environment_comparability)
         typer.echo(
             f"[{r.verdict.value}] {r.benchmark} ({r.metric}): "
             f"worsening={pct_str}{ci_str} confidence={r.confidence.value} "
-            f"comparison_id={r.comparison_id}"
+            f"env={env_label} comparison_id={r.comparison_id}"
         )
         for reason in r.reasons:
             typer.echo(f"  - {reason}")
@@ -241,9 +250,19 @@ def regression_cmd(
     suite: Annotated[
         str | None, typer.Option("--suite", help="Filter benchmarks by suite.")
     ] = None,
+    benchmark: Annotated[
+        str | None, typer.Option("--benchmark", help="Evaluate a single benchmark name.")
+    ] = None,
+    all_benchmarks: Annotated[
+        bool,
+        typer.Option("--all", help="Evaluate every benchmark with a baseline (default)."),
+    ] = False,
     policy: Annotated[
         str | None, typer.Option("--policy", help="Regression policy: warning, fail, strict.")
     ] = None,
+    strict: Annotated[
+        bool, typer.Option("--strict", help="Shorthand for --policy strict.")
+    ] = False,
     budget: Annotated[
         Path | None, typer.Option("--budget", help="Path to budgets YAML file.")
     ] = None,
@@ -257,20 +276,39 @@ def regression_cmd(
 ) -> None:
     """Evaluate regressions against stored baselines (never runs benchmarks unless --run is set)."""
     state = get_ctx(ctx)
+    if all_benchmarks and benchmark is not None:
+        msg = "Conflicting options: --all cannot be combined with --benchmark."
+        if json_out:
+            emit_json({"schema": REGRESSION_JSON_SCHEMA, "ok": False, "error": msg})
+        else:
+            typer.echo(msg, err=True)
+        raise typer.Exit(code=int(ExitCode.INVALID_ARGS_OR_CONFIG))
+    if strict and policy is not None and policy != "strict":
+        msg = f"Conflicting options: --strict cannot be combined with --policy {policy!r}."
+        if json_out:
+            emit_json({"schema": REGRESSION_JSON_SCHEMA, "ok": False, "error": msg})
+        else:
+            typer.echo(msg, err=True)
+        raise typer.Exit(code=int(ExitCode.INVALID_ARGS_OR_CONFIG))
+    effective_policy = "strict" if strict else policy
     cfg = load_project_config_or_exit(state.project_root, json_out=json_out)
-    parsed_policy = _parse_policy(policy, cfg, json_out=json_out)
+    parsed_policy = _parse_policy(effective_policy, cfg, json_out=json_out)
     budgets = _load_budgets_or_exit(state.project_root, budget, json_out=json_out)
     store = BenchmarkStore(JsonStorage(state.project_root / cfg.storage.directory))
     project_id = resolve_project_id(state.project_root, cfg)
 
     definitions = _discover_definitions(state.project_root, cfg.storage.directory, suite)
+    if benchmark is not None:
+        definitions = [d for d in definitions if d.name == benchmark]
     if run_benchmarks and definitions:
         executor = BenchmarkExecutor(state.project_root, cfg)
         for defn in definitions:
             executor.run_definition(defn, project_id=project_id)
 
     # Determine benchmark names to evaluate
-    if suite is not None:
+    if benchmark is not None:
+        bench_names = [benchmark]
+    elif suite is not None:
         bench_names = [d.name for d in definitions]
     else:
         baselines_dir = store.storage.root / "baselines"

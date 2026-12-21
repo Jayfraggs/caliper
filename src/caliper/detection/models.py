@@ -77,6 +77,19 @@ class Suggestion(BaseModel):
     optional_install_requires_approval: bool = False
 
 
+class DetectorResult(BaseModel):
+    """Per-detector contract status, inspected inputs, and limitations."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    name: str
+    ecosystem: str
+    inspects: list[str] = Field(default_factory=list)
+    limitations: list[str] = Field(default_factory=list)
+    status: str = "ok"
+    error: str | None = None
+
+
 class RootInspection(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -88,6 +101,7 @@ class RootInspection(BaseModel):
     suggestions: list[Suggestion] = Field(default_factory=list)
     heuristics: list[HotspotHeuristic] = Field(default_factory=list)
     file_census: dict[str, int] = Field(default_factory=dict)
+    detectors: list[DetectorResult] = Field(default_factory=list)
     deep_scanned: bool = False
     note: str | None = None
 

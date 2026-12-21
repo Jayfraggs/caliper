@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import re
 from collections import Counter
+from collections.abc import Callable
+from dataclasses import dataclass
 from pathlib import Path
 
 from caliper.detection.file_index import FileIndex, UnsafeFileError
@@ -11,6 +13,7 @@ from caliper.detection.models import (
     Confidence,
     Conflict,
     DeclaredVsObserved,
+    DetectorResult,
     Evidence,
     Finding,
     FindingCategory,
@@ -672,24 +675,115 @@ def compute_file_census(files: list[str]) -> dict[str, int]:
     return dict(counts.most_common(15))
 
 
+@dataclass(frozen=True)
+class EcosystemDetector:
+    """Formal static detector contract with failure isolation."""
+
+    name: str
+    ecosystem: str
+    inspects: tuple[str, ...]
+    limitations: tuple[str, ...]
+    fn: Callable[[FileIndex, str, set[str], FindingCollector], None]
+    use_all_files: bool = False
+
+
+DEFAULT_DETECTORS: tuple[EcosystemDetector, ...] = (
+    EcosystemDetector(
+        name="python",
+        ecosystem="python",
+        inspects=("pyproject.toml", "setup.py", "requirements*.txt", "uv.lock", "poetry.lock"),
+        limitations=("Static manifest parsing only; setup.py is never executed.",),
+        fn=_detect_python,
+    ),
+    EcosystemDetector(
+        name="rust",
+        ecosystem="rust",
+        inspects=("Cargo.toml", "rust-toolchain.toml"),
+        limitations=("Does not evaluate build.rs or proc macros.",),
+        fn=_detect_rust,
+    ),
+    EcosystemDetector(
+        name="js_ts",
+        ecosystem="javascript/typescript",
+        inspects=("package.json", "tsconfig.json", ".nvmrc", "lockfiles"),
+        limitations=("Does not execute npm scripts or resolve workspaces dynamically.",),
+        fn=_detect_js_ts,
+    ),
+    EcosystemDetector(
+        name="java",
+        ecosystem="java",
+        inspects=("pom.xml", "build.gradle", "build.gradle.kts"),
+        limitations=("Gradle files use heuristic text checks only.",),
+        fn=_detect_java,
+    ),
+    EcosystemDetector(
+        name="cpp",
+        ecosystem="c/c++",
+        inspects=("CMakeLists.txt", "meson.build", "vcpkg.json", "conanfile.txt"),
+        limitations=("CMake parsing is heuristic text matching only.",),
+        fn=_detect_cpp,
+    ),
+    EcosystemDetector(
+        name="go",
+        ecosystem="go",
+        inspects=("go.mod", "go.work", "*_test.go"),
+        limitations=("Static regex scan for Benchmark* functions only.",),
+        fn=_detect_go,
+        use_all_files=True,
+    ),
+    EcosystemDetector(
+        name="dotnet",
+        ecosystem="dotnet",
+        inspects=("*.csproj", "*.sln", "global.json"),
+        limitations=("XML parsed safely without MSBuild evaluation.",),
+        fn=_detect_dotnet,
+    ),
+)
+
+
 def detect_root(
     index: FileIndex,
     subroot: str,
     *,
     deep: bool = False,
 ) -> tuple[FindingCollector, dict[str, int]]:
+    col, census, _ = run_detectors(index, subroot, deep=deep)
+    return col, census
+
+
+def run_detectors(
+    index: FileIndex,
+    subroot: str,
+    *,
+    deep: bool = False,
+    detectors: tuple[EcosystemDetector, ...] | None = None,
+) -> tuple[FindingCollector, dict[str, int], list[DetectorResult]]:
+    """Run registered detectors deterministically with per-detector failure isolation."""
     col = FindingCollector()
     local_files = index.files_under(subroot)
     top_level = {f for f in local_files if "/" not in f}
     all_local = set(local_files)
+    results: list[DetectorResult] = []
 
-    _detect_python(index, subroot, top_level, col)
-    _detect_rust(index, subroot, top_level, col)
-    _detect_js_ts(index, subroot, top_level, col)
-    _detect_java(index, subroot, top_level, col)
-    _detect_cpp(index, subroot, top_level, col)
-    _detect_go(index, subroot, all_local, col)
-    _detect_dotnet(index, subroot, top_level, col)
+    for det in detectors if detectors is not None else DEFAULT_DETECTORS:
+        target_files = all_local if det.use_all_files else top_level
+        try:
+            det.fn(index, subroot, target_files, col)
+            status = "ok"
+            error = None
+        except Exception as exc:
+            status = "error"
+            error = str(exc)
+        results.append(
+            DetectorResult(
+                name=det.name,
+                ecosystem=det.ecosystem,
+                inspects=list(det.inspects),
+                limitations=list(det.limitations),
+                status=status,
+                error=error,
+            )
+        )
 
     if deep:
         _deep_scan_imports(index, subroot, col)
@@ -707,4 +801,4 @@ def detect_root(
                     declared_vs_observed=DeclaredVsObserved.OBSERVED,
                 )
 
-    return col, compute_file_census(local_files)
+    return col, compute_file_census(local_files), results

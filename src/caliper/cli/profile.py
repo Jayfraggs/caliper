@@ -22,10 +22,12 @@ from caliper.models import CapabilityStatus, ExitCode
 from caliper.profiling import (
     PROFILE_BENCHMARK_WARNING,
     ProfileMode,
+    ProfileRecord,
     ProfilerRegistry,
     ProfilerUnavailableError,
     ProfileStatus,
     ProfilingEngine,
+    UnsupportedProfileModeError,
 )
 from caliper.safety import SafetyBlockedError
 from caliper.storage import JsonStorage
@@ -74,6 +76,9 @@ def profile_cmd(
         str | None, typer.Option("--benchmark", help="Existing benchmark definition name.")
     ] = None,
     tool: Annotated[str, typer.Option("--tool", help="Profiler tool name.")] = "cprofile",
+    adapter_alias: Annotated[
+        str | None, typer.Option("--adapter", help="Alias for --tool.")
+    ] = None,
     mode: Annotated[ProfileMode | None, typer.Option("--mode", help="Profiling mode.")] = None,
     timeout: Annotated[
         int | None, typer.Option("--timeout", "--duration", help="Timeout in seconds.")
@@ -88,6 +93,13 @@ def profile_cmd(
     list_tools: Annotated[
         bool, typer.Option("--list-tools", help="List profiler adapters.")
     ] = False,
+    capabilities: Annotated[
+        bool,
+        typer.Option("--capabilities", help="Show detailed profiler adapter capabilities."),
+    ] = False,
+    latest: Annotated[
+        bool, typer.Option("--latest", help="Show the most recent stored profile summary.")
+    ] = False,
     command: Annotated[
         list[str] | None, typer.Argument(help="Explicit command to profile.")
     ] = None,
@@ -95,6 +107,47 @@ def profile_cmd(
     """Profile CPU, memory, or allocations with original output preserved."""
     state = get_ctx(ctx)
     reg = ProfilerRegistry()
+
+    if adapter_alias is not None:
+        if tool != "cprofile" and tool != adapter_alias:
+            typer.echo(
+                f"Conflicting options: --tool {tool!r} and --adapter {adapter_alias!r}.",
+                err=True,
+            )
+            raise typer.Exit(code=int(ExitCode.INVALID_ARGS_OR_CONFIG))
+        tool = adapter_alias
+
+    if capabilities:
+        caps_by_name = {c.name: c for c in reg.capability_summary()}
+        entries = [
+            {
+                "name": ad.name,
+                "status": caps_by_name[ad.name].status.value,
+                "modes": [m.value for m in ad.supported_modes],
+                "platforms": list(ad.platforms),
+                "required_permissions": ad.required_permissions,
+                "real_tool_verified": ad.real_tool_verified,
+                "reason": caps_by_name[ad.name].reason,
+            }
+            for ad in reg.list_adapters()
+        ]
+        if json_out:
+            emit_json(
+                {
+                    "schema": PROFILE_JSON_SCHEMA,
+                    "command": "profile.capabilities",
+                    "adapters": entries,
+                }
+            )
+            return
+        for ad in reg.list_adapters():
+            modes_s = ",".join(m.value for m in ad.supported_modes)
+            plats_s = ",".join(ad.platforms)
+            typer.echo(
+                f"- {ad.name}: status={caps_by_name[ad.name].status.value} "
+                f"modes={modes_s} platforms={plats_s} perms={ad.required_permissions}"
+            )
+        return
 
     if list_tools:
         caps = reg.capability_summary()
@@ -113,6 +166,38 @@ def profile_cmd(
         return
 
     cfg = load_project_config_or_exit(state.project_root, json_out=json_out)
+
+    if latest:
+        storage = JsonStorage(state.project_root / cfg.storage.directory)
+        prof_dir = storage.root / "profiles"
+        files = sorted(prof_dir.glob("prof-*.json")) if prof_dir.is_dir() else []
+        if not files:
+            msg = "No stored profiles found."
+            if json_out:
+                emit_json({"schema": PROFILE_JSON_SCHEMA, "ok": False, "error": msg})
+            else:
+                typer.echo(msg, err=True)
+            raise typer.Exit(code=int(ExitCode.GENERAL_FAILURE))
+        latest_recs = [ProfileRecord.model_validate(storage.read_json(p)) for p in files]
+        latest_recs.sort(key=lambda r: r.started_at)
+        rec = latest_recs[-1]
+        rep_md = state.project_root / cfg.reporting.output_directory / f"{rec.id}.md"
+        if json_out:
+            emit_json(
+                {
+                    "schema": PROFILE_JSON_SCHEMA,
+                    "command": "profile.latest",
+                    "profile": rec.model_dump(mode="json"),
+                    "report_markdown": str(rep_md) if rep_md.is_file() else None,
+                }
+            )
+            return
+        typer.echo(
+            f"Latest profile: {rec.id} ({rec.tool}/{rec.mode.value}) status={rec.status.value}"
+        )
+        if rep_md.is_file():
+            typer.echo(f"Report: {rep_md}")
+        return
     resolved_cmd: list[str] | None = list(command) if command else None
     target_label = " ".join(resolved_cmd) if resolved_cmd else None
 
@@ -213,6 +298,12 @@ def profile_cmd(
             timeout_seconds=timeout,
             output_dir=output,
         )
+    except UnsupportedProfileModeError as exc:
+        if json_out:
+            emit_json({"schema": PROFILE_JSON_SCHEMA, "ok": False, "error": str(exc)})
+        else:
+            typer.echo(str(exc), err=True)
+        raise typer.Exit(code=int(ExitCode.INVALID_ARGS_OR_CONFIG)) from exc
     except ProfilerUnavailableError as exc:
         if json_out:
             emit_json({"schema": PROFILE_JSON_SCHEMA, "ok": False, "error": str(exc)})

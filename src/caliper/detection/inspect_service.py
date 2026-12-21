@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any
 
 from caliper.config import ConfigError, load_config
-from caliper.detection.detectors import detect_root
+from caliper.detection.detectors import run_detectors
 from caliper.detection.file_index import FileIndex
 from caliper.detection.models import (
     Confidence,
@@ -169,7 +169,7 @@ def inspect_project(
     root_inspections: list[RootInspection] = []
 
     for sub in subroots:
-        col, census = detect_root(index, sub, deep=deep)
+        col, census, det_results = run_detectors(index, sub, deep=deep)
         missing, suggestions, heuristics = _build_suggestions_and_heuristics(
             index, sub, col.ecosystems, col.findings, caps_by_name
         )
@@ -188,6 +188,7 @@ def inspect_project(
                 suggestions=suggestions,
                 heuristics=heuristics,
                 file_census=census,
+                detectors=det_results,
                 deep_scanned=deep,
                 note=note,
             )

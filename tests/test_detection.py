@@ -247,3 +247,27 @@ def test_monorepo_ignores_false_roots_and_finds_fsproj(tmp_path: Path) -> None:
     assert "fsharp" in roots
     assert "docs" not in roots
     assert "web/src" not in roots
+
+
+def test_detector_contract_failure_isolation(tmp_path: Path) -> None:
+    from caliper.detection.detectors import DEFAULT_DETECTORS, EcosystemDetector, run_detectors
+
+    (tmp_path / "pyproject.toml").write_text('[project]\nname = "safe"\n', encoding="utf-8")
+
+    def _boom(*_args: object) -> None:
+        raise RuntimeError("deliberate detector failure")
+
+    failing = EcosystemDetector(
+        name="failing",
+        ecosystem="none",
+        inspects=("missing",),
+        limitations=("Always raises for testing.",),
+        fn=_boom,
+    )
+    idx = FileIndex(tmp_path)
+    col, _, results = run_detectors(idx, ".", detectors=(failing, *DEFAULT_DETECTORS))
+    assert "python" in col.ecosystems
+    by_name = {r.name: r for r in results}
+    assert by_name["failing"].status == "error"
+    assert by_name["failing"].error == "deliberate detector failure"
+    assert by_name["python"].status == "ok"

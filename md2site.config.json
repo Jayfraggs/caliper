@@ -4,7 +4,8 @@
   "output_dir": "_site",
   "repo_root": ".",
   "exclude": [
-    "caliper-prompt-pack/**"
+    "caliper-prompt-pack/**",
+    "caliper-v2x-pack/**"
   ],
   "nav_from": "auto",
   "search": {

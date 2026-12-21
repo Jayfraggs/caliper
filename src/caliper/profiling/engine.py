@@ -32,6 +32,10 @@ class ProfilerUnavailableError(Exception):
     """Raised when the requested profiler is unavailable or unsupported (exit 8)."""
 
 
+class UnsupportedProfileModeError(Exception):
+    """Raised when an available profiler does not support the requested mode (exit 2)."""
+
+
 def _sha256_file(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
@@ -138,7 +142,10 @@ class ProfilingEngine:
         chosen_mode = mode or adapter.supported_modes[0]
         compat = adapter.validate_compatibility(chosen_mode)
         if compat is not None:
-            raise ProfilerUnavailableError(compat.reason)
+            supported = ", ".join(m.value for m in adapter.supported_modes)
+            raise UnsupportedProfileModeError(
+                f"{compat.reason} Supported modes for {tool!r}: {supported}."
+            )
 
         safety = SafetyPolicy(
             self.config.safety,

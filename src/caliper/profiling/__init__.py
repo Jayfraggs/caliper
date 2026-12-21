@@ -19,6 +19,7 @@ from caliper.profiling.engine import (
     PROFILE_BENCHMARK_WARNING,
     ProfilerUnavailableError,
     ProfilingEngine,
+    UnsupportedProfileModeError,
     render_profile_markdown,
 )
 from caliper.profiling.models import (
@@ -54,6 +55,7 @@ __all__ = [
     "SamplyAdapter",
     "TopFunction",
     "TracemallocAdapter",
+    "UnsupportedProfileModeError",
     "parse_folded_stacks",
     "render_profile_markdown",
 ]

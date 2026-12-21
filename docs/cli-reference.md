@@ -64,28 +64,30 @@ Run benchmarks (`caliper benchmark --suite core` or `caliper benchmark --name <n
 
 Manage immutable baselines (`caliper.benchmark/1`).
 
-- `caliper baseline create RUN_ID [--replace] [--json]`
-- `caliper baseline list [--name NAME] [--json]`
-- `caliper baseline show BENCHMARK_NAME [--json]`
+- `caliper baseline create RUN_ID [--label NAME] [--replace] [--json]`
+- `caliper baseline list [--name NAME] [--label NAME] [--json]`
+- `caliper baseline show BENCHMARK_NAME [--label NAME] [--json]`
 
 ### `caliper profile`
 
 Profile CPU, memory, or allocations (`caliper.profile/1`), preserving original profiler output and disclosing overhead.
 
-- `--target PATH`, `--benchmark NAME`, `--tool NAME`, `--mode MODE`, `--timeout SEC`, `--output DIR`, `--list-tools`, `--dry-run`, `--json`
+- `--target PATH`, `--benchmark NAME`, `--tool NAME` (alias: `--adapter NAME`), `--mode MODE`, `--timeout SEC`, `--output DIR`, `--list-tools`, `--capabilities`, `--latest`, `--dry-run`, `--json`
 - Directory targets without an explicit command (e.g. `caliper profile --target src/`) print a safe plan without executing code.
+- Unsupported mode for an available profiler exits `2`; missing/unavailable profiler exits `8`.
 
 ### `caliper compare`
 
-Compare a candidate benchmark run against a baseline run or baseline ID (`caliper.regression/1`).
+Compare a candidate benchmark run against a baseline run, baseline ID, label, or `latest` (`caliper.regression/1`).
 
-- `--baseline ID` (required), `--candidate ID` (required), `--metric NAME`, `--budget PATH`, `--policy warning|fail|strict`, `--json`
+- `--baseline ID` (required), `--candidate ID` (required), `--benchmark NAME`, `--metric NAME`, `--budget PATH`, `--policy warning|fail|strict`, `--no-save`, `--json`
 
 ### `caliper regression`
 
 Evaluate stored runs against current baselines (`caliper.regression/1`). Never runs benchmarks unless `--run` is passed.
 
-- `--suite NAME`, `--policy warning|fail|strict`, `--budget PATH`, `--run`, `--json`
+- `--suite NAME`, `--benchmark NAME`, `--all`, `--policy warning|fail|strict`, `--strict`, `--budget PATH`, `--run`, `--no-save`, `--json`
+- Human output maps `environment_comparability` values: `identical` → `Equivalent`, `compatible` → `Comparable with warnings`, `different` → `Materially different`, `unknown` → `Unknown`.
 
 ### `caliper optimise`
 
@@ -98,7 +100,7 @@ Guided optimisation experiment lifecycle (`caliper.optimise/1`). Bare `caliper o
 
 Query canonical JSON/JSONL performance history, trends, retention, and optional SQLite index (`caliper.history/1`).
 
-- Subcommands: `runs`, `baselines`, `experiments`, `profiles`, `events`, `env-diff`, `trends`, `prune` (dry-run by default), `reindex`
+- Subcommands: `runs`, `baselines`, `experiments`, `profiles`, `regressions`, `events`, `env-diff`, `trends`, `prune` (dry-run by default), `reindex`
 
 ### `caliper report`
 

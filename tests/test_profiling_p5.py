@@ -271,3 +271,73 @@ def test_config_1_1_to_1_2_migration_and_preserve_output_validation(tmp_path: Pa
     bad_cfg.write_text(yaml.safe_dump(bad_data), encoding="utf-8")
     with pytest.raises(ConfigError, match="preserve_original_output"):
         load_config(bad_cfg)
+
+
+def test_profile_and_regression_fx2_parity_flags(tmp_path: Path) -> None:
+    _init_proj(tmp_path)
+
+    # --capabilities --json returns registry metadata
+    cap_res = runner.invoke(
+        app, ["--project", str(tmp_path), "profile", "--capabilities", "--json"]
+    )
+    assert cap_res.exit_code == 0
+    cap_data = json.loads(cap_res.stdout)
+    assert cap_data["command"] == "profile.capabilities"
+    assert any(a["name"] == "cprofile" and "cpu" in a["modes"] for a in cap_data["adapters"])
+
+    # --adapter alias works and unsupported mode for available tool exits 2 (not 8)
+    bad_mode = runner.invoke(
+        app,
+        [
+            "--project",
+            str(tmp_path),
+            "profile",
+            "--adapter",
+            "cprofile",
+            "--mode",
+            "memory",
+            "--",
+            sys.executable,
+            "-c",
+            "pass",
+        ],
+    )
+    assert bad_mode.exit_code == int(ExitCode.INVALID_ARGS_OR_CONFIG)
+    assert "Supported modes" in bad_mode.output
+
+    # Conflicting --all + --benchmark and --strict + --policy fail -> exit 2
+    c1 = runner.invoke(
+        app,
+        ["--project", str(tmp_path), "regression", "--all", "--benchmark", "demo"],
+    )
+    assert c1.exit_code == int(ExitCode.INVALID_ARGS_OR_CONFIG)
+    c2 = runner.invoke(
+        app,
+        ["--project", str(tmp_path), "regression", "--strict", "--policy", "warning"],
+    )
+    assert c2.exit_code == int(ExitCode.INVALID_ARGS_OR_CONFIG)
+
+    # --latest works after running one profile
+    work_py = tmp_path / "work.py"
+    work_py.write_text("sum(range(1000))\n", encoding="utf-8")
+    prof_res = runner.invoke(
+        app,
+        [
+            "--project",
+            str(tmp_path),
+            "profile",
+            "--adapter",
+            "cprofile",
+            "--mode",
+            "cpu",
+            "--json",
+            "--",
+            sys.executable,
+            str(work_py),
+        ],
+    )
+    assert prof_res.exit_code == 0, prof_res.stdout + prof_res.output
+    prof_id = json.loads(prof_res.stdout)["profile"]["id"]
+    latest_res = runner.invoke(app, ["--project", str(tmp_path), "profile", "--latest", "--json"])
+    assert latest_res.exit_code == 0
+    assert json.loads(latest_res.stdout)["profile"]["id"] == prof_id

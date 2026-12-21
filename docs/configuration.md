@@ -101,3 +101,11 @@ safety:
 - Registered migrations: `1.0` → `1.1` (`storage.retain_raw_data`, `safety.max_parallel_benchmarks`, `benchmarking.*`), `1.1` → `1.2` (`profiling.*`), `1.2` → `1.3` (`analysis.*`, `regression.*`), `1.3` → `1.4` (`optimisation.*`), and `1.4` → `1.5` (`storage.sqlite_index`, `storage.retention.*`, `reporting.*`).
 - Before modifying `.caliper/config.yaml`, a backup is written to `.caliper/backups/<timestamp>-config.yaml`.
 - Downgrades and versions newer than supported are rejected with an error.
+
+## Key Mapping (Original Sketch → Shipped Schema)
+
+| If you expected | Use instead |
+| --- | --- |
+| `execution.default_timeout_seconds` | `safety.default_timeout_seconds` |
+| `execution.capture_output` | Always enabled in `CommandRunner` (bounded byte cap) |
+| `safety.max_parallel_processes` | `safety.max_parallel_benchmarks` |
