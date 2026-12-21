@@ -6,6 +6,7 @@ from caliper.detection.inspect_service import (
     inspect_project,
     save_project_inspection,
 )
+from caliper.detection.js_tooling import detect_js_package_manager, detect_ts_runner
 from caliper.detection.models import (
     Confidence,
     Conflict,
@@ -33,6 +34,8 @@ __all__ = [
     "Suggestion",
     "UnsafeFileError",
     "derive_project_id",
+    "detect_js_package_manager",
+    "detect_ts_runner",
     "inspect_project",
     "save_project_inspection",
 ]

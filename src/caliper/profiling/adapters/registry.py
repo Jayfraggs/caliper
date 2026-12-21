@@ -6,13 +6,16 @@ from caliper.models import CapabilityResult, CapabilityStatus
 from caliper.profiling.adapters.base import ProfilerAdapter
 from caliper.profiling.adapters.cprofile_adapter import CProfileAdapter
 from caliper.profiling.adapters.generic_adapter import GenericProfilerAdapter
+from caliper.profiling.adapters.memray_adapter import MemrayAdapter
 from caliper.profiling.adapters.node_cpuprof_adapter import NodeCpuProfAdapter
+from caliper.profiling.adapters.node_heap_prof_adapter import NodeHeapProfAdapter
 from caliper.profiling.adapters.perf_adapter import (
     CargoFlamegraphAdapter,
     PerfAdapter,
     SamplyAdapter,
 )
 from caliper.profiling.adapters.pyspy_adapter import PySpyAdapter
+from caliper.profiling.adapters.scalene_adapter import ScaleneAdapter
 from caliper.profiling.adapters.tracemalloc_adapter import TracemallocAdapter
 
 DEFERRED_PROFILERS: dict[str, str] = {
@@ -30,10 +33,13 @@ class ProfilerRegistry:
             CProfileAdapter(),
             TracemallocAdapter(),
             PySpyAdapter(),
+            ScaleneAdapter(),
+            MemrayAdapter(),
             PerfAdapter(),
             CargoFlamegraphAdapter(),
             SamplyAdapter(),
             NodeCpuProfAdapter(),
+            NodeHeapProfAdapter(),
             GenericProfilerAdapter(),
         ):
             self._adapters[ad.name] = ad
