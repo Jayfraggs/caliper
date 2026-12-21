@@ -108,6 +108,12 @@ Generate deterministic Markdown and JSON reports with verifiable evidence links 
 
 - `--kind run|comparison|experiment|profile|summary`, `--id ID`, `--baseline ID`, `--latest`, `--format markdown|json|both`, `--output DIR`, `--json`
 
+### `caliper mcp`
+
+Run the optional stdio Model Context Protocol server (requires `pip install 'caliper-perf[mcp]'`; exits `8` if missing). See [mcp.md](mcp.md).
+
+- `caliper mcp serve` — Start the stdio MCP server bound to `--project PATH`.
+
 ## Exit Codes
 
 | Code | Name | Meaning |

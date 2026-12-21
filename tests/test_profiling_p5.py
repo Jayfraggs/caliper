@@ -259,7 +259,7 @@ def test_config_1_1_to_1_2_migration_and_preserve_output_validation(tmp_path: Pa
     migrated, applied, bkp = DEFAULT_MIGRATIONS.migrate_file(
         cfg_path, backup_dir, CURRENT_CONFIG_VERSION
     )
-    assert applied == ["1.1->1.2", "1.2->1.3", "1.3->1.4", "1.4->1.5"]
+    assert applied == ["1.1->1.2", "1.2->1.3", "1.3->1.4", "1.4->1.5", "1.5->1.6"]
     assert bkp is not None and bkp.is_file()
     assert migrated["custom"] == {"keep": 1}
     assert migrated["profiling"]["preserve_original_output"] is True

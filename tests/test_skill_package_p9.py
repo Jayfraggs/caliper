@@ -23,8 +23,8 @@ def _is_compatible_doctor_payload(payload: dict[str, object]) -> tuple[bool, str
     cfg_schema = payload.get("config_schema")
     if not isinstance(ver, str):
         return False, "missing toolkit_version (pre-2.0.0rc1)"
-    if cfg_schema != "1.5":
-        return False, f"incompatible config_schema={cfg_schema!r}, expected '1.5'"
+    if cfg_schema not in ("1.5", "1.6"):
+        return False, f"incompatible config_schema={cfg_schema!r}, expected '1.5' or '1.6'"
     if not ver.startswith("2."):
         return False, f"incompatible toolkit_version={ver!r}, expected >=2.0.0rc1,<3.0.0"
     return True, f"compatible ({ver}, config={cfg_schema})"

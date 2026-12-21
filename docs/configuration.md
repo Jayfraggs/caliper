@@ -109,3 +109,13 @@ safety:
 | `execution.default_timeout_seconds` | `safety.default_timeout_seconds` |
 | `execution.capture_output` | Always enabled in `CommandRunner` (bounded byte cap) |
 | `safety.max_parallel_processes` | `safety.max_parallel_benchmarks` |
+
+## `mcp` (Schema `1.6`)
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `mcp` | section | Optional stdio MCP server settings (see [mcp.md](mcp.md)) |
+| `mcp.allow_run` | `false` | Allow `caliper_run_benchmark` tool calls |
+| `mcp.allow_profile` | `false` | Allow `caliper_profile` tool calls |
+| `mcp.max_output_bytes` | `65536` | Max response size before truncation marker |
+| `mcp.tool_timeout_seconds` | `120` | Per-tool subprocess timeout in seconds |
