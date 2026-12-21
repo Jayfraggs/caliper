@@ -35,6 +35,8 @@ class BenchmarkAdapterName(StrEnum):
     AUTOCANNON = "autocannon"
     K6 = "k6"
     LOCUST = "locust"
+    JMH = "jmh"
+    BENCHMARK_DOTNET = "benchmarkdotnet"
 
 
 class BenchmarkStatus(StrEnum):

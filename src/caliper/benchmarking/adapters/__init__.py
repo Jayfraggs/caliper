@@ -6,6 +6,7 @@ from caliper.benchmarking.adapters.base import (
     MetricSeries,
     ParsedAdapterOutput,
 )
+from caliper.benchmarking.adapters.benchmarkdotnet_adapter import BenchmarkDotNetAdapter
 from caliper.benchmarking.adapters.benchmarkjs_adapter import (
     BenchmarkJsAdapter,
     format_node_options_with_hook,
@@ -16,6 +17,7 @@ from caliper.benchmarking.adapters.generic import (
     NodeProtocolAdapter,
     parse_caliper_protocol_jsonl,
 )
+from caliper.benchmarking.adapters.jmh_adapter import JmhAdapter
 from caliper.benchmarking.adapters.load_adapters import (
     AutocannonAdapter,
     K6Adapter,
@@ -30,10 +32,12 @@ __all__ = [
     "AdapterRegistry",
     "AutocannonAdapter",
     "BenchmarkAdapter",
+    "BenchmarkDotNetAdapter",
     "BenchmarkJsAdapter",
     "CriterionAdapter",
     "DEFERRED_ADAPTERS",
     "GenericAdapter",
+    "JmhAdapter",
     "K6Adapter",
     "LocustAdapter",
     "MetricSeries",

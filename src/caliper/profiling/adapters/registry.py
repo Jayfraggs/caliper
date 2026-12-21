@@ -5,7 +5,9 @@ from __future__ import annotations
 from caliper.models import CapabilityResult, CapabilityStatus
 from caliper.profiling.adapters.base import ProfilerAdapter
 from caliper.profiling.adapters.cprofile_adapter import CProfileAdapter
+from caliper.profiling.adapters.dotnet_trace_adapter import DotnetTraceAdapter
 from caliper.profiling.adapters.generic_adapter import GenericProfilerAdapter
+from caliper.profiling.adapters.jfr_adapter import JfrAdapter
 from caliper.profiling.adapters.memray_adapter import MemrayAdapter
 from caliper.profiling.adapters.node_cpuprof_adapter import NodeCpuProfAdapter
 from caliper.profiling.adapters.node_heap_prof_adapter import NodeHeapProfAdapter
@@ -19,7 +21,6 @@ from caliper.profiling.adapters.scalene_adapter import ScaleneAdapter
 from caliper.profiling.adapters.tracemalloc_adapter import TracemallocAdapter
 
 DEFERRED_PROFILERS: dict[str, str] = {
-    "jfr": "Java Flight Recorder (JFR) adapter is documented, not implemented",
     "go-pprof": "Go pprof adapter is documented, not implemented",
     "valgrind": "C/C++ Valgrind adapter is documented, not implemented",
     "nsight": "NVIDIA Nsight Systems/Compute adapter is documented, not implemented",
@@ -35,6 +36,8 @@ class ProfilerRegistry:
             PySpyAdapter(),
             ScaleneAdapter(),
             MemrayAdapter(),
+            JfrAdapter(),
+            DotnetTraceAdapter(),
             PerfAdapter(),
             CargoFlamegraphAdapter(),
             SamplyAdapter(),
