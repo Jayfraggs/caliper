@@ -34,7 +34,8 @@ def report_cmd(
         bool, typer.Option("--latest", help="Target the latest record for kind.")
     ] = False,
     fmt: Annotated[
-        str | None, typer.Option("--format", help="Output format: markdown, json, or both.")
+        str | None,
+        typer.Option("--format", help="Output format: markdown, json, github-md, or both."),
     ] = None,
     output_dir: Annotated[
         Path | None, typer.Option("--output", help="Override report output directory.")
@@ -51,10 +52,12 @@ def report_cmd(
         formats = tuple(cfg.reporting.formats)
     elif fmt == "both":
         formats = ("markdown", "json")
-    elif fmt in ("markdown", "json"):
+    elif fmt in ("markdown", "json", "github-md"):
         formats = (fmt,)
     else:
-        typer.echo(f"Invalid format '{fmt}'. Expected markdown, json, or both.", err=True)
+        typer.echo(
+            f"Invalid format '{fmt}'. Expected markdown, json, github-md, or both.", err=True
+        )
         raise typer.Exit(code=int(ExitCode.INVALID_ARGS_OR_CONFIG))
 
     out_dir = (

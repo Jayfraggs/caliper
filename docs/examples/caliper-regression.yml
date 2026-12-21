@@ -1,0 +1,25 @@
+# Inactive example workflow — copy into .github/workflows/ to enable in your repo.
+name: Performance Regression Check
+
+on:
+  pull_request:
+    paths:
+      - "src/**"
+      - "benchmarks/**"
+
+permissions:
+  contents: read
+  # Add `pull-requests: write` only if setting comment: "true".
+
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Evaluate Caliper regressions (warning-only on shared runners)
+        uses: Jayfraggs/caliper@main
+        with:
+          mode: committed
+          policy: warning
+          comment: "false"
+          upload-artifacts: "true"

@@ -106,7 +106,7 @@ Query canonical JSON/JSONL performance history, trends, retention, and optional 
 
 Generate deterministic Markdown and JSON reports with verifiable evidence links (`caliper.report/1`).
 
-- `--kind run|comparison|experiment|profile|summary`, `--id ID`, `--baseline ID`, `--latest`, `--format markdown|json|both`, `--output DIR`, `--json`
+- `--kind run|comparison|experiment|profile|summary`, `--id ID`, `--baseline ID`, `--latest`, `--format markdown|json|github-md|both`, `--output DIR`, `--json`
 
 ### `caliper mcp`
 

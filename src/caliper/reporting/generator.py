@@ -459,6 +459,18 @@ def generate_report(
             else str(mpath)
         )
 
+    if "github-md" in formats:
+        gh_path = rep_dir / f"{stem}.github.md"
+        tmp = gh_path.with_name(f".{gh_path.name}.tmp")
+        gh_text = render_github_summary(report_payload.get("results", []))
+        tmp.write_text(gh_text, encoding="utf-8", newline="\n")
+        tmp.replace(gh_path)
+        written_files["github-md"] = (
+            str(gh_path.relative_to(storage.root))
+            if gh_path.is_relative_to(storage.root)
+            else str(gh_path)
+        )
+
     # Atomically update reports/index.json
     index_path = rep_dir / "index.json"
     if index_path.is_file():
@@ -488,3 +500,90 @@ def generate_report(
         "files": written_files,
         "index_path": str(index_path),
     }
+
+
+_VERDICT_ORDER = ("BLOCKED", "FAIL", "WARNING", "INCONCLUSIVE", "PASS")
+
+
+def render_github_summary(
+    results: list[dict[str, Any]],
+    *,
+    artifact_url: str | None = None,
+    max_chars: int = 60000,
+) -> str:
+    """Render a deterministic GitHub PR / step summary Markdown block with size cap."""
+    verdicts = {str(r.get("verdict", "INCONCLUSIVE")).upper() for r in results}
+    overall = next((v for v in _VERDICT_ORDER if v in verdicts), "PASS" if not results else "PASS")
+    if not results:
+        overall = "INCONCLUSIVE"
+
+    lines = [
+        "<!-- caliper-summary -->",
+        f"## Caliper Performance Summary: **{overall}**",
+        "",
+    ]
+    if not results:
+        lines.append("No regression comparisons were evaluated.")
+    else:
+        lines.extend(
+            [
+                "| Benchmark | Metric | Baseline | Candidate | Change "
+                "| Interval | Samples | Verdict |",
+                "| --- | --- | ---: | ---: | ---: | --- | --- | --- |",
+            ]
+        )
+        for r in sorted(
+            results, key=lambda x: (str(x.get("benchmark", "")), str(x.get("metric", "")))
+        ):
+            w = r.get("worsening_pct")
+            change = f"{w:+.2f}%" if isinstance(w, (int, float)) else "n/a"
+            iv = r.get("interval")
+            if isinstance(iv, dict) and iv.get("lower_pct") is not None:
+                interval_s = f"[{iv['lower_pct']:+.2f}%, {iv['upper_pct']:+.2f}%]"
+            else:
+                interval_s = "n/a"
+            bm = r.get("baseline_median")
+            cm = r.get("candidate_median")
+            bm_s = f"{bm:.4g}" if isinstance(bm, (int, float)) else "n/a"
+            cm_s = f"{cm:.4g}" if isinstance(cm, (int, float)) else "n/a"
+            samples = f"{r.get('baseline_samples', '?')}/{r.get('candidate_samples', '?')}"
+            lines.append(
+                f"| `{r.get('benchmark', '')}` | `{r.get('metric', '')}` | "
+                f"{bm_s} | {cm_s} | {change} | {interval_s} | {samples} | "
+                f"**{r.get('verdict', 'UNKNOWN')}** |"
+            )
+
+        lines.extend(["", "<details>", "<summary>Details & reasons</summary>", ""])
+        for r in sorted(
+            results, key=lambda x: (str(x.get("benchmark", "")), str(x.get("metric", "")))
+        ):
+            cid = r.get("comparison_id")
+            cid_s = f" (`{cid}`)" if cid else ""
+            env_s = r.get("environment_comparability", "unknown")
+            lines.append(
+                f"- **{r.get('benchmark', '')} / {r.get('metric', '')}**{cid_s} — "
+                f"verdict=`{r.get('verdict', '')}`, confidence=`{r.get('confidence', '')}`, "
+                f"env=`{env_s}`"
+            )
+            for reason in r.get("reasons", []):
+                lines.append(f"  - {reason}")
+        lines.extend(["", "</details>"])
+
+    if artifact_url:
+        lines.extend(["", f"Artifacts: {artifact_url}"])
+
+    lines.extend(
+        [
+            "",
+            "> **Note:** Shared CI runners are noisy; use `--policy warning` on shared runners "
+            "or run on dedicated/self-hosted hardware for strict gates.",
+            "",
+        ]
+    )
+
+    body = "\n".join(lines)
+    if len(body) > max_chars:
+        notice = "\n\n... *(truncated to fit GitHub comment size limit; see uploaded artifacts)*\n"
+        keep = max(0, max_chars - len(notice))
+        return body[:keep] + notice
+    return body
