@@ -119,3 +119,14 @@ safety:
 | `mcp.allow_profile` | `false` | Allow `caliper_profile` tool calls |
 | `mcp.max_output_bytes` | `65536` | Max response size before truncation marker |
 | `mcp.tool_timeout_seconds` | `120` | Per-tool subprocess timeout in seconds |
+
+## `safety` Load-Test Keys (Schema `1.7`)
+
+Migrated automatically from `1.6` → `1.7`. See [load-testing.md](load-testing.md).
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `safety.load_test_allowed_hosts` | `[]` | Extra hostnames allowed beyond loopback (`127.0.0.1`, `::1`, `localhost`) |
+| `safety.load_test_max_duration_seconds` | `60` | Hard max duration per load test (rejected if exceeded) |
+| `safety.load_test_max_virtual_users` | `50` | Hard max virtual users / connections (rejected if exceeded) |
+| `safety.load_test_max_request_rate` | `500` | Hard max requests/sec or spawn rate (rejected if exceeded) |

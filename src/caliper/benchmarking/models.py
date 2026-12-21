@@ -22,6 +22,7 @@ class BenchmarkCategory(StrEnum):
     LATENCY = "latency"
     IO = "io"
     GPU = "gpu"
+    LOAD = "load"
 
 
 class BenchmarkAdapterName(StrEnum):
@@ -31,6 +32,9 @@ class BenchmarkAdapterName(StrEnum):
     CRITERION = "criterion"
     BENCHMARKJS = "benchmarkjs"
     NODE_PROTOCOL = "node-protocol"
+    AUTOCANNON = "autocannon"
+    K6 = "k6"
+    LOCUST = "locust"
 
 
 class BenchmarkStatus(StrEnum):
@@ -62,6 +66,43 @@ class InputProvenance(BaseModel):
     sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
 
 
+class LoadTestSpec(BaseModel):
+    """Definition fields specific to `category: load` benchmarks (G4, D-35/D-40)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    target_url: str = Field(min_length=1)
+    server_command: list[str] | None = None
+    ready_probe_url: str | None = None
+    ready_probe_tcp_port: int | None = Field(default=None, ge=1, le=65535)
+    startup_timeout_seconds: float = Field(default=15.0, gt=0.0)
+    duration_seconds: int = Field(default=10, ge=1)
+    virtual_users: int | None = Field(default=None, ge=1)
+    rate: int | None = Field(default=None, ge=1)
+    warmup_seconds: int = Field(default=0, ge=0)
+    script: str | None = None
+    thresholds: dict[str, float] = Field(default_factory=dict)
+
+
+def default_load_metrics() -> list[MetricSpec]:
+    """Canonical HTTP load-test metrics with explicit optimization directions."""
+    return [
+        MetricSpec(
+            name="requests_per_second", unit="req/s", direction=MetricDirection.HIGHER_IS_BETTER
+        ),
+        MetricSpec(name="latency_p50_ms", unit="ms", direction=MetricDirection.LOWER_IS_BETTER),
+        MetricSpec(name="latency_p90_ms", unit="ms", direction=MetricDirection.LOWER_IS_BETTER),
+        MetricSpec(name="latency_p95_ms", unit="ms", direction=MetricDirection.LOWER_IS_BETTER),
+        MetricSpec(name="latency_p99_ms", unit="ms", direction=MetricDirection.LOWER_IS_BETTER),
+        MetricSpec(name="error_rate", unit="ratio", direction=MetricDirection.LOWER_IS_BETTER),
+        MetricSpec(
+            name="throughput_bytes_per_second",
+            unit="B/s",
+            direction=MetricDirection.HIGHER_IS_BETTER,
+        ),
+    ]
+
+
 class BenchmarkDefinition(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -82,6 +123,7 @@ class BenchmarkDefinition(BaseModel):
         default_factory=lambda: [MetricSpec(name="duration_ms", unit="ms")]
     )
     inputs: list[InputProvenance] = Field(default_factory=list)
+    load: LoadTestSpec | None = None
 
     @field_validator("command", "correctness_command")
     @classmethod

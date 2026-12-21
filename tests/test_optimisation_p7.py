@@ -90,7 +90,7 @@ def _make_run(
 
 def test_config_1_4_optimisation_constraints(tmp_path: Path) -> None:
     cfg = CaliperConfig()
-    assert cfg.schema_version == "1.6"
+    assert cfg.schema_version == "1.7"
     assert cfg.optimisation.execution_mode == "guided"
     assert cfg.optimisation.auto_revert_failed_changes is False
 

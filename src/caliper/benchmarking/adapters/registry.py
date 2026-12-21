@@ -6,6 +6,11 @@ from caliper.benchmarking.adapters.base import BenchmarkAdapter
 from caliper.benchmarking.adapters.benchmarkjs_adapter import BenchmarkJsAdapter
 from caliper.benchmarking.adapters.criterion_adapter import CriterionAdapter
 from caliper.benchmarking.adapters.generic import GenericAdapter, NodeProtocolAdapter
+from caliper.benchmarking.adapters.load_adapters import (
+    AutocannonAdapter,
+    K6Adapter,
+    LocustAdapter,
+)
 from caliper.benchmarking.adapters.pyperf_adapter import PyperfAdapter
 from caliper.benchmarking.adapters.pytest_bench import PytestBenchmarkAdapter
 from caliper.models import CapabilityResult, CapabilityStatus
@@ -27,6 +32,9 @@ class AdapterRegistry:
             PyperfAdapter(),
             CriterionAdapter(),
             BenchmarkJsAdapter(),
+            AutocannonAdapter(),
+            K6Adapter(),
+            LocustAdapter(),
         ):
             self._adapters[ad.name] = ad
 

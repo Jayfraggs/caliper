@@ -229,6 +229,17 @@ def _migrate_1_5_to_1_6(raw: dict[str, Any]) -> dict[str, Any]:
     return raw
 
 
+def _migrate_1_6_to_1_7(raw: dict[str, Any]) -> dict[str, Any]:
+    """Migrate config schema 1.6 -> 1.7 without discarding unknown keys."""
+    safety = raw.setdefault("safety", {})
+    if isinstance(safety, dict):
+        safety.setdefault("load_test_allowed_hosts", [])
+        safety.setdefault("load_test_max_duration_seconds", 60)
+        safety.setdefault("load_test_max_virtual_users", 50)
+        safety.setdefault("load_test_max_request_rate", 500)
+    return raw
+
+
 DEFAULT_MIGRATIONS = MigrationRegistry()
 DEFAULT_MIGRATIONS.register("1.0", "1.1", _migrate_1_0_to_1_1)
 DEFAULT_MIGRATIONS.register("1.1", "1.2", _migrate_1_1_to_1_2)
@@ -236,3 +247,4 @@ DEFAULT_MIGRATIONS.register("1.2", "1.3", _migrate_1_2_to_1_3)
 DEFAULT_MIGRATIONS.register("1.3", "1.4", _migrate_1_3_to_1_4)
 DEFAULT_MIGRATIONS.register("1.4", "1.5", _migrate_1_4_to_1_5)
 DEFAULT_MIGRATIONS.register("1.5", "1.6", _migrate_1_5_to_1_6)
+DEFAULT_MIGRATIONS.register("1.6", "1.7", _migrate_1_6_to_1_7)

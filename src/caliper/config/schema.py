@@ -6,7 +6,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-CURRENT_CONFIG_VERSION = "1.6"
+CURRENT_CONFIG_VERSION = "1.7"
 
 
 class ProjectConfig(BaseModel):
@@ -124,6 +124,10 @@ class SafetyConfig(BaseModel):
     require_approval_for_destructive_operations: bool = True
     default_timeout_seconds: int = Field(default=300, ge=1)
     max_parallel_benchmarks: int = Field(default=1, ge=1)
+    load_test_allowed_hosts: list[str] = Field(default_factory=list)
+    load_test_max_duration_seconds: int = Field(default=60, ge=1)
+    load_test_max_virtual_users: int = Field(default=50, ge=1)
+    load_test_max_request_rate: int = Field(default=500, ge=1)
 
 
 class McpConfig(BaseModel):
@@ -136,11 +140,11 @@ class McpConfig(BaseModel):
 
 
 class CaliperConfig(BaseModel):
-    """Top-level configuration model for schema 1.6."""
+    """Top-level configuration model for schema 1.7."""
 
     model_config = ConfigDict(extra="forbid")
 
-    schema_version: Literal["1.6"] = "1.6"
+    schema_version: Literal["1.7"] = "1.7"
     project: ProjectConfig = Field(default_factory=ProjectConfig)
     platform: PlatformConfig = Field(default_factory=PlatformConfig)
     storage: StorageConfig = Field(default_factory=StorageConfig)

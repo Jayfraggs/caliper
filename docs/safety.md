@@ -25,3 +25,7 @@ Caliper implements guarded autonomy (`GREEN`, `AMBER`, `RED`) in `caliper.safety
 | 10 | No automatic commit or push | Enforced by Caliper (no git write calls) + advisory | Caliper never runs `git commit` or `git push` |
 | 11 | Never pretend a failed safety check succeeded | Enforced by Caliper | Raises `SafetyBlockedError` (exit `7`) |
 | 12 | Preserve the developer's ability to cancel | Enforced by Caliper | `CommandRunner` catches `KeyboardInterrupt`, kills child process tree, returns `cancelled` |
+
+## HTTP Load-Test Safety (D-35)
+
+Load generation is restricted to loopback (`127.0.0.1`, `::1`, `localhost`) or hosts explicitly listed in `safety.load_test_allowed_hosts`. Non-allowlisted hosts and cap exceedances are denied with exit code `7` (`SafetyBlockedError`), and `allow_production_targets` does not override the allowlist. See [load-testing.md](load-testing.md).

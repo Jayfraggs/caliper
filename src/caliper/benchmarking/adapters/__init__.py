@@ -16,6 +16,11 @@ from caliper.benchmarking.adapters.generic import (
     NodeProtocolAdapter,
     parse_caliper_protocol_jsonl,
 )
+from caliper.benchmarking.adapters.load_adapters import (
+    AutocannonAdapter,
+    K6Adapter,
+    LocustAdapter,
+)
 from caliper.benchmarking.adapters.pyperf_adapter import PyperfAdapter
 from caliper.benchmarking.adapters.pytest_bench import PytestBenchmarkAdapter
 from caliper.benchmarking.adapters.registry import DEFERRED_ADAPTERS, AdapterRegistry
@@ -23,11 +28,14 @@ from caliper.benchmarking.adapters.registry import DEFERRED_ADAPTERS, AdapterReg
 __all__ = [
     "AdapterInvocation",
     "AdapterRegistry",
+    "AutocannonAdapter",
     "BenchmarkAdapter",
     "BenchmarkJsAdapter",
     "CriterionAdapter",
     "DEFERRED_ADAPTERS",
     "GenericAdapter",
+    "K6Adapter",
+    "LocustAdapter",
     "MetricSeries",
     "NodeProtocolAdapter",
     "ParsedAdapterOutput",

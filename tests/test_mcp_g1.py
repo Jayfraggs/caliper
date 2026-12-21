@@ -71,10 +71,10 @@ def test_truncation_marker_emitted() -> None:
 
 
 def test_config_1_5_to_1_6_migration() -> None:
-    assert CURRENT_CONFIG_VERSION == "1.6"
+    assert CURRENT_CONFIG_VERSION == "1.7"
     raw = {"schema_version": "1.5", "custom": {"keep": True}}
     migrated, applied = DEFAULT_MIGRATIONS.migrate_dict(raw, CURRENT_CONFIG_VERSION)
-    assert applied == ["1.5->1.6"]
+    assert applied == ["1.5->1.6", "1.6->1.7"]
     assert migrated["custom"] == {"keep": True}
     assert migrated["mcp"]["allow_run"] is False
     assert migrated["mcp"]["allow_profile"] is False

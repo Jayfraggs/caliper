@@ -22,7 +22,7 @@ def test_valid_default_config_round_trip(tmp_path: Path) -> None:
     cfg_path = tmp_path / "config.yaml"
     cfg_path.write_text(render_config_yaml(CaliperConfig()), encoding="utf-8")
     loaded = load_config(cfg_path)
-    assert loaded.schema_version == "1.6"
+    assert loaded.schema_version == "1.7"
     assert loaded.safety.autonomy == "guarded"
 
 
