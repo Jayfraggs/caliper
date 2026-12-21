@@ -37,6 +37,8 @@ class BenchmarkAdapterName(StrEnum):
     LOCUST = "locust"
     JMH = "jmh"
     BENCHMARK_DOTNET = "benchmarkdotnet"
+    GO_TEST_BENCH = "go-test-bench"
+    GOOGLE_BENCHMARK = "google-benchmark"
 
 
 class BenchmarkStatus(StrEnum):

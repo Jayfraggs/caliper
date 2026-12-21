@@ -7,6 +7,7 @@ from caliper.profiling.adapters.base import ProfilerAdapter
 from caliper.profiling.adapters.cprofile_adapter import CProfileAdapter
 from caliper.profiling.adapters.dotnet_trace_adapter import DotnetTraceAdapter
 from caliper.profiling.adapters.generic_adapter import GenericProfilerAdapter
+from caliper.profiling.adapters.go_pprof_adapter import GoPprofAdapter
 from caliper.profiling.adapters.jfr_adapter import JfrAdapter
 from caliper.profiling.adapters.memray_adapter import MemrayAdapter
 from caliper.profiling.adapters.node_cpuprof_adapter import NodeCpuProfAdapter
@@ -19,10 +20,9 @@ from caliper.profiling.adapters.perf_adapter import (
 from caliper.profiling.adapters.pyspy_adapter import PySpyAdapter
 from caliper.profiling.adapters.scalene_adapter import ScaleneAdapter
 from caliper.profiling.adapters.tracemalloc_adapter import TracemallocAdapter
+from caliper.profiling.adapters.valgrind_adapter import ValgrindCallgrindAdapter
 
 DEFERRED_PROFILERS: dict[str, str] = {
-    "go-pprof": "Go pprof adapter is documented, not implemented",
-    "valgrind": "C/C++ Valgrind adapter is documented, not implemented",
     "nsight": "NVIDIA Nsight Systems/Compute adapter is documented, not implemented",
 }
 
@@ -38,6 +38,8 @@ class ProfilerRegistry:
             MemrayAdapter(),
             JfrAdapter(),
             DotnetTraceAdapter(),
+            GoPprofAdapter(),
+            ValgrindCallgrindAdapter(),
             PerfAdapter(),
             CargoFlamegraphAdapter(),
             SamplyAdapter(),

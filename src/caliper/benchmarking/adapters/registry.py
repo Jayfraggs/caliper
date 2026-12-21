@@ -7,6 +7,8 @@ from caliper.benchmarking.adapters.benchmarkdotnet_adapter import BenchmarkDotNe
 from caliper.benchmarking.adapters.benchmarkjs_adapter import BenchmarkJsAdapter
 from caliper.benchmarking.adapters.criterion_adapter import CriterionAdapter
 from caliper.benchmarking.adapters.generic import GenericAdapter, NodeProtocolAdapter
+from caliper.benchmarking.adapters.go_bench_adapter import GoTestBenchAdapter
+from caliper.benchmarking.adapters.google_benchmark_adapter import GoogleBenchmarkAdapter
 from caliper.benchmarking.adapters.jmh_adapter import JmhAdapter
 from caliper.benchmarking.adapters.load_adapters import (
     AutocannonAdapter,
@@ -17,10 +19,7 @@ from caliper.benchmarking.adapters.pyperf_adapter import PyperfAdapter
 from caliper.benchmarking.adapters.pytest_bench import PytestBenchmarkAdapter
 from caliper.models import CapabilityResult, CapabilityStatus
 
-DEFERRED_ADAPTERS: dict[str, str] = {
-    "go-test-bench": "Go `go test -bench` adapter is documented, not implemented (D-09)",
-    "google-benchmark": "C++ Google Benchmark adapter is documented, not implemented (D-09)",
-}
+DEFERRED_ADAPTERS: dict[str, str] = {}
 
 
 class AdapterRegistry:
@@ -35,6 +34,8 @@ class AdapterRegistry:
             BenchmarkJsAdapter(),
             JmhAdapter(),
             BenchmarkDotNetAdapter(),
+            GoTestBenchAdapter(),
+            GoogleBenchmarkAdapter(),
             AutocannonAdapter(),
             K6Adapter(),
             LocustAdapter(),

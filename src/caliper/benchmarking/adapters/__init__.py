@@ -17,6 +17,8 @@ from caliper.benchmarking.adapters.generic import (
     NodeProtocolAdapter,
     parse_caliper_protocol_jsonl,
 )
+from caliper.benchmarking.adapters.go_bench_adapter import GoTestBenchAdapter
+from caliper.benchmarking.adapters.google_benchmark_adapter import GoogleBenchmarkAdapter
 from caliper.benchmarking.adapters.jmh_adapter import JmhAdapter
 from caliper.benchmarking.adapters.load_adapters import (
     AutocannonAdapter,
@@ -37,6 +39,8 @@ __all__ = [
     "CriterionAdapter",
     "DEFERRED_ADAPTERS",
     "GenericAdapter",
+    "GoTestBenchAdapter",
+    "GoogleBenchmarkAdapter",
     "JmhAdapter",
     "K6Adapter",
     "LocustAdapter",
