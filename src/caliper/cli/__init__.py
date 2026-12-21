@@ -18,6 +18,7 @@ from caliper.cli.optimise import optimise_app
 from caliper.cli.profile import profile_cmd
 from caliper.cli.regression import compare_cmd, regression_cmd
 from caliper.cli.report import report_cmd
+from caliper.cli.skill import skill_app
 from caliper.cli.support import (
     CLI_JSON_SCHEMA,
     INSPECT_JSON_SCHEMA,
@@ -47,6 +48,7 @@ app.add_typer(baseline_app, name="baseline")
 app.add_typer(optimise_app, name="optimise")
 app.add_typer(history_app, name="history")
 app.add_typer(mcp_app, name="mcp")
+app.add_typer(skill_app, name="skill")
 app.command("profile")(profile_cmd)
 app.command("compare")(compare_cmd)
 app.command("regression")(regression_cmd)

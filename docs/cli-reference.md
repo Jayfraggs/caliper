@@ -114,6 +114,15 @@ Run the optional stdio Model Context Protocol server (requires `pip install 'cal
 
 - `caliper mcp serve` — Start the stdio MCP server bound to `--project PATH`.
 
+### `caliper skill`
+
+Install, inspect, and uninstall the bundled Caliper Agent Skill (see [skill-installation.md](skill-installation.md)).
+
+- `caliper skill list [--json]`
+- `caliper skill install [--agent NAME] [--scope project|user] [--path DIR] [--link] [--dry-run] [--force] [--json]`
+- `caliper skill status [--agent NAME] [--scope project|user] [--path DIR] [--json]`
+- `caliper skill uninstall [--agent NAME] [--scope project|user] [--path DIR] [--dry-run] [--json]`
+
 ## Exit Codes
 
 | Code | Name | Meaning |

@@ -47,9 +47,13 @@ path = "src/caliper/__init__.py"
 [tool.hatch.build.targets.wheel]
 packages = ["src/caliper"]
 
+[tool.hatch.build.targets.wheel.force-include]
+"skills/caliper" = "caliper/_skill"
+
 [tool.hatch.build.targets.sdist]
 include = [
     "src/caliper/**",
+    "skills/caliper/**",
     "tests/**",
     "README.md",
     "LICENSE",
