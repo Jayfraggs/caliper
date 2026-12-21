@@ -1,0 +1,66 @@
+name: Self-Benchmark
+
+on:
+  pull_request:
+    paths:
+      - "src/**"
+      - "pyproject.toml"
+      - "benchmarks/caliper-self/**"
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  artifact-sizes:
+    name: Artifact size budgets (deterministic)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install build tooling
+        run: python -m pip install --upgrade pip build
+      - name: Build sdist and wheel
+        run: python -m build --outdir dist
+      - name: Check deterministic wheel/sdist size budgets (policy=fail)
+        run: |
+          python benchmarks/caliper-self/check_artifact_sizes.py \
+            --dist dist \
+            --max-wheel-bytes 400000 \
+            --max-wheel-files 220 \
+            --max-sdist-bytes 340000
+
+  timing-self-bench:
+    name: Timing self-benchmarks (warning only)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Caliper
+        run: python -m pip install --upgrade pip && pip install .
+      - name: Generate deterministic fixtures
+        run: python benchmarks/caliper-self/setup_fixtures.py
+      - name: Run self-benchmarks (shared runner noise -> policy warning)
+        # Shared GitHub-hosted runners exhibit noisy-neighbor CPU variance,
+        # so timing checks run in warning-only mode and do not block main CI.
+        run: |
+          mkdir -p self-bench-out
+          for f in benchmarks/caliper-self/*.yaml; do
+            case "$(basename "$f")" in
+              budgets.yaml) continue ;;
+            esac
+            name="$(basename "$f" .yaml)"
+            caliper benchmark --file "$f" --json > "self-bench-out/${name}.json" || true
+          done
+      - name: Upload self-benchmark results
+        uses: actions/upload-artifact@v4
+        with:
+          name: caliper-self-bench
+          path: self-bench-out/
+          retention-days: 14

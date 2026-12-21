@@ -1,0 +1,69 @@
+# Self-benchmark budgets derived from local baseline runs on 2026-12-21.
+# Machine class: Linux devbox 6.18.65 x86_64, 2 vCPUs, Python 3.12.16.
+# Note: `caliper calibrate` / `caliper budget suggest` (T1) are not yet
+# implemented in this repo; timing thresholds use max(10%, ceil(3 * CV))
+# headroom from the measured runs below. Do not tune thresholds to force green.
+
+timing_budgets:
+  # Policy on shared CI runners MUST remain `warning` (noisy-neighbor CPU variance).
+  self-cli-version:
+    baseline_id: base-01a298ec2326b8d0d466
+    run_id: run-01a298ebf15f5d7bfd22
+    metric: duration_ms
+    baseline_median_ms: 719.0
+    measured_cv: 0.051
+    max_regression_pct: 16
+    policy: warning
+
+  self-cli-help:
+    baseline_id: base-01a298ec6470368628e2
+    run_id: run-01a298ec283285425b00
+    metric: duration_ms
+    baseline_median_ms: 869.8
+    measured_cv: 0.049
+    max_regression_pct: 15
+    policy: warning
+
+  self-inspect-fixture:
+    baseline_id: base-01a298ecaeb5bc644b1a
+    run_id: run-01a298ec69a3602e8537
+    metric: duration_ms
+    baseline_median_ms: 1270.9
+    measured_cv: 0.031
+    max_regression_pct: 10
+    policy: warning
+
+  self-stats-core:
+    baseline_id: base-01a298ece186b168214a
+    run_id: run-01a298ecb364165e1ed6
+    metric: duration_ms
+    baseline_median_ms: 668.3
+    measured_cv: 0.194
+    max_regression_pct: 59
+    policy: warning
+    note: High CV (19.4%) and warmup_instability flag observed; needs more warmup iterations.
+
+  self-store-validate:
+    baseline_id: base-01a298ed11cb7a64594b
+    run_id: run-01a298ece6b66576a276
+    metric: duration_ms
+    baseline_median_ms: 769.5
+    measured_cv: 0.029
+    max_regression_pct: 10
+    policy: warning
+
+artifact_size_budgets:
+  # Deterministic sizes measured from `python -m build --no-isolation --outdir dist`
+  # on 2026-12-21 (~20% headroom, policy `fail` in CI because sizes are deterministic).
+  wheel_bytes:
+    measured: 322151
+    max: 400000
+    policy: fail
+  wheel_file_count:
+    measured: 175
+    max: 220
+    policy: fail
+  sdist_bytes:
+    measured: 272538
+    max: 340000
+    policy: fail

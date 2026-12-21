@@ -1,0 +1,13 @@
+schema_version: "1.0"
+name: self-stats-core
+category: microbenchmark
+adapter: generic
+command: ["python3", "benchmarks/caliper-self/stats_core_bench.py"]
+suite: ["caliper-self", "stats"]
+warmup_iterations: 2
+measurement_iterations: 15
+minimum_samples: 10
+metrics:
+  - name: duration_ms
+    unit: ms
+    direction: lower_is_better

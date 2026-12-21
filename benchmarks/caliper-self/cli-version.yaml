@@ -1,0 +1,13 @@
+schema_version: "1.0"
+name: self-cli-version
+category: startup
+adapter: generic
+command: ["caliper", "--version"]
+suite: ["caliper-self", "cli"]
+warmup_iterations: 2
+measurement_iterations: 15
+minimum_samples: 10
+metrics:
+  - name: duration_ms
+    unit: ms
+    direction: lower_is_better

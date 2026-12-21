@@ -1,0 +1,13 @@
+schema_version: "1.0"
+name: self-store-validate
+category: io
+adapter: generic
+command: ["caliper", "--project", "benchmarks/caliper-self/.generated/store-5000", "validate", "--json"]
+suite: ["caliper-self", "store"]
+warmup_iterations: 2
+measurement_iterations: 12
+minimum_samples: 10
+metrics:
+  - name: duration_ms
+    unit: ms
+    direction: lower_is_better

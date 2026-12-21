@@ -1,0 +1,13 @@
+schema_version: "1.0"
+name: self-inspect-fixture
+category: end_to_end
+adapter: generic
+command: ["caliper", "--project", "benchmarks/caliper-self/.generated/monorepo", "inspect", "--json"]
+suite: ["caliper-self", "inspect"]
+warmup_iterations: 2
+measurement_iterations: 12
+minimum_samples: 10
+metrics:
+  - name: duration_ms
+    unit: ms
+    direction: lower_is_better
