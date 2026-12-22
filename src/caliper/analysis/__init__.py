@@ -1,5 +1,12 @@
 """Bottleneck ranking and structured analysis findings."""
 
+from caliper.analysis.leak_check import (
+    LeakStatus,
+    analyze_memory_series,
+    render_sparkline,
+    sample_pid_rss_bytes,
+    theil_sen_slope,
+)
 from caliper.analysis.models import (
     ANALYSIS_SCHEMA_VERSION,
     AnalysisFinding,
@@ -19,8 +26,13 @@ __all__ = [
     "PROFILE_DIFF_SCHEMA",
     "AnalysisFinding",
     "FactorContribution",
+    "LeakStatus",
     "RankedBottleneck",
+    "analyze_memory_series",
     "build_analysis_finding",
     "diff_profiles",
     "rank_bottlenecks",
+    "render_sparkline",
+    "sample_pid_rss_bytes",
+    "theil_sen_slope",
 ]
