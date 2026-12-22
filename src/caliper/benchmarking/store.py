@@ -120,6 +120,7 @@ class BenchmarkStore:
         definition_name: str | None = None,
         status: BenchmarkStatus | None = None,
         since: datetime | None = None,
+        include_calibration: bool = False,
     ) -> list[BenchmarkRun]:
         summaries_dir = self.storage.root / "benchmarks" / "summaries"
         if not summaries_dir.is_dir():
@@ -127,6 +128,8 @@ class BenchmarkStore:
         runs: list[BenchmarkRun] = []
         for p in sorted(summaries_dir.glob("*.json")):
             run = BenchmarkRun.model_validate(self.storage.read_json(p))
+            if not include_calibration and run.calibration_group_id is not None:
+                continue
             if definition_name is not None and run.definition_name != definition_name:
                 continue
             if status is not None and run.status != status:
@@ -138,10 +141,18 @@ class BenchmarkStore:
         return runs
 
     def latest_run(
-        self, definition_name: str, *, completed_only: bool = False
+        self,
+        definition_name: str,
+        *,
+        completed_only: bool = False,
+        include_calibration: bool = False,
     ) -> BenchmarkRun | None:
         status = BenchmarkStatus.COMPLETED if completed_only else None
-        runs = self.list_runs(definition_name=definition_name, status=status)
+        runs = self.list_runs(
+            definition_name=definition_name,
+            status=status,
+            include_calibration=include_calibration,
+        )
         return runs[-1] if runs else None
 
     def save_baseline(

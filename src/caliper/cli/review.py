@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import json
 import shutil
 from pathlib import Path
@@ -67,6 +68,98 @@ def _match_location(location: str | None, changed_set: set[str]) -> bool:
     return any(
         norm == ch or norm.endswith("/" + ch) or ch.endswith("/" + norm) for ch in changed_set
     )
+
+
+def _extract_local_imports(file_path: Path, project_root: Path) -> set[str]:
+    """Return POSIX project-relative file paths statically imported by `file_path`."""
+    import ast
+    import re
+
+    out: set[str] = set()
+    try:
+        src = file_path.read_text(encoding="utf-8", errors="ignore")
+    except OSError:
+        return out
+
+    if file_path.suffix == ".py":
+        try:
+            tree = ast.parse(src, filename=str(file_path))
+        except SyntaxError:
+            return out
+        pkg_dir = file_path.parent
+        candidates: list[str] = []
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                for alias in node.names:
+                    candidates.append(alias.name.replace(".", "/"))
+            elif isinstance(node, ast.ImportFrom) and node.module:
+                if node.level > 0:
+                    base = pkg_dir
+                    for _ in range(node.level - 1):
+                        base = base.parent
+                    rel_mod = base / node.module.replace(".", "/")
+                    for suffix in (".py", "/__init__.py"):
+                        p = Path(str(rel_mod) + suffix)
+                        if p.is_file():
+                            with contextlib.suppress(ValueError):
+                                out.add(p.resolve().relative_to(project_root.resolve()).as_posix())
+                else:
+                    candidates.append(node.module.replace(".", "/"))
+        search_roots = (project_root, project_root / "src")
+        for cand in candidates:
+            for root in search_roots:
+                for suffix in (".py", "/__init__.py"):
+                    p = root / (cand + suffix)
+                    if p.is_file():
+                        with contextlib.suppress(ValueError):
+                            out.add(p.resolve().relative_to(project_root.resolve()).as_posix())
+    elif file_path.suffix in {".js", ".mjs", ".cjs", ".ts", ".mts", ".cts"}:
+        for m in re.finditer(r"""(?:from|require\()\s*['"](\.[^'"]+)['"]""", src):
+            raw_rel = m.group(1)
+            base = (file_path.parent / raw_rel).resolve()
+            for suffix in ("", ".js", ".mjs", ".ts", ".mts", "/index.js", "/index.ts"):
+                p = Path(str(base) + suffix)
+                if p.is_file():
+                    with contextlib.suppress(ValueError):
+                        out.add(p.relative_to(project_root.resolve()).as_posix())
+    return out
+
+
+def _find_transitive_benchmark_hits(
+    project_root: Path,
+    entry_files: list[Path],
+    changed_set: set[str],
+    *,
+    max_depth: int = 3,
+    max_visited: int = 400,
+) -> list[tuple[str, str]]:
+    """BFS up to `max_depth` returning `(changed_file, dep_chain)` pairs."""
+    from collections import deque
+
+    hits: list[tuple[str, str]] = []
+    seen_hits: set[str] = set()
+    root_resolved = project_root.resolve()
+    for entry in entry_files:
+        try:
+            entry_rel = entry.resolve().relative_to(root_resolved).as_posix()
+        except ValueError:
+            continue
+        q: deque[tuple[str, int, list[str]]] = deque([(entry_rel, 0, [entry_rel])])
+        visited: set[str] = {entry_rel}
+        while q and len(visited) <= max_visited:
+            cur_rel, depth, trail = q.popleft()
+            if depth >= max_depth:
+                continue
+            for nxt in sorted(_extract_local_imports(root_resolved / cur_rel, root_resolved)):
+                if nxt in visited:
+                    continue
+                visited.add(nxt)
+                nxt_trail = [*trail, nxt]
+                if nxt in changed_set and nxt not in seen_hits:
+                    seen_hits.add(nxt)
+                    hits.append((nxt, " -> ".join(nxt_trail)))
+                q.append((nxt, depth + 1, nxt_trail))
+    return hits
 
 
 def build_review_report(
@@ -135,7 +228,7 @@ def build_review_report(
                         }
                     )
 
-    # 2. Benchmark definition direct references (evidence)
+    # 2. Benchmark definition direct & transitive import references
     defs_dir = cal_dir / "benchmarks" / "definitions"
     if defs_dir.is_dir():
         for p in sorted(defs_dir.glob("*.yaml")):
@@ -144,13 +237,16 @@ def build_review_report(
             except (OSError, yaml.YAMLError):
                 continue
             bname = str(defn.get("name", p.stem))
-            cmd_blob = " ".join(str(a) for a in defn.get("command", []))
+            cmd_tokens = [str(a) for a in defn.get("command", [])]
+            cmd_blob = " ".join(cmd_tokens)
             inputs_blob = " ".join(
                 str(i.get("path", "")) for i in defn.get("inputs", []) if isinstance(i, dict)
             )
             haystack = f"{cmd_blob} {inputs_blob}".replace("\\", "/")
+            direct_hits: set[str] = set()
             for ch in changed_files:
                 if ch in haystack or Path(ch).name in haystack:
+                    direct_hits.add(ch)
                     evidenced_files.add(ch)
                     items.append(
                         {
@@ -159,6 +255,29 @@ def build_review_report(
                             "file": ch,
                             "source_ids": [bname],
                             "summary": f"Benchmark `{bname}` references `{ch}`.",
+                            "next_command": f"caliper benchmark --name {bname}",
+                        }
+                    )
+            entry_files = [
+                (project_root / tok)
+                for tok in cmd_tokens
+                if Path(tok).suffix in {".py", ".js", ".mjs", ".cjs", ".ts", ".mts", ".cts"}
+                and (project_root / tok).is_file()
+            ]
+            if entry_files:
+                for trans_file, chain in _find_transitive_benchmark_hits(
+                    project_root, entry_files, changed_set - direct_hits
+                ):
+                    items.append(
+                        {
+                            "kind": "benchmark_transitive_reference",
+                            "label": "heuristic",
+                            "file": trans_file,
+                            "source_ids": [bname],
+                            "summary": (
+                                f"Benchmark `{bname}` transitively imports `{trans_file}` "
+                                f"via `{chain}`."
+                            ),
                             "next_command": f"caliper benchmark --name {bname}",
                         }
                     )

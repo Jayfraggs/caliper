@@ -356,9 +356,22 @@ class CommandRunner:
                 _kill_process_tree(proc)
                 proc.wait()
             if collect_process_metrics:
-                proc_metrics = unsupported_process_metrics(
-                    "Process metrics collection via wait4 is not supported on this platform."
-                )
+                if sys.platform == "win32":  # pragma: no cover - Windows CI
+                    from caliper.execution.process_metrics import collect_windows_process_metrics
+
+                    handle_val = getattr(proc, "_handle", None)
+                    if handle_val is not None:
+                        proc_metrics = collect_windows_process_metrics(
+                            int(handle_val), time.monotonic() - start
+                        )
+                    else:
+                        proc_metrics = unsupported_process_metrics(
+                            "Windows process handle unavailable for ctypes metrics."
+                        )
+                else:
+                    proc_metrics = unsupported_process_metrics(
+                        "Process metrics collection via wait4 is not supported on this platform."
+                    )
 
         t_out.join(timeout=2.0)
         t_err.join(timeout=2.0)

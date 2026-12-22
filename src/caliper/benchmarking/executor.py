@@ -32,7 +32,7 @@ from caliper.benchmarking.statistics import summarize_samples
 from caliper.benchmarking.store import BenchmarkStore
 from caliper.config import CaliperConfig
 from caliper.environment import capture_environment_record
-from caliper.execution import CommandRunner, ExecutionClassification
+from caliper.execution import CommandRunner, ExecutionClassification, ExecutionResult
 from caliper.models import CapabilityStatus, ExitCode
 from caliper.safety import ActionKind, SafetyAction, SafetyPolicy
 from caliper.storage import FileLock, JsonStorage, LockTimeoutError
@@ -174,6 +174,7 @@ class BenchmarkExecutor:
         cli_minimum_samples: int | None = None,
         cli_timeout: int | None = None,
         approval_token: str | None = None,
+        calibration_group_id: str | None = None,
     ) -> BenchmarkRun:
         self.storage.ensure_layout()
         recover_interrupted_runs(self.storage)
@@ -188,6 +189,7 @@ class BenchmarkExecutor:
                 cli_minimum_samples=cli_minimum_samples,
                 cli_timeout=cli_timeout,
                 approval_token=approval_token,
+                calibration_group_id=calibration_group_id,
             )
         finally:
             lock.release()
@@ -202,6 +204,7 @@ class BenchmarkExecutor:
         cli_minimum_samples: int | None,
         cli_timeout: int | None,
         approval_token: str | None,
+        calibration_group_id: str | None = None,
     ) -> BenchmarkRun:
         adapter = self.registry.get(definition.adapter.value)
         cap = adapter.detect()
@@ -389,6 +392,12 @@ class BenchmarkExecutor:
                                     f"{art.name}: {df}"
                                 )
             elif definition.load is not None:
+                from caliper.benchmarking.load_lifecycle import (
+                    LoadServerError,
+                    ReadyProbe,
+                    assert_server_alive,
+                    managed_server,
+                )
                 from caliper.safety.load_test import enforce_load_test_launch
 
                 enforce_load_test_launch(
@@ -400,28 +409,53 @@ class BenchmarkExecutor:
                     interactive=False,
                     approval_token=approval_token,
                 )
-                res = runner.run(
-                    invocation.argv,
-                    cwd=work_dir,
-                    timeout_seconds=timeout_sec,
-                    env_overrides=invocation.env or None,
-                    approval_token=approval_token,
-                )
-                if res.classification == ExecutionClassification.TIMED_OUT:
-                    status = BenchmarkStatus.TIMED_OUT
-                elif res.classification == ExecutionClassification.CANCELLED:
-                    status = BenchmarkStatus.INTERRUPTED
-                elif res.classification != ExecutionClassification.OK:
+
+                def _run_load_once() -> ExecutionResult:
+                    return runner.run(
+                        invocation.argv,
+                        cwd=work_dir,
+                        timeout_seconds=timeout_sec,
+                        env_overrides=invocation.env or None,
+                        approval_token=approval_token,
+                    )
+
+                try:
+                    if definition.load.server_command:
+                        probe = ReadyProbe(
+                            http_url=definition.load.ready_probe_url,
+                            tcp_port=definition.load.ready_probe_tcp_port,
+                            timeout_seconds=float(definition.load.startup_timeout_seconds),
+                        )
+                        with managed_server(
+                            definition.load.server_command,
+                            cwd=work_dir,
+                            probe=probe,
+                            env=definition.env or None,
+                        ) as server_proc:
+                            res = _run_load_once()
+                            assert_server_alive(server_proc)
+                    else:
+                        res = _run_load_once()
+                except LoadServerError as exc:
                     status = BenchmarkStatus.FAILED
-                    adapter_meta["stderr_tail"] = res.stderr[-500:]
+                    adapter_meta["server_error_kind"] = exc.kind
+                    warnings.append(f"Managed server failed ({exc.kind}): {exc}")
                 else:
-                    parsed = adapter.parse(res.stdout, res.stderr, invocation.output_files)
-                    series_map = parsed.metrics
-                    adapter_meta.update(parsed.metadata)
-                    warnings.extend(parsed.warnings)
-                    if not series_map:
+                    if res.classification == ExecutionClassification.TIMED_OUT:
+                        status = BenchmarkStatus.TIMED_OUT
+                    elif res.classification == ExecutionClassification.CANCELLED:
+                        status = BenchmarkStatus.INTERRUPTED
+                    elif res.classification != ExecutionClassification.OK:
                         status = BenchmarkStatus.FAILED
-                        warnings.append("Adapter parsed zero metrics.")
+                        adapter_meta["stderr_tail"] = res.stderr[-500:]
+                    else:
+                        parsed = adapter.parse(res.stdout, res.stderr, invocation.output_files)
+                        series_map = parsed.metrics
+                        adapter_meta.update(parsed.metadata)
+                        warnings.extend(parsed.warnings)
+                        if not series_map:
+                            status = BenchmarkStatus.FAILED
+                            warnings.append("Adapter parsed zero metrics.")
             elif adapter.name == "generic" and invocation.repeats > 1:
                 status, series_map, extra_meta = self._execute_generic_loop(
                     runner,
@@ -586,6 +620,7 @@ class BenchmarkExecutor:
             correctness_status=correctness_status,
             tool_versions=tool_versions,
             adapter_metadata=adapter_meta,
+            calibration_group_id=calibration_group_id,
         )
         self.store.save_run(
             run,

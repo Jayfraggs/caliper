@@ -114,12 +114,85 @@ def calibrate_cmd(
             ],
         )
     else:
-        typer.echo(
-            "Benchmark A/A runner requires an existing saved definition; use --machine "
-            "to profile host noise directly.",
-            err=True,
+        from caliper.benchmarking import (
+            BenchmarkExecutor,
+            BenchmarkStatus,
+            BenchmarkStore,
+            DefinitionError,
+            load_definition,
         )
-        raise typer.Exit(code=int(ExitCode.INVALID_ARGS_OR_CONFIG))
+        from caliper.cli.support import load_project_config_or_exit, resolve_project_id
+        from caliper.utils import generate_id
+
+        cfg = load_project_config_or_exit(state.project_root, json_out=json_out)
+        def_dir = state.project_root / cfg.storage.directory / "benchmarks" / "definitions"
+        def_path = def_dir / f"{benchmark}.yaml"
+        if not def_path.is_file():
+            def_path = def_dir / f"{benchmark}.yml"
+        if not def_path.is_file():
+            typer.echo(f"Benchmark definition {benchmark!r} not found under {def_dir}.", err=True)
+            raise typer.Exit(code=int(ExitCode.INVALID_ARGS_OR_CONFIG))
+        try:
+            defn = load_definition(def_path)
+        except DefinitionError as exc:
+            typer.echo(str(exc), err=True)
+            raise typer.Exit(code=int(ExitCode.INVALID_ARGS_OR_CONFIG)) from exc
+
+        executor = BenchmarkExecutor(state.project_root, cfg)
+        store = BenchmarkStore(JsonStorage(state.project_root / cfg.storage.directory))
+        project_id = resolve_project_id(state.project_root, cfg)
+        cal_id = generate_id("cal")
+
+        runs = []
+        for _ in range(total_runs):
+            run = executor.run_definition(
+                defn,
+                project_id=project_id,
+                calibration_group_id=cal_id,
+            )
+            if run.status != BenchmarkStatus.COMPLETED:
+                typer.echo(
+                    f"Calibration aborted: run {run.id} ended with status={run.status.value}.",
+                    err=True,
+                )
+                raise typer.Exit(code=int(ExitCode.EXECUTION_FAILURE))
+            runs.append(run)
+
+        metric_summaries = {}
+        spec_dirs = {m.name: m.direction for m in defn.metrics}
+        common_metrics = sorted(set.intersection(*(set(r.summaries.keys()) for r in runs)))
+        for metric_name in common_metrics:
+            metric_pairs: list[tuple[list[float], list[float]]] = []
+            for i in range(pairs):
+                raw_a = store.get_raw(runs[2 * i].id, metric_name)
+                raw_b = store.get_raw(runs[2 * i + 1].id, metric_name)
+                metric_pairs.append((list(raw_a.samples), list(raw_b.samples)))
+            metric_summaries[metric_name] = summarize_aa_pairs(
+                metric_name,
+                metric_pairs,
+                direction=spec_dirs.get(metric_name, runs[0].summaries[metric_name].direction),
+            )
+
+        if not metric_summaries:
+            typer.echo("No common metrics collected across calibration runs.", err=True)
+            raise typer.Exit(code=int(ExitCode.GENERAL_FAILURE))
+
+        first_summary = next(iter(metric_summaries.values()))
+        label = machine_noise_label(first_summary.aa_abs_diff_p95_pct)
+        record = CalibrationRecord(
+            id=cal_id,
+            kind="benchmark",
+            benchmark_name=defn.name,
+            environment_id=runs[0].environment_id,
+            pairs=pairs,
+            machine_label=label,
+            run_ids=[r.id for r in runs],
+            metrics=metric_summaries,
+            notes=[
+                f"Calibrated {defn.name!r} over {pairs} A/A pairs ({total_runs} runs tagged "
+                f"calibration_group_id={cal_id})."
+            ],
+        )
 
     cal_dir = _calibrations_dir(state.project_root)
     cal_dir.mkdir(parents=True, exist_ok=True)

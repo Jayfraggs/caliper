@@ -6,13 +6,14 @@ import json
 import logging
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Annotated, Any
 
 import typer
 
-from caliper.config import CaliperConfig, ConfigError, load_config
-from caliper.detection import derive_project_id
-from caliper.models import ExitCode
+if TYPE_CHECKING:
+    from caliper.config import CaliperConfig
+
+_ = Annotated
 
 CLI_JSON_SCHEMA = "caliper.cli/1"
 INSPECT_JSON_SCHEMA = "caliper.inspect/1"
@@ -53,6 +54,9 @@ def get_ctx(ctx: typer.Context) -> CliContext:
 
 
 def load_project_config_or_exit(project_root: Path, *, json_out: bool = False) -> CaliperConfig:
+    from caliper.config import CaliperConfig, ConfigError, load_config
+    from caliper.models import ExitCode
+
     cfg_path = project_root / ".caliper" / "config.yaml"
     if not cfg_path.is_file():
         return CaliperConfig()
@@ -67,6 +71,8 @@ def load_project_config_or_exit(project_root: Path, *, json_out: bool = False) -
 
 
 def resolve_project_id(project_root: Path, cfg: CaliperConfig) -> str:
+    from caliper.detection import derive_project_id
+
     proj_path = project_root / cfg.storage.directory / "project.json"
     if proj_path.is_file():
         try:

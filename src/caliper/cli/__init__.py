@@ -2,26 +2,16 @@
 
 from __future__ import annotations
 
+import importlib
 import shutil
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Any
 
 import typer
+import typer.core
+import typer.main
 
 from caliper import __version__
-from caliper.benchmarking import BenchmarkStore
-from caliper.cli.baseline import baseline_app
-from caliper.cli.benchmark import benchmark_app
-from caliper.cli.calibrate import budget_app, calibrate_cmd
-from caliper.cli.explain_status import explain_cmd, status_cmd
-from caliper.cli.history import history_app
-from caliper.cli.mcp import mcp_app
-from caliper.cli.optimise import optimise_app
-from caliper.cli.profile import profile_cmd
-from caliper.cli.regression import compare_cmd, regression_cmd
-from caliper.cli.report import report_cmd
-from caliper.cli.review import review_cmd
-from caliper.cli.skill import skill_app
 from caliper.cli.support import (
     CLI_JSON_SCHEMA,
     INSPECT_JSON_SCHEMA,
@@ -30,43 +20,161 @@ from caliper.cli.support import (
     emit_json,
     get_ctx,
 )
-from caliper.config import CaliperConfig, ConfigError, load_config, render_config_yaml
-from caliper.detection import derive_project_id, inspect_project, save_project_inspection
-from caliper.environment import build_minimal_project_record, capture_environment, run_doctor
-from caliper.experiments import ExperimentStore
-from caliper.history import check_index_drift
-from caliper.integrations import CapabilityRegistry, register_detection_capabilities
-from caliper.models import ExitCode
-from caliper.storage import JsonStorage, StorageError
-from caliper.utils import utc_now, utc_now_iso
+
+# name -> (module_path, attr_name, is_typer_app, short_help)
+_LAZY_COMMANDS: dict[str, tuple[str, str, bool, str]] = {
+    "baseline": (
+        "caliper.cli.baseline",
+        "baseline_app",
+        True,
+        "Create, list, and inspect immutable baselines.",
+    ),
+    "benchmark": (
+        "caliper.cli.benchmark",
+        "benchmark_app",
+        True,
+        "Define, run, list, compare, and validate benchmarks.",
+    ),
+    "budget": (
+        "caliper.cli.calibrate",
+        "budget_app",
+        True,
+        "Suggest performance budgets from calibration noise profiles.",
+    ),
+    "calibrate": (
+        "caliper.cli.calibrate",
+        "calibrate_cmd",
+        False,
+        "Measure empirical A/A noise floor and minimum detectable effect.",
+    ),
+    "compare": (
+        "caliper.cli.regression",
+        "compare_cmd",
+        False,
+        "Compare a candidate benchmark run against a baseline.",
+    ),
+    "explain": (
+        "caliper.cli.explain_status",
+        "explain_cmd",
+        False,
+        "Deterministically explain a verdict, run, or exit code.",
+    ),
+    "history": (
+        "caliper.cli.history",
+        "history_app",
+        True,
+        "Query performance history, trends, integrity, and SQLite index.",
+    ),
+    "mcp": (
+        "caliper.cli.mcp",
+        "mcp_app",
+        True,
+        "Run the optional stdio Model Context Protocol server.",
+    ),
+    "optimise": (
+        "caliper.cli.optimise",
+        "optimise_app",
+        True,
+        "Guided optimisation experiment lifecycle.",
+    ),
+    "profile": (
+        "caliper.cli.profile",
+        "profile_cmd",
+        False,
+        "Profile CPU, memory, or allocations with raw output preserved.",
+    ),
+    "regression": (
+        "caliper.cli.regression",
+        "regression_cmd",
+        False,
+        "Evaluate stored runs against current baselines.",
+    ),
+    "report": (
+        "caliper.cli.report",
+        "report_cmd",
+        False,
+        "Generate deterministic Markdown and JSON reports.",
+    ),
+    "review": (
+        "caliper.cli.review",
+        "review_cmd",
+        False,
+        "Review a Git diff against stored Caliper evidence.",
+    ),
+    "skill": (
+        "caliper.cli.skill",
+        "skill_app",
+        True,
+        "Install, inspect, and uninstall the bundled Agent Skill.",
+    ),
+    "status": (
+        "caliper.cli.explain_status",
+        "status_cmd",
+        False,
+        "Show a fast, read-only project health summary.",
+    ),
+}
+
+
+class _LazyCaliperGroup(typer.core.TyperGroup):
+    """Typer group that imports heavy subcommand modules only on invocation."""
+
+    def __init__(self, *args: object, **kwargs: object) -> None:
+        super().__init__(*args, **kwargs)  # type: ignore[arg-type]
+        self._lazy_cache: dict[str, Any] = {}
+        self._rendering_help = False
+
+    def list_commands(self, ctx: Any) -> list[str]:
+        return sorted(set(super().list_commands(ctx)) | set(_LAZY_COMMANDS))
+
+    def format_help(self, ctx: Any, formatter: Any) -> None:
+        self._rendering_help = True
+        try:
+            super().format_help(ctx, formatter)
+        finally:
+            self._rendering_help = False
+
+    def get_command(self, ctx: Any, cmd_name: str) -> Any:
+        cmd = super().get_command(ctx, cmd_name)
+        if cmd is not None:
+            return cmd
+        if cmd_name in self._lazy_cache:
+            return self._lazy_cache[cmd_name]
+        spec = _LAZY_COMMANDS.get(cmd_name)
+        if spec is None:
+            return None
+        if self._rendering_help:
+            return typer.core.TyperCommand(name=cmd_name, help=spec[3], short_help=spec[3])
+        mod_path, attr_name, is_sub_app, _ = spec
+        mod = importlib.import_module(mod_path)
+        target = getattr(mod, attr_name)
+        if is_sub_app:
+            wrapper = typer.Typer(add_completion=False)
+            wrapper.add_typer(target, name=cmd_name)
+            grp: Any = typer.main.get_command(wrapper)
+            built: Any = grp.commands[cmd_name]
+        else:
+            wrapper = typer.Typer(add_completion=False)
+            wrapper.command(cmd_name)(target)
+            built = typer.main.get_command(wrapper)
+        built.name = cmd_name
+        self._lazy_cache[cmd_name] = built
+        return built
+
 
 app = typer.Typer(
     name="caliper",
+    cls=_LazyCaliperGroup,
     help="Caliper local-first performance engineering toolkit.",
     no_args_is_help=True,
     add_completion=False,
 )
-app.add_typer(benchmark_app, name="benchmark")
-app.add_typer(baseline_app, name="baseline")
-app.add_typer(budget_app, name="budget")
-app.add_typer(optimise_app, name="optimise")
-app.add_typer(history_app, name="history")
-app.add_typer(mcp_app, name="mcp")
-app.add_typer(skill_app, name="skill")
-app.command("calibrate")(calibrate_cmd)
-app.command("explain")(explain_cmd)
-app.command("status")(status_cmd)
-app.command("profile")(profile_cmd)
-app.command("compare")(compare_cmd)
-app.command("regression")(regression_cmd)
-app.command("report")(report_cmd)
-app.command("review")(review_cmd)
 
 
 def _version_callback(value: bool) -> None:
     if value:
         typer.echo(f"caliper {__version__}")
-        raise typer.Exit(code=int(ExitCode.SUCCESS))
+        raise typer.Exit(code=0)
 
 
 @app.callback()
@@ -112,6 +220,13 @@ def init_cmd(
     json_out: Annotated[bool, typer.Option("--json", help="Emit JSON output.")] = False,
 ) -> None:
     """Initialize `.caliper/` in the project root."""
+    from caliper.config import CaliperConfig, render_config_yaml
+    from caliper.detection import derive_project_id
+    from caliper.environment import build_minimal_project_record, capture_environment
+    from caliper.models import ExitCode
+    from caliper.storage import JsonStorage
+    from caliper.utils import utc_now, utc_now_iso
+
     state = get_ctx(ctx)
     caliper_dir = state.project_root / ".caliper"
     cfg_path = caliper_dir / "config.yaml"
@@ -197,7 +312,12 @@ def validate_cmd(
     """Validate `.caliper/config.yaml` and all stored JSON/JSONL records."""
     import json
 
-    from caliper.history import verify_history_chain
+    from caliper.benchmarking import BenchmarkStore
+    from caliper.config import ConfigError, load_config
+    from caliper.experiments import ExperimentStore
+    from caliper.history import check_index_drift, verify_history_chain
+    from caliper.models import ExitCode
+    from caliper.storage import JsonStorage, StorageError
 
     state = get_ctx(ctx)
     caliper_dir = state.project_root / ".caliper"
@@ -322,6 +442,9 @@ def doctor_cmd(
     json_out: Annotated[bool, typer.Option("--json", help="Emit JSON output.")] = False,
 ) -> None:
     """Check environment, dependencies, storage locks, and tool capabilities."""
+    from caliper.environment import run_doctor
+    from caliper.models import ExitCode
+
     state = get_ctx(ctx)
     report = run_doctor(state.project_root)
 
@@ -375,6 +498,8 @@ def inspect_cmd(
     json_out: Annotated[bool, typer.Option("--json", help="Emit JSON output.")] = False,
 ) -> None:
     """Inspect a project read-only without executing any project code."""
+    from caliper.detection import inspect_project, save_project_inspection
+
     state = get_ctx(ctx)
     target = project.resolve() if project is not None else state.project_root
     report = inspect_project(target, deep=deep)
@@ -424,6 +549,8 @@ def integrations_cmd(
     json_out: Annotated[bool, typer.Option("--json", help="Emit JSON output.")] = False,
 ) -> None:
     """List registered profiler and benchmark integrations and their capability status."""
+    from caliper.integrations import CapabilityRegistry, register_detection_capabilities
+
     state = get_ctx(ctx)
     reg = register_detection_capabilities(CapabilityRegistry())
     caps = reg.check_all()

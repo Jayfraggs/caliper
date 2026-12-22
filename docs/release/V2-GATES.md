@@ -25,4 +25,5 @@ Version remains **`2.0.0rc1`** (not `2.0.0`) because several optional-tool, agen
 | Distribution | PyPI publishing via Trusted Publishing | NOT VERIFIED | `.github/workflows/release.yml` written & YAML-validated; publish not exercised | User (one-time PyPI setup + tag) |
 | Documentation | Repo docs checks + `md2site` strict static docs build | PASS | `scripts/check_repo_docs.py` (4/4); `md2site build docs --config md2site.config.json --strict` (`83 pages`, 0 errors, 0 warnings); CI run `51122795681` | — |
 | CI Workflows | Composite `action.yml` (G2) and `self-bench.yml` (G5) | PASS | `action-smoke.yml` (`51122795425`), `self-bench.yml` (`51122795689`) | — |
-| Stretch | `nsight` profiler, `divan` / nightly `#[bench]`, Windows `ctypes` process metrics | DEFERRED | Documented honestly; not implemented | Post-2.0 |
+| Stretch | `nsight` profiler, `divan` / nightly `#[bench]` | DEFERRED | Documented honestly; not implemented | Post-2.0 |
+| Platform | Windows `ctypes` process metrics (`GetProcessTimes` + `PeakWorkingSetSize`) | IMPLEMENTED | Unit-tested on Linux (`test_windows_process_metrics_normalization`); exercised on `windows-latest` CI after push | — |

@@ -651,10 +651,12 @@ def benchmark_ab_cmd(
             )
             sides = {"A": (runner_a, dir_a, a_samples), "B": (runner_b, dir_b, b_samples)}
 
+            setup_durations: dict[str, float] = {}
             if defn.setup_command:
                 for side_key in ("A", "B"):
                     s_runner, s_dir, _ = sides[side_key]
                     s_res = s_runner.run(defn.setup_command, cwd=s_dir)
+                    setup_durations[side_key] = round(s_res.duration_seconds, 4)
                     if s_res.classification != ExecutionClassification.OK:
                         typer.echo(
                             f"setup_command failed for side {side_key}: {s_res.stderr[-300:]}",
@@ -662,6 +664,13 @@ def benchmark_ab_cmd(
                         )
                         raise typer.Exit(code=int(ExitCode.EXECUTION_FAILURE))
 
+            import time as _time
+
+            started_at_dt = None
+            t_ab0 = _time.monotonic()
+            from caliper.utils import utc_now as _utc_now
+
+            started_at_dt = _utc_now()
             for _, first, second in schedule:
                 for side_key in (first, second):
                     s_runner, s_dir, bucket = sides[side_key]
@@ -673,16 +682,110 @@ def benchmark_ab_cmd(
                         )
                         raise typer.Exit(code=int(ExitCode.EXECUTION_FAILURE))
                     bucket.append(res.duration_seconds * 1000.0)
+            ended_at_dt = _utc_now()
+            total_ab_dur = _time.monotonic() - t_ab0
     except KeyboardInterrupt:
+        from caliper.utils import utc_now as _utc_now
+
         ab_status = "interrupted"
+        ended_at_dt = _utc_now()
+        if "started_at_dt" not in locals() or started_at_dt is None:
+            started_at_dt = ended_at_dt
+        total_ab_dur = 0.0
     finally:
         ab_lock.release()
+
+    def _resolve_sha(git_ref: str) -> str | None:
+        if git_ref == "WORKTREE":
+            sha_res = CommandRunner(state.project_root).run(["git", "rev-parse", "HEAD"])
+        else:
+            sha_res = CommandRunner(state.project_root).run(["git", "rev-parse", git_ref])
+        return (
+            sha_res.stdout.strip() if sha_res.classification == ExecutionClassification.OK else None
+        )
+
+    sha_a = _resolve_sha(baseline_ref)
+    sha_b = _resolve_sha(candidate_ref)
 
     paired = (
         paired_bootstrap_ab(a_samples, b_samples, seed=seed)
         if (a_samples and b_samples and len(a_samples) == len(b_samples))
         else None
     )
+
+    from caliper.benchmarking.models import (
+        BenchmarkRun,
+        MetricDirection,
+        RawMetricSamples,
+        SamplingPlan,
+        SamplingValue,
+    )
+    from caliper.benchmarking.statistics import summarize_samples
+    from caliper.environment import capture_environment_record
+
+    storage = JsonStorage(caliper_dir)
+    store = BenchmarkStore(storage)
+    env_rec = capture_environment_record(state.project_root)
+    project_id = resolve_project_id(state.project_root, cfg)
+    ab_plan = SamplingPlan(
+        warmup_iterations=SamplingValue(value=0, source="cli"),
+        measurement_iterations=SamplingValue(value=rounds, source="cli"),
+        minimum_samples=SamplingValue(
+            value=min(rounds, cfg.benchmarking.minimum_samples), source="cli"
+        ),
+    )
+    run_status = (
+        BenchmarkStatus.INTERRUPTED if ab_status == "interrupted" else BenchmarkStatus.COMPLETED
+    )
+
+    def _persist_side(
+        side_key: str,
+        ref_label: str,
+        resolved_sha: str | None,
+        samples_ms: list[float],
+    ) -> str:
+        rid = generate_id("run")
+        summary = summarize_samples(
+            "duration_ms",
+            "ms",
+            samples_ms,
+            direction=MetricDirection.LOWER_IS_BETTER,
+        )
+        raw = RawMetricSamples(
+            benchmark_id=rid,
+            metric="duration_ms",
+            unit="ms",
+            clock="monotonic_wall_clock",
+            samples=samples_ms,
+        )
+        run = BenchmarkRun(
+            id=rid,
+            project_id=project_id,
+            definition_name=defn.name,
+            definition_fingerprint=defn.canonical_fingerprint(),
+            status=run_status,
+            sampling_plan=ab_plan,
+            environment_id=env_rec.id,
+            started_at=started_at_dt,
+            ended_at=ended_at_dt,
+            monotonic_duration_seconds=total_ab_dur,
+            metric_refs={"duration_ms": f"benchmarks/raw/{rid}/duration_ms.json"},
+            summaries={"duration_ms": summary},
+            adapter_metadata={
+                "resolved_sha": resolved_sha,
+                "setup_duration_seconds": setup_durations.get(side_key),
+                "ab_seed": seed,
+            },
+            ab_group_id=ab_id,
+            side=side_key,  # type: ignore[arg-type]
+            ref=ref_label,
+        )
+        store.save_run(run, {"duration_ms": raw}, env=env_rec)
+        return rid
+
+    run_a_id = _persist_side("A", baseline_ref, sha_a, a_samples)
+    run_b_id = _persist_side("B", candidate_ref, sha_b, b_samples)
+
     record = {
         "schema_version": "1.0",
         "id": ab_id,
@@ -691,6 +794,11 @@ def benchmark_ab_cmd(
         "benchmark_name": name,
         "baseline_ref": baseline_ref,
         "candidate_ref": candidate_ref,
+        "baseline_sha": sha_a,
+        "candidate_sha": sha_b,
+        "baseline_run_id": run_a_id,
+        "candidate_run_id": run_b_id,
+        "setup_durations": setup_durations,
         "rounds": rounds,
         "seed": seed,
         "schedule": schedule,
@@ -699,7 +807,6 @@ def benchmark_ab_cmd(
         "paired_result": paired,
     }
     ab_dir = caliper_dir / "ab"
-    storage = JsonStorage(caliper_dir)
     storage.write_json_atomic(ab_dir / f"{ab_id}.json", record)
 
     if ab_status == "interrupted":
@@ -713,6 +820,7 @@ def benchmark_ab_cmd(
         f"A/B {ab_id} ({name}: {baseline_ref} vs {candidate_ref}, {rounds} rounds): "
         f"delta={paired['point_pct']}% (95% CI [{paired['lower_pct']}%, {paired['upper_pct']}%])"
     )
+    typer.echo(f"  Runs: A={run_a_id}, B={run_b_id}")
 
 
 @benchmark_app.command("leakcheck")
@@ -727,6 +835,14 @@ def benchmark_leakcheck_cmd(
     interval: Annotated[
         float, typer.Option("--interval", min=0.05, help="Sample interval in seconds.")
     ] = 0.2,
+    max_rss_bytes: Annotated[
+        int | None,
+        typer.Option(
+            "--max-rss-bytes",
+            min=1,
+            help="Abort and kill process tree when RSS exceeds this byte ceiling.",
+        ),
+    ] = None,
     json_out: Annotated[bool, typer.Option("--json", help="Emit JSON output.")] = False,
 ) -> None:
     """Sample process RSS over time and classify sustained growth (I2)."""
@@ -742,6 +858,7 @@ def benchmark_leakcheck_cmd(
     state = get_ctx(ctx)
     proc = spawn_managed_process(command, cwd=state.project_root)
     samples: list[tuple[float, int]] = []
+    limit_exceeded = False
     t0 = time.monotonic()
     try:
         while (time.monotonic() - t0) < duration:
@@ -750,6 +867,9 @@ def benchmark_leakcheck_cmd(
             rss = sample_pid_rss_bytes(proc.pid)
             if rss is not None:
                 samples.append((time.monotonic() - t0, rss))
+                if max_rss_bytes is not None and rss > max_rss_bytes:
+                    limit_exceeded = True
+                    break
             time.sleep(interval)
     finally:
         terminate_managed_process(proc)
@@ -758,6 +878,14 @@ def benchmark_leakcheck_cmd(
         [t for t, _ in samples],
         [b for _, b in samples],
     )
+    if limit_exceeded:
+        result = {
+            **result,
+            "status": "memory_limit_exceeded",
+            "max_rss_bytes": max_rss_bytes,
+            "peak_rss_bytes": max(b for _, b in samples) if samples else None,
+        }
+
     if json_out:
         emit_json(
             {
@@ -765,13 +893,16 @@ def benchmark_leakcheck_cmd(
                 "command": "benchmark.leakcheck",
                 "result": result,
                 "sample_count": len(samples),
+                "memory_limit_exceeded": limit_exceeded,
             }
         )
-        return
-    spark = render_sparkline([float(b) for _, b in samples]) if samples else ""
-    typer.echo(
-        f"Leakcheck: {result.get('status')} "
-        f"(samples={len(samples)}, slope={result.get('slope_bytes_per_sec')} B/s)"
-    )
-    if spark:
-        typer.echo(f"  RSS: {spark}")
+    else:
+        spark = render_sparkline([float(b) for _, b in samples]) if samples else ""
+        typer.echo(
+            f"Leakcheck: {result.get('status')} "
+            f"(samples={len(samples)}, slope={result.get('slope_bytes_per_sec')} B/s)"
+        )
+        if spark:
+            typer.echo(f"  RSS: {spark}")
+    if limit_exceeded:
+        raise typer.Exit(code=int(ExitCode.EXECUTION_FAILURE))

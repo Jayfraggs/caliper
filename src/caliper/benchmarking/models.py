@@ -270,6 +270,10 @@ class BenchmarkRun(BaseModel):
     correctness_status: str | None = None
     tool_versions: dict[str, str] = Field(default_factory=dict)
     adapter_metadata: dict[str, Any] = Field(default_factory=dict)
+    calibration_group_id: str | None = None
+    ab_group_id: str | None = None
+    side: Literal["A", "B"] | None = None
+    ref: str | None = None
 
 
 class BaselineRecord(BaseModel):

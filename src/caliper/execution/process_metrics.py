@@ -90,6 +90,102 @@ def unsupported_process_metrics(reason: str) -> ProcessMetrics:
     )
 
 
+def build_process_metrics_from_windows_values(
+    user_time_100ns: int,
+    kernel_time_100ns: int,
+    peak_working_set_bytes: int,
+    wall_seconds: float,
+) -> ProcessMetrics:
+    """Build normalized `ProcessMetrics` from Win32 `GetProcessTimes` + `GetProcessMemoryInfo`."""
+    cpu_user = user_time_100ns / 10_000_000.0
+    cpu_sys = kernel_time_100ns / 10_000_000.0
+    util = ((cpu_user + cpu_sys) / wall_seconds) if wall_seconds > 0.0 else None
+    reasons: dict[str, str] = {
+        "io_read_bytes": "not collected via GetProcessMemoryInfo/GetProcessTimes",
+        "io_write_bytes": "not collected via GetProcessMemoryInfo/GetProcessTimes",
+        "voluntary_ctx_switches": "not exposed on Windows",
+        "involuntary_ctx_switches": "not exposed on Windows",
+    }
+    if util is None:
+        reasons["cpu_utilisation"] = "wall duration was 0"
+    return ProcessMetrics(
+        cpu_user_seconds=cpu_user,
+        cpu_system_seconds=cpu_sys,
+        cpu_utilisation=util,
+        peak_rss_bytes=int(peak_working_set_bytes),
+        io_read_bytes=None,
+        io_write_bytes=None,
+        voluntary_ctx_switches=None,
+        involuntary_ctx_switches=None,
+        rss_unit_source="win32_peak_working_set_bytes",
+        unavailable_reasons=reasons,
+    )
+
+
+def collect_windows_process_metrics(
+    process_handle: int,
+    wall_seconds: float,
+) -> ProcessMetrics:
+    """Collect CPU time and peak working set on Windows via stdlib `ctypes`."""
+    if sys.platform != "win32":
+        return unsupported_process_metrics("Win32 process metrics are only available on Windows.")
+    try:  # pragma: no cover - exercised on Windows CI
+        import ctypes
+        from ctypes import wintypes
+
+        class _FILETIME(ctypes.Structure):
+            _fields_ = [("dwLowDateTime", wintypes.DWORD), ("dwHighDateTime", wintypes.DWORD)]
+
+        class _PROCESS_MEMORY_COUNTERS(ctypes.Structure):
+            _fields_ = [
+                ("cb", wintypes.DWORD),
+                ("PageFaultCount", wintypes.DWORD),
+                ("PeakWorkingSetSize", ctypes.c_size_t),
+                ("WorkingSetSize", ctypes.c_size_t),
+                ("QuotaPeakPagedPoolUsage", ctypes.c_size_t),
+                ("QuotaPagedPoolUsage", ctypes.c_size_t),
+                ("QuotaPeakNonPagedPoolUsage", ctypes.c_size_t),
+                ("QuotaNonPagedPoolUsage", ctypes.c_size_t),
+                ("PagefileUsage", ctypes.c_size_t),
+                ("PeakPagefileUsage", ctypes.c_size_t),
+            ]
+
+        kernel32 = ctypes.windll.kernel32
+        ft_create, ft_exit, ft_kernel, ft_user = (
+            _FILETIME(),
+            _FILETIME(),
+            _FILETIME(),
+            _FILETIME(),
+        )
+        handle = wintypes.HANDLE(process_handle)
+        if not kernel32.GetProcessTimes(
+            handle,
+            ctypes.byref(ft_create),
+            ctypes.byref(ft_exit),
+            ctypes.byref(ft_kernel),
+            ctypes.byref(ft_user),
+        ):
+            return unsupported_process_metrics("GetProcessTimes failed on Windows.")
+
+        pmc = _PROCESS_MEMORY_COUNTERS()
+        pmc.cb = ctypes.sizeof(_PROCESS_MEMORY_COUNTERS)
+        k32_mem = getattr(kernel32, "K32GetProcessMemoryInfo", None)
+        mem_fn = k32_mem or ctypes.windll.psapi.GetProcessMemoryInfo
+        if not mem_fn(handle, ctypes.byref(pmc), pmc.cb):
+            return unsupported_process_metrics("GetProcessMemoryInfo failed on Windows.")
+
+        user_100ns = (int(ft_user.dwHighDateTime) << 32) | int(ft_user.dwLowDateTime)
+        kernel_100ns = (int(ft_kernel.dwHighDateTime) << 32) | int(ft_kernel.dwLowDateTime)
+        return build_process_metrics_from_windows_values(
+            user_100ns,
+            kernel_100ns,
+            int(pmc.PeakWorkingSetSize),
+            wall_seconds,
+        )
+    except (OSError, AttributeError, ValueError) as exc:  # pragma: no cover - Windows-only
+        return unsupported_process_metrics(f"Windows ctypes metrics failed: {exc}")
+
+
 def format_bytes_human(num_bytes: int | float) -> str:
     """Format raw byte counts as KiB/MiB/GiB for human-readable output."""
     val = float(num_bytes)
