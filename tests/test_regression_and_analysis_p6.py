@@ -505,7 +505,7 @@ def test_fx1_gaps_closed(tmp_path: Path) -> None:
     caliper_dir = tmp_path / ".caliper"
     storage = JsonStorage(caliper_dir)
     storage.ensure_layout()
-    (caliper_dir / "config.yaml").write_text("schema_version: '1.6'\n", encoding="utf-8")
+    (caliper_dir / "config.yaml").write_text("schema_version: '1.7'\n", encoding="utf-8")
     store = BenchmarkStore(storage)
     env = capture_environment_record(tmp_path)
 

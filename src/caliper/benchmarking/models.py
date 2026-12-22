@@ -23,6 +23,7 @@ class BenchmarkCategory(StrEnum):
     IO = "io"
     GPU = "gpu"
     LOAD = "load"
+    ARTIFACT = "artifact"
 
 
 class BenchmarkAdapterName(StrEnum):
@@ -39,6 +40,7 @@ class BenchmarkAdapterName(StrEnum):
     BENCHMARK_DOTNET = "benchmarkdotnet"
     GO_TEST_BENCH = "go-test-bench"
     GOOGLE_BENCHMARK = "google-benchmark"
+    SIZE = "size"
 
 
 class BenchmarkStatus(StrEnum):
@@ -61,6 +63,7 @@ class MetricSpec(BaseModel):
     name: str = Field(min_length=1)
     unit: str = Field(min_length=1)
     direction: MetricDirection = MetricDirection.LOWER_IS_BETTER
+    deterministic: bool = False
 
 
 class InputProvenance(BaseModel):
