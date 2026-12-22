@@ -6,9 +6,9 @@ Version remains **`2.0.0rc1`** (not `2.0.0`) because several optional-tool, agen
 | --- | --- | --- | --- | --- |
 | Product | Identity consistent (`caliper` / `caliper-perf` / `/caliper`) | PASS | `scripts/check_identity.py` (0 forbidden hits, 1 warning); `pyproject.toml` | — |
 | Product | Final PyPI distribution name availability (`caliper-perf`) | PASS | HTTP `404` on `https://pypi.org/pypi/caliper-perf/json` (`caliper` is `200`, taken) | — |
-| Platform | Core suite on Linux (`ubuntu-latest` × 3.11, 3.12, 3.13 + min-deps) | PASS | `docs/release/CI-RESULTS.md` (run `51122795581`) | — |
-| Platform | Core suite on macOS (`macos-latest` × 3.11, 3.12, 3.13) | PASS | `docs/release/CI-RESULTS.md` (run `51122795581`) | — |
-| Platform | Core suite on Windows (`windows-latest` × 3.11, 3.12, 3.13) | PASS | `docs/release/CI-RESULTS.md` (run `51122795581`) | — |
+| Platform | Core suite on Linux (`ubuntu-latest` × 3.11, 3.12, 3.13 + min-deps) | PASS | `docs/release/CI-RESULTS.md` (run `51188749476`) | — |
+| Platform | Core suite on macOS (`macos-latest` × 3.11, 3.12, 3.13) | PASS | `docs/release/CI-RESULTS.md` (run `51188749476`) | — |
+| Platform | Core suite on Windows (`windows-latest` × 3.11, 3.12, 3.13) | PASS | `docs/release/CI-RESULTS.md` (run `51188749476`) | — |
 | Measurement | Workloads definable, repeatable, raw samples preserved, env captured | PASS | `tests/test_benchmark_core_p3.py`, `tests/test_adapters_and_executor_p4.py` | — |
 | Measurement | Real external benchmark tools (`pytest-benchmark`, `pyperf`, `criterion`, `go-test-bench`, `jmh`, `benchmarkdotnet`, `google-benchmark`, `benchmark.js`, `autocannon`, `k6`, `locust`) | PARTIAL (NOT VERIFIED) | Live-verified: `pytest-benchmark 5.3.1`, `pyperf 2.11.0`, `criterion 0.5.1`, `go-test-bench` (`go1.24.3`), `jmh 1.37`, `benchmarkdotnet 0.15.8`, `google-benchmark 1.8.3`. Still NOT RUN live: `benchmark.js`, `autocannon`, `k6`, `locust`. | Maintainer / CI with load tools |
 | Profiling | Modular adapters, original output preserved, analysis findings wired | PASS | `tests/test_profiling_p5.py`, `node-heap-prof` (Node 22), `jfr` (OpenJDK 21), `go-pprof` (Go 1.24.3), `scalene 2.4.0`, `memray 1.21.0`, `py-spy 0.4.4`, `dotnet-trace 11.0.756701`, `valgrind-3.22.0` | — |
@@ -23,7 +23,7 @@ Version remains **`2.0.0rc1`** (not `2.0.0`) because several optional-tool, agen
 | Distribution | Wheel & sdist build + clean-venv install without source tree | PASS | `caliper_perf-2.0.0rc1-py3-none-any.whl` (`322,151 B`, `175` files, incl. `caliper/_skill/`) | — |
 | Distribution | `twine check` | NOT VERIFIED | `twine` not installed in local `.venv`; included in `.github/workflows/release.yml` | CI (`release.yml`) / Maintainer |
 | Distribution | PyPI publishing via Trusted Publishing | NOT VERIFIED | `.github/workflows/release.yml` written & YAML-validated; publish not exercised | User (one-time PyPI setup + tag) |
-| Documentation | Repo docs checks + `md2site` strict static docs build | PASS | `scripts/check_repo_docs.py` (4/4); `md2site build docs --config md2site.config.json --strict` (`83 pages`, 0 errors, 0 warnings); CI run `51122795681` | — |
-| CI Workflows | Composite `action.yml` (G2) and `self-bench.yml` (G5) | PASS | `action-smoke.yml` (`51122795425`), `self-bench.yml` (`51122795689`) | — |
+| Documentation | Repo docs checks + `md2site` strict static docs build | PASS | `scripts/check_repo_docs.py` (4/4); `md2site build docs --config md2site.config.json --strict` (`83 pages`, 0 errors, 0 warnings); CI run `51188749546` | — |
+| CI Workflows | Composite `action.yml` (G2) and `self-bench.yml` (G5) | PASS | `action-smoke.yml` (`51188749697`), `self-bench.yml` (`51188749480`) | — |
 | Stretch | `nsight` profiler, `divan` / nightly `#[bench]` | DEFERRED | Documented honestly; not implemented | Post-2.0 |
-| Platform | Windows `ctypes` process metrics (`GetProcessTimes` + `PeakWorkingSetSize`) | IMPLEMENTED | Unit-tested on Linux (`test_windows_process_metrics_normalization`); exercised on `windows-latest` CI after push | — |
+| Platform | Windows `ctypes` process metrics (`GetProcessTimes` + `PeakWorkingSetSize`) | PASS | Unit-tested (`test_windows_process_metrics_normalization`) and verified on `windows-latest` CI (run `51188749476`) | — |
