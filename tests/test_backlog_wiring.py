@@ -175,7 +175,40 @@ def test_benchmark_ab_persists_run_pair(tmp_path: Path) -> None:
     assert run_a.adapter_metadata["resolved_sha"]
 
 
+@pytest.mark.skipif(
+    not Path("/proc/self/statm").exists(), reason="requires Linux /proc/<pid>/statm"
+)
 def test_leakcheck_max_rss_bytes_ceiling_kills_process(tmp_path: Path) -> None:
+    res = runner.invoke(
+        app,
+        [
+            "--project",
+            str(tmp_path),
+            "benchmark",
+            "leakcheck",
+            "--duration",
+            "2.0",
+            "--interval",
+            "0.05",
+            "--max-rss-bytes",
+            "1024",
+            "--json",
+            "--",
+            sys.executable,
+            "-c",
+            "import time; time.sleep(5)",
+        ],
+    )
+    assert res.exit_code == 3
+    payload = json.loads(res.stdout)
+    assert payload["memory_limit_exceeded"] is True
+    assert payload["result"]["status"] == "memory_limit_exceeded"
+
+
+def test_leakcheck_max_rss_bytes_ceiling_mocked(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("caliper.analysis.leak_check.sample_pid_rss_bytes", lambda _pid: 8192)
     res = runner.invoke(
         app,
         [

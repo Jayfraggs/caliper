@@ -40,10 +40,20 @@ def sha256_file(path: Path) -> str:
 
 
 def write_json_atomic(path: Path, data: dict[str, Any]) -> None:
+    import time
+
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(f".{path.name}.tmp.{os.getpid()}")
     tmp.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-    os.replace(tmp, path)
+    delays = (0.01, 0.02, 0.05, 0.1)
+    for attempt in range(len(delays) + 1):
+        try:
+            os.replace(tmp, path)
+            return
+        except PermissionError:
+            if attempt >= len(delays):
+                raise
+            time.sleep(delays[attempt])
 
 
 def read_chain_tip(history_path: Path) -> tuple[int, str, bool]:
