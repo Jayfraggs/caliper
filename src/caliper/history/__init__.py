@@ -1,5 +1,13 @@
 """Canonical history queries, retention pruning, and optional SQLite index (L8)."""
 
+from caliper.history.chain import (
+    GENESIS_HASH,
+    append_chained_event,
+    canonical_event_hash,
+    canonical_json_bytes,
+    seal_checkpoint,
+    verify_history_chain,
+)
 from caliper.history.queries import (
     HISTORICAL_EVIDENCE_LABEL,
     query_baselines,
@@ -27,9 +35,13 @@ from caliper.history.sqlite_index import (
 
 __all__ = [
     "ALLOWED_PRUNE_CATEGORIES",
+    "GENESIS_HASH",
     "HISTORICAL_EVIDENCE_LABEL",
     "PROTECTED_CATEGORIES",
     "PruneCandidate",
+    "append_chained_event",
+    "canonical_event_hash",
+    "canonical_json_bytes",
     "check_index_drift",
     "execute_prune",
     "index_db_path",
@@ -44,4 +56,6 @@ __all__ = [
     "query_runs_indexed",
     "query_trends",
     "rebuild_index",
+    "seal_checkpoint",
+    "verify_history_chain",
 ]
