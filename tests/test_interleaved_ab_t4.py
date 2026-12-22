@@ -177,3 +177,9 @@ def test_cli_benchmark_ab_worktree_and_no_git(tmp_path: Path) -> None:
     assert len(ab_rec["candidate_samples_ms"]) == 3
     assert (cal / "ab" / f"{ab_rec['id']}.json").is_file()
     assert not (cal / "cache" / "worktrees" / ab_rec["id"]).exists()
+
+    from caliper.benchmarking.ab import snapshot_worktree
+
+    with snapshot_worktree(repo, ab_id="ab-excl-check") as snap:
+        assert (snap / "work.py").is_file()
+        assert not (snap / ".caliper").exists()

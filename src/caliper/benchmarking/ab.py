@@ -162,6 +162,14 @@ def snapshot_worktree(
         for rel in ls.stdout.splitlines():
             if not rel.strip():
                 continue
+            norm = rel.replace("\\", "/").removeprefix("./")
+            if (
+                norm == ".caliper"
+                or norm.startswith(".caliper/")
+                or norm == ".git"
+                or norm.startswith(".git/")
+            ):
+                continue
             src = repo_root / rel
             if src.is_symlink() or not src.is_file():
                 continue
