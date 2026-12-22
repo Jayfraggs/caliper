@@ -92,3 +92,5 @@ class ProfileRecord(BaseModel):
     io_waits: list[dict[str, Any]] = Field(default_factory=list)
     warnings: list[str] = Field(default_factory=list)
     metadata: dict[str, Any] = Field(default_factory=dict)
+    related_run_id: str | None = None
+    related_benchmark: str | None = None
