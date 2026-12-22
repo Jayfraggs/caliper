@@ -1,5 +1,12 @@
 """L2 central execution service."""
 
+from caliper.execution.process_metrics import (
+    ProcessMetrics,
+    build_process_metrics_from_rusage,
+    format_bytes_human,
+    normalize_ru_maxrss,
+    unsupported_process_metrics,
+)
 from caliper.execution.runner import (
     ApprovalPolicy,
     CommandRunner,
@@ -16,6 +23,11 @@ __all__ = [
     "ExecutionClassification",
     "ExecutionResult",
     "ExecutionValidationError",
+    "ProcessMetrics",
+    "build_process_metrics_from_rusage",
     "find_executable",
+    "format_bytes_human",
+    "normalize_ru_maxrss",
     "redact_argv",
+    "unsupported_process_metrics",
 ]

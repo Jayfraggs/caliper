@@ -17,6 +17,12 @@ from enum import StrEnum
 from pathlib import Path
 from typing import Protocol
 
+from caliper.execution.process_metrics import (
+    ProcessMetrics,
+    build_process_metrics_from_rusage,
+    unsupported_process_metrics,
+)
+
 logger = logging.getLogger(__name__)
 
 _SECRET_ARG_RE = re.compile(r"(?i)(--?(?:token|password|passwd|secret|api[-_]?key|auth)=)(\S+)")
@@ -63,6 +69,7 @@ class ExecutionResult:
     stdout_truncated: bool
     stderr_truncated: bool
     env_keys_set: tuple[str, ...] = field(default_factory=tuple)
+    process_metrics: ProcessMetrics | None = None
 
 
 def redact_argv(argv: Sequence[str]) -> list[str]:
@@ -175,6 +182,7 @@ class CommandRunner:
         env_overrides: Mapping[str, str] | None = None,
         env_allowlist: Sequence[str] | None = None,
         approval_token: str | None = None,
+        collect_process_metrics: bool = False,
     ) -> ExecutionResult:
         if isinstance(argv, (str, bytes)) or not argv:
             raise ExecutionValidationError("argv must be a non-empty sequence of strings.")
@@ -269,24 +277,61 @@ class CommandRunner:
 
         timed_out = False
         cancelled = False
-        try:
-            proc.wait(timeout=timeout)
-        except subprocess.TimeoutExpired:
-            timed_out = True
-            _kill_process_tree(proc)
-            proc.wait()
-        except KeyboardInterrupt:
-            cancelled = True
-            _kill_process_tree(proc)
-            proc.wait()
+        proc_metrics: ProcessMetrics | None = None
+        rusage: object | None = None
+        waited_rc: int | None = None
+
+        if collect_process_metrics and sys.platform != "win32" and hasattr(os, "wait4"):
+            deadline = start + timeout
+            try:
+                while True:
+                    pid, status, ru = os.wait4(proc.pid, os.WNOHANG)
+                    if pid == proc.pid:
+                        waited_rc = os.waitstatus_to_exitcode(status)
+                        rusage = ru
+                        break
+                    if time.monotonic() >= deadline:
+                        timed_out = True
+                        _kill_process_tree(proc)
+                        _, status, ru = os.wait4(proc.pid, 0)
+                        waited_rc = os.waitstatus_to_exitcode(status)
+                        rusage = ru
+                        break
+                    time.sleep(0.005)
+            except KeyboardInterrupt:
+                cancelled = True
+                _kill_process_tree(proc)
+                _, status, ru = os.wait4(proc.pid, 0)
+                waited_rc = os.waitstatus_to_exitcode(status)
+                rusage = ru
+            # Sync Popen's internal returncode so subsequent poll()/wait() don't error.
+            proc.returncode = waited_rc
+        else:
+            try:
+                proc.wait(timeout=timeout)
+            except subprocess.TimeoutExpired:
+                timed_out = True
+                _kill_process_tree(proc)
+                proc.wait()
+            except KeyboardInterrupt:
+                cancelled = True
+                _kill_process_tree(proc)
+                proc.wait()
+            if collect_process_metrics:
+                proc_metrics = unsupported_process_metrics(
+                    "Process metrics collection via wait4 is not supported on this platform."
+                )
 
         t_out.join(timeout=2.0)
         t_err.join(timeout=2.0)
         duration = time.monotonic() - start
 
+        if collect_process_metrics and rusage is not None:
+            proc_metrics = build_process_metrics_from_rusage(rusage, duration)
+
         stdout_text = b"".join(out_chunks).decode("utf-8", errors="replace")
         stderr_text = b"".join(err_chunks).decode("utf-8", errors="replace")
-        rc = proc.returncode
+        rc = waited_rc if waited_rc is not None else proc.returncode
         sig_num = -rc if rc is not None and rc < 0 else None
 
         if cancelled:
@@ -321,4 +366,5 @@ class CommandRunner:
             stdout_truncated=out_total[0] > self.max_output_bytes,
             stderr_truncated=err_total[0] > self.max_output_bytes,
             env_keys_set=tuple(sorted(env_keys_set)),
+            process_metrics=proc_metrics,
         )
