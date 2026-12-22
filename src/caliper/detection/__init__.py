@@ -19,6 +19,7 @@ from caliper.detection.models import (
     RootInspection,
     Suggestion,
 )
+from caliper.detection.rust_profile import inspect_rust_build_profile
 
 __all__ = [
     "Confidence",
@@ -37,5 +38,6 @@ __all__ = [
     "detect_js_package_manager",
     "detect_ts_runner",
     "inspect_project",
+    "inspect_rust_build_profile",
     "save_project_inspection",
 ]

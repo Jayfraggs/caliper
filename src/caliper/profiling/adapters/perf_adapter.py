@@ -206,10 +206,72 @@ class SamplyAdapter(ProfilerAdapter):
         stderr: str,
         output_files: dict[str, Path],
     ) -> ParsedProfileOutput:
-        _ = (stdout, stderr, output_files)
+        import gzip
+        import json
+        from collections import Counter
+        from typing import Any
+
+        _ = stderr
+        samply_path = output_files.get("samply")
+        raw_text = ""
+        if samply_path is not None and samply_path.is_file():
+            raw_bytes = samply_path.read_bytes()
+            if samply_path.suffix == ".gz" or raw_bytes[:2] == b"\x1f\x8b":
+                raw_text = gzip.decompress(raw_bytes).decode("utf-8")
+            else:
+                raw_text = raw_bytes.decode("utf-8")
+        else:
+            raw_text = stdout
+
+        if not raw_text.strip():
+            return ParsedProfileOutput(
+                parse_status=ParseStatus.FAILED,
+                warnings=["Empty samply profile output."],
+            )
+
+        data: dict[str, Any] = json.loads(raw_text)
+        hits: Counter[str] = Counter()
+        for thread in data.get("threads", []):
+            samples = thread.get("samples", {})
+            stacks = thread.get("stackTable", {})
+            frames = thread.get("frameTable", {})
+            funcs = thread.get("funcTable", {})
+            strings: list[str] = thread.get("stringArray") or thread.get("stringTable") or []
+
+            stack_col = samples.get("stack", [])
+            stack_frame = stacks.get("frame", [])
+            frame_func = frames.get("func", [])
+            func_name = funcs.get("name", [])
+
+            for s_idx in stack_col:
+                if s_idx is None or not (0 <= int(s_idx) < len(stack_frame)):
+                    continue
+                f_idx = stack_frame[int(s_idx)]
+                if f_idx is None or not (0 <= int(f_idx) < len(frame_func)):
+                    continue
+                fn_idx = frame_func[int(f_idx)]
+                if fn_idx is None or not (0 <= int(fn_idx) < len(func_name)):
+                    continue
+                str_idx = func_name[int(fn_idx)]
+                if str_idx is None or not (0 <= int(str_idx) < len(strings)):
+                    continue
+                hits[str(strings[int(str_idx)])] += 1
+
+        if not hits:
+            return ParsedProfileOutput(
+                parse_status=ParseStatus.PARSED,
+                top_functions=[],
+                warnings=["No sample frames found in samply Firefox Profiler JSON."],
+                metadata={"tool": "samply", "real_tool_verified": False},
+            )
+
+        top = [TopFunction(name=name, call_count=count) for name, count in hits.most_common(25)]
         return ParsedProfileOutput(
-            parse_status=ParseStatus.UNSUPPORTED_FORMAT,
-            warnings=[
-                "Raw samply profile preserved; Firefox Profiler JSON parsing not yet implemented."
-            ],
+            parse_status=ParseStatus.PARSED,
+            top_functions=top,
+            metadata={
+                "tool": "samply",
+                "sample_count": sum(hits.values()),
+                "real_tool_verified": False,
+            },
         )
