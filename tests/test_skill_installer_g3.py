@@ -92,6 +92,9 @@ def test_uninstall_refuses_unrecognised_directory(tmp_path: Path) -> None:
 
 
 def test_wheel_bundles_skill_files(tmp_path: Path) -> None:
+    import pytest
+
+    pytest.importorskip("build")
     proc = subprocess.run(
         [sys.executable, "-m", "build", "--wheel", "--outdir", str(tmp_path)],
         cwd=REPO_ROOT,

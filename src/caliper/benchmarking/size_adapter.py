@@ -61,7 +61,7 @@ def measure_artifact_glob(
     measures: Sequence[str] = ("size_bytes", "gzip_bytes", "file_count"),
 ) -> dict[str, float]:
     """Measure matched files inside `project_root`, rejecting escapes and empty matches."""
-    if Path(pattern).is_absolute():
+    if pattern.startswith(("/", "\\")) or Path(pattern).is_absolute():
         raise ValueError(f"Artifact glob must be project-relative, got {pattern!r}.")
     if ".." in Path(pattern).parts:
         raise ValueError(f"Artifact glob must not contain '..': {pattern!r}.")

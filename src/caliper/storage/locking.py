@@ -114,6 +114,15 @@ class FileLock:
                 time.sleep(self.poll_interval)
                 continue
             if _try_lock_fd(fd):
+                if sys.platform != "win32":
+                    try:
+                        same_inode = os.fstat(fd).st_ino == os.stat(self.lock_path).st_ino
+                    except OSError:
+                        same_inode = False
+                    if not same_inode:
+                        _unlock_fd(fd)
+                        os.close(fd)
+                        continue
                 os.ftruncate(fd, 0)
                 os.lseek(fd, 0, os.SEEK_SET)
                 payload = json.dumps({"pid": os.getpid()}).encode("utf-8")
@@ -145,9 +154,6 @@ class FileLock:
             self._fd = None
             _unlock_fd(fd)
             os.close(fd)
-            if sys.platform != "win32":
-                with contextlib.suppress(PermissionError):
-                    self.lock_path.unlink(missing_ok=True)
 
     def __enter__(self) -> FileLock:
         self.acquire()

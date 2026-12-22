@@ -135,7 +135,7 @@ def _sha256_tree(root: Path) -> dict[str, str]:
 
 def render_target_path(
     target: AgentTarget,
-    scope: Literal["project", "user"],
+    scope: str,
     project_root: Path,
     *,
     is_windows: bool | None = None,
@@ -151,10 +151,12 @@ def render_target_path(
 
 def _resolve_install_dir(
     agent: str | None,
-    scope: Literal["project", "user"],
+    scope: str,
     custom_path: Path | None,
     project_root: Path,
 ) -> tuple[Path, AgentTarget | None]:
+    if scope not in {"project", "user"}:
+        raise ValueError(f"Invalid --scope {scope!r}; expected 'project' or 'user'.")
     if custom_path is not None:
         return custom_path.resolve() / "caliper", SKILL_TARGETS.get(agent or "")
     if agent is None or agent not in SKILL_TARGETS:
@@ -217,7 +219,7 @@ def skill_install_cmd(
     ctx: typer.Context,
     agent: Annotated[str | None, typer.Option("--agent", help="Target agent name.")] = None,
     scope: Annotated[
-        Literal["project", "user"],
+        str,
         typer.Option("--scope", help="Install scope: project or user."),
     ] = "project",
     path: Annotated[
@@ -333,7 +335,7 @@ def skill_status_cmd(
     ctx: typer.Context,
     agent: Annotated[str | None, typer.Option("--agent", help="Target agent name.")] = None,
     scope: Annotated[
-        Literal["project", "user"],
+        str,
         typer.Option("--scope", help="Install scope: project or user."),
     ] = "project",
     path: Annotated[
@@ -383,7 +385,7 @@ def skill_uninstall_cmd(
     ctx: typer.Context,
     agent: Annotated[str | None, typer.Option("--agent", help="Target agent name.")] = None,
     scope: Annotated[
-        Literal["project", "user"],
+        str,
         typer.Option("--scope", help="Install scope: project or user."),
     ] = "project",
     path: Annotated[
