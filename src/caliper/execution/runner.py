@@ -123,6 +123,44 @@ def _kill_process_tree(proc: subprocess.Popen[bytes]) -> None:
         proc.kill()
 
 
+def spawn_managed_process(
+    argv: Sequence[str],
+    *,
+    cwd: Path,
+    env: Mapping[str, str] | None = None,
+) -> subprocess.Popen[bytes]:
+    """Start a long-running child process (`shell=False`) inside its own process group."""
+    popen_env = os.environ.copy()
+    if env:
+        popen_env.update(env)
+    creationflags = 0
+    start_new_session = False
+    if sys.platform == "win32":  # pragma: no cover - Windows-specific
+        creationflags = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
+    else:
+        start_new_session = True
+    return subprocess.Popen(
+        list(argv),
+        cwd=str(cwd),
+        env=popen_env,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        shell=False,
+        start_new_session=start_new_session,
+        creationflags=creationflags,
+    )
+
+
+def terminate_managed_process(proc: subprocess.Popen[bytes]) -> None:
+    """Kill the entire process tree of a managed child process and reap it."""
+    _kill_process_tree(proc)
+    try:
+        proc.wait(timeout=5.0)
+    except subprocess.TimeoutExpired:
+        proc.kill()
+        proc.wait(timeout=2.0)
+
+
 def _read_stream_capped(
     stream: object,
     cap: int,

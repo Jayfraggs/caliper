@@ -320,3 +320,111 @@ def test_managed_server_exited_early_classification(tmp_path: Path) -> None:
     ):
         pass
     assert exc_info.value.kind == "exited_early"
+
+
+def test_http_injected_latency_triggers_regression_fail(tmp_path: Path) -> None:
+    """End-to-end load regression integration: injected server delay yields FAIL."""
+    import threading
+    import time
+    from datetime import UTC, datetime
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+
+    from caliper.benchmarking.models import (
+        BenchmarkRun,
+        BenchmarkStatus,
+        MetricDirection,
+        MetricSummary,
+        PercentileValue,
+    )
+    from caliper.environment.comparability import EnvironmentComparison
+    from caliper.regression.engine import evaluate_regression
+    from caliper.regression.models import PerformanceBudget, Verdict
+
+    delay_s = [0.0]
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self) -> None:
+            if delay_s[0] > 0:
+                time.sleep(delay_s[0])
+            self.send_response(200)
+            self.end_headers()
+            self.wfile.write(b"ok")
+
+        def log_message(self, format: str, *args: object) -> None:  # noqa: A002
+            _ = (format, args)
+
+    server = HTTPServer(("127.0.0.1", 0), Handler)
+    port = int(server.server_address[1])
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    url = f"http://127.0.0.1:{port}/"
+    try:
+        base_samples: list[float] = []
+        cand_samples: list[float] = []
+        for _ in range(20):
+            t0 = time.perf_counter()
+            with urllib.request.urlopen(url, timeout=2.0) as resp:  # noqa: S310
+                resp.read()
+            base_samples.append((time.perf_counter() - t0) * 1000.0)
+        delay_s[0] = 0.025  # inject 25ms latency regression
+        for _ in range(20):
+            t0 = time.perf_counter()
+            with urllib.request.urlopen(url, timeout=2.0) as resp:  # noqa: S310
+                resp.read()
+            cand_samples.append((time.perf_counter() - t0) * 1000.0)
+    finally:
+        server.shutdown()
+        server.server_close()
+
+    def _run_stub(rid: str, samples: list[float]) -> BenchmarkRun:
+        now = datetime.now(UTC)
+        med = sorted(samples)[len(samples) // 2]
+        pv = PercentileValue(value=med, status="computed", min_required=20)
+        return BenchmarkRun(
+            id=rid,
+            project_id="proj-load",
+            definition_name="http-health",
+            definition_fingerprint="fp-1",
+            status=BenchmarkStatus.COMPLETED,
+            sampling_plan=_dummy_plan(),
+            environment_id="env-1",
+            started_at=now,
+            ended_at=now,
+            monotonic_duration_seconds=1.0,
+            summaries={
+                "latency_p95_ms": MetricSummary(
+                    name="latency_p95_ms",
+                    unit="ms",
+                    direction=MetricDirection.LOWER_IS_BETTER,
+                    count=len(samples),
+                    mean=med,
+                    median=med,
+                    p90=pv,
+                    p95=pv,
+                    p99=pv,
+                )
+            },
+        )
+
+    _ = tmp_path
+    budget = PerformanceBudget(
+        benchmark="http-health",
+        metric="latency_p95_ms",
+        warning_pct=5.0,
+        failure_pct=15.0,
+        min_samples=20,
+    )
+    res = evaluate_regression(
+        _run_stub("run-http-base", base_samples),
+        _run_stub("run-http-cand", cand_samples),
+        "latency_p95_ms",
+        base_samples,
+        cand_samples,
+        budget=budget,
+        env_comparison=EnvironmentComparison(status="identical"),
+        minimum_samples=20,
+        bootstrap_iterations=500,
+        seed=42,
+    )
+    assert res.verdict == Verdict.FAIL
+    assert res.worsening_pct is not None and res.worsening_pct > 15.0

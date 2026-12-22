@@ -336,9 +336,64 @@ class BenchmarkExecutor:
         warnings: list[str] = []
 
         try:
-            if adapter.name == "generic" and invocation.repeats > 1:
+            if adapter.name == "size":
+                from caliper.benchmarking.size_adapter import (
+                    measure_artifact_glob,
+                    measure_deterministic_double,
+                )
+
+                if definition.build_command:
+                    bres = runner.run(
+                        definition.build_command,
+                        cwd=work_dir,
+                        timeout_seconds=timeout_sec,
+                        env_overrides=definition.env or None,
+                        approval_token=approval_token,
+                    )
+                    if bres.classification == ExecutionClassification.TIMED_OUT:
+                        status = BenchmarkStatus.TIMED_OUT
+                    elif bres.classification == ExecutionClassification.CANCELLED:
+                        status = BenchmarkStatus.INTERRUPTED
+                    elif bres.classification != ExecutionClassification.OK:
+                        status = BenchmarkStatus.FAILED
+                        adapter_meta["stderr_tail"] = bres.stderr[-500:]
+                if status == BenchmarkStatus.COMPLETED:
+                    if not definition.artifacts:
+                        status = BenchmarkStatus.FAILED
+                        warnings.append("Size adapter requires at least one `artifacts` entry.")
+                    else:
+                        for art in definition.artifacts:
+                            art_path = art.path
+                            art_measure = list(art.measure)
+
+                            def _measure_one(
+                                _p: str = art_path,
+                                _m: Sequence[str] = art_measure,
+                            ) -> dict[str, float]:
+                                return measure_artifact_glob(work_dir, _p, _m)
+
+                            try:
+                                art_series, det_flags = measure_deterministic_double(_measure_one)
+                            except ValueError as exc:
+                                status = BenchmarkStatus.FAILED
+                                warnings.append(str(exc))
+                                break
+                            for m_key, vals in art_series.items():
+                                unit = "count" if m_key == "file_count" else "B"
+                                series_map[f"{art.name}.{m_key}"] = MetricSeries(
+                                    unit=unit, samples=vals, clock="deterministic_size"
+                                )
+                            for df in det_flags:
+                                warnings.append(f"{art.name}: {df}")
+            elif adapter.name == "generic" and invocation.repeats > 1:
                 status, series_map, extra_meta = self._execute_generic_loop(
-                    runner, invocation, plan, work_dir, timeout_sec, approval_token
+                    runner,
+                    invocation,
+                    plan,
+                    work_dir,
+                    timeout_sec,
+                    approval_token,
+                    process_metrics=definition.process_metrics,
                 )
                 adapter_meta.update(extra_meta)
             else:
@@ -470,7 +525,50 @@ class BenchmarkExecutor:
         work_dir: Path,
         timeout_sec: float,
         approval_token: str | None,
+        *,
+        process_metrics: Sequence[str] = (),
     ) -> tuple[BenchmarkStatus, dict[str, MetricSeries], dict[str, Any]]:
+        _pm_units = {
+            "peak_rss_bytes": "B",
+            "cpu_user_seconds": "s",
+            "cpu_system_seconds": "s",
+            "cpu_utilisation": "ratio",
+            "voluntary_ctx_switches": "count",
+            "involuntary_ctx_switches": "count",
+        }
+        want_pm = [m for m in process_metrics if m in _pm_units]
+        collect_pm = bool(want_pm)
+        pm_warmup: dict[str, list[float]] = {m: [] for m in want_pm}
+        pm_samples: dict[str, list[float]] = {m: [] for m in want_pm}
+
+        def _pack(samples_ms: list[float], warmup_ms: list[float]) -> dict[str, MetricSeries]:
+            out: dict[str, MetricSeries] = {
+                "duration_ms": MetricSeries(
+                    unit="ms",
+                    samples=samples_ms,
+                    warmup_samples=warmup_ms,
+                    clock="monotonic_wall_clock",
+                )
+            }
+            for m in want_pm:
+                if pm_samples[m] or pm_warmup[m]:
+                    out[m] = MetricSeries(
+                        unit=_pm_units[m],
+                        samples=pm_samples[m],
+                        warmup_samples=pm_warmup[m],
+                        clock="posix_wait4_rusage",
+                    )
+            return out
+
+        def _record_pm(res: Any, target: dict[str, list[float]]) -> None:
+            pm = res.process_metrics
+            if pm is None:
+                return
+            for m in want_pm:
+                val = getattr(pm, m, None)
+                if val is not None:
+                    target[m].append(float(val))
+
         warmup_ms: list[float] = []
         samples_ms: list[float] = []
         t_overall = time.monotonic()
@@ -485,6 +583,7 @@ class BenchmarkExecutor:
                 timeout_seconds=remaining,
                 env_overrides=invocation.env or None,
                 approval_token=approval_token,
+                collect_process_metrics=collect_pm,
             )
             if res.classification == ExecutionClassification.TIMED_OUT:
                 return BenchmarkStatus.TIMED_OUT, {}, {}
@@ -496,85 +595,39 @@ class BenchmarkExecutor:
             if proto is not None:
                 return self._run_protocol_once(proto)
             warmup_ms.append(res.duration_seconds * 1000.0)
+            if collect_pm:
+                _record_pm(res, pm_warmup)
 
         for _ in range(plan.measurement_iterations.value):
             remaining = timeout_sec - (time.monotonic() - t_overall)
             if remaining <= 0:
-                return (
-                    BenchmarkStatus.TIMED_OUT,
-                    {
-                        "duration_ms": MetricSeries(
-                            unit="ms",
-                            samples=samples_ms,
-                            warmup_samples=warmup_ms,
-                            clock="monotonic_wall_clock",
-                        )
-                    },
-                    {},
-                )
+                return BenchmarkStatus.TIMED_OUT, _pack(samples_ms, warmup_ms), {}
             res = runner.run(
                 invocation.argv,
                 cwd=work_dir,
                 timeout_seconds=remaining,
                 env_overrides=invocation.env or None,
                 approval_token=approval_token,
+                collect_process_metrics=collect_pm,
             )
             if res.classification == ExecutionClassification.TIMED_OUT:
-                return (
-                    BenchmarkStatus.TIMED_OUT,
-                    {
-                        "duration_ms": MetricSeries(
-                            unit="ms",
-                            samples=samples_ms,
-                            warmup_samples=warmup_ms,
-                            clock="monotonic_wall_clock",
-                        )
-                    },
-                    {},
-                )
+                return BenchmarkStatus.TIMED_OUT, _pack(samples_ms, warmup_ms), {}
             if res.classification == ExecutionClassification.CANCELLED:
-                return (
-                    BenchmarkStatus.INTERRUPTED,
-                    {
-                        "duration_ms": MetricSeries(
-                            unit="ms",
-                            samples=samples_ms,
-                            warmup_samples=warmup_ms,
-                            clock="monotonic_wall_clock",
-                        )
-                    },
-                    {},
-                )
+                return BenchmarkStatus.INTERRUPTED, _pack(samples_ms, warmup_ms), {}
             if res.classification != ExecutionClassification.OK:
                 return (
                     BenchmarkStatus.FAILED,
-                    {
-                        "duration_ms": MetricSeries(
-                            unit="ms",
-                            samples=samples_ms,
-                            warmup_samples=warmup_ms,
-                            clock="monotonic_wall_clock",
-                        )
-                    },
+                    _pack(samples_ms, warmup_ms),
                     {"stderr_tail": res.stderr[-500:]},
                 )
             proto = parse_caliper_protocol_jsonl(res.stdout)
             if proto is not None:
                 return self._run_protocol_once(proto)
             samples_ms.append(res.duration_seconds * 1000.0)
+            if collect_pm:
+                _record_pm(res, pm_samples)
 
-        return (
-            BenchmarkStatus.COMPLETED,
-            {
-                "duration_ms": MetricSeries(
-                    unit="ms",
-                    samples=samples_ms,
-                    warmup_samples=warmup_ms,
-                    clock="monotonic_wall_clock",
-                )
-            },
-            {},
-        )
+        return BenchmarkStatus.COMPLETED, _pack(samples_ms, warmup_ms), {}
 
     @staticmethod
     def _run_protocol_once(

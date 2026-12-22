@@ -387,19 +387,30 @@ def benchmark_new_cmd(
 @benchmark_app.command("validate")
 def benchmark_validate_cmd(
     ctx: typer.Context,
+    file: Annotated[
+        list[Path] | None,
+        typer.Option("--file", help="Path(s) to standalone definition YAML files to validate."),
+    ] = None,
     json_out: Annotated[bool, typer.Option("--json", help="Emit JSON output.")] = False,
 ) -> None:
     """Validate benchmark definitions and stored runs."""
     state = get_ctx(ctx)
     cfg = load_project_config_or_exit(state.project_root, json_out=json_out)
     errors: list[str] = []
-    defs_dir = state.project_root / cfg.storage.directory / "benchmarks" / "definitions"
-    if defs_dir.is_dir():
-        for p in sorted(defs_dir.glob("*.yaml")) + sorted(defs_dir.glob("*.yml")):
+    if file:
+        for p in file:
             try:
                 load_definition(p)
             except DefinitionError as exc:
                 errors.append(str(exc))
+    else:
+        defs_dir = state.project_root / cfg.storage.directory / "benchmarks" / "definitions"
+        if defs_dir.is_dir():
+            for p in sorted(defs_dir.glob("*.yaml")) + sorted(defs_dir.glob("*.yml")):
+                try:
+                    load_definition(p)
+                except DefinitionError as exc:
+                    errors.append(str(exc))
 
     store = BenchmarkStore(JsonStorage(state.project_root / cfg.storage.directory))
     errors.extend(store.validate_runs_and_baselines())
@@ -536,3 +547,131 @@ def benchmark_adapters_cmd(
         verified = c.detail.get("real_tool_verified", False)
         tag = "Verified" if verified else "real tool NOT RUN"
         typer.echo(f"- {c.name}: {c.status.value} ({tag}) — {c.reason}")
+
+
+@benchmark_app.command("ab")
+def benchmark_ab_cmd(
+    ctx: typer.Context,
+    name: Annotated[str, typer.Option("--name", help="Benchmark definition name.")],
+    baseline_ref: Annotated[str, typer.Option("--baseline-ref", help="Baseline Git ref.")],
+    candidate_ref: Annotated[
+        str, typer.Option("--candidate-ref", help="Candidate Git ref or `WORKTREE`.")
+    ] = "WORKTREE",
+    rounds: Annotated[
+        int, typer.Option("--rounds", min=1, help="Number of interleaved A/B rounds.")
+    ] = 5,
+    seed: Annotated[int, typer.Option("--seed", help="Random seed for round ordering.")] = 42,
+    json_out: Annotated[bool, typer.Option("--json", help="Emit JSON output.")] = False,
+) -> None:
+    """Run interleaved A/B measurements across two Git refs (or ref vs WORKTREE)."""
+    import shutil
+    from contextlib import ExitStack
+
+    from caliper.benchmarking.ab import (
+        build_interleaved_schedule,
+        cleanup_stale_ab_worktrees,
+        detached_ab_worktree,
+        paired_bootstrap_ab,
+        snapshot_worktree,
+    )
+    from caliper.execution import CommandRunner, ExecutionClassification
+    from caliper.utils import generate_id, utc_now_iso
+
+    state = get_ctx(ctx)
+    if shutil.which("git") is None:
+        typer.echo("git executable not found on PATH.", err=True)
+        raise typer.Exit(code=int(ExitCode.TOOL_UNAVAILABLE))
+    check_git = CommandRunner(state.project_root).run(["git", "rev-parse", "--show-toplevel"])
+    if check_git.classification != ExecutionClassification.OK:
+        typer.echo("Project root is not a Git repository.", err=True)
+        raise typer.Exit(code=int(ExitCode.TOOL_UNAVAILABLE))
+
+    cfg = load_project_config_or_exit(state.project_root, json_out=json_out)
+    defs = [
+        (p, d)
+        for p, d in _discover_definitions(state.project_root, cfg.storage.directory)
+        if d.name == name
+    ]
+    if not defs:
+        typer.echo(f"Benchmark definition {name!r} not found.", err=True)
+        raise typer.Exit(code=int(ExitCode.INVALID_ARGS_OR_CONFIG))
+    defn = defs[0][1]
+
+    cleanup_stale_ab_worktrees(state.project_root)
+    ab_id = generate_id("ab")
+    schedule = build_interleaved_schedule(rounds, seed=seed)
+    a_samples: list[float] = []
+    b_samples: list[float] = []
+
+    with ExitStack() as stack:
+        dir_a = stack.enter_context(
+            detached_ab_worktree(state.project_root, baseline_ref, ab_id=ab_id, side="A")
+        )
+        if candidate_ref == "WORKTREE":
+            dir_b = stack.enter_context(
+                snapshot_worktree(state.project_root, ab_id=ab_id, side="B")
+            )
+        else:
+            dir_b = stack.enter_context(
+                detached_ab_worktree(state.project_root, candidate_ref, ab_id=ab_id, side="B")
+            )
+
+        runner_a = CommandRunner(
+            dir_a,
+            default_timeout_seconds=float(defn.timeout_seconds or cfg.benchmarking.timeout_seconds),
+        )
+        runner_b = CommandRunner(
+            dir_b,
+            default_timeout_seconds=float(defn.timeout_seconds or cfg.benchmarking.timeout_seconds),
+        )
+        sides = {"A": (runner_a, dir_a, a_samples), "B": (runner_b, dir_b, b_samples)}
+
+        if defn.setup_command:
+            for side_key in ("A", "B"):
+                s_runner, s_dir, _ = sides[side_key]
+                s_res = s_runner.run(defn.setup_command, cwd=s_dir)
+                if s_res.classification != ExecutionClassification.OK:
+                    typer.echo(
+                        f"setup_command failed for side {side_key}: {s_res.stderr[-300:]}",
+                        err=True,
+                    )
+                    raise typer.Exit(code=int(ExitCode.EXECUTION_FAILURE))
+
+        for _, first, second in schedule:
+            for side_key in (first, second):
+                s_runner, s_dir, bucket = sides[side_key]
+                res = s_runner.run(defn.command, cwd=s_dir)
+                if res.classification != ExecutionClassification.OK:
+                    typer.echo(
+                        f"A/B run failed on side {side_key}: {res.stderr[-300:]}",
+                        err=True,
+                    )
+                    raise typer.Exit(code=int(ExitCode.EXECUTION_FAILURE))
+                bucket.append(res.duration_seconds * 1000.0)
+
+    paired = paired_bootstrap_ab(a_samples, b_samples, seed=seed)
+    record = {
+        "schema_version": "1.0",
+        "id": ab_id,
+        "created_at": utc_now_iso(),
+        "benchmark_name": name,
+        "baseline_ref": baseline_ref,
+        "candidate_ref": candidate_ref,
+        "rounds": rounds,
+        "seed": seed,
+        "schedule": schedule,
+        "baseline_samples_ms": a_samples,
+        "candidate_samples_ms": b_samples,
+        "paired_result": paired,
+    }
+    ab_dir = state.project_root / cfg.storage.directory / "ab"
+    storage = JsonStorage(state.project_root / cfg.storage.directory)
+    storage.write_json_atomic(ab_dir / f"{ab_id}.json", record)
+
+    if json_out:
+        emit_json({"schema": BENCHMARK_JSON_SCHEMA, "command": "benchmark.ab", "ab": record})
+        return
+    typer.echo(
+        f"A/B {ab_id} ({name}: {baseline_ref} vs {candidate_ref}, {rounds} rounds): "
+        f"delta={paired['point_pct']}% (95% CI [{paired['lower_pct']}%, {paired['upper_pct']}%])"
+    )

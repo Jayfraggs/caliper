@@ -69,6 +69,16 @@ class PerformanceBudget(BaseModel):
         ge=0.0,
         validation_alias=AliasChoices("failure_pct", "failure_threshold_percent"),
     )
+    warning_abs: float | None = Field(
+        default=None,
+        ge=0.0,
+        validation_alias=AliasChoices("warning_abs", "warning_threshold_absolute"),
+    )
+    failure_abs: float | None = Field(
+        default=None,
+        ge=0.0,
+        validation_alias=AliasChoices("failure_abs", "failure_threshold_absolute"),
+    )
     min_samples: int = Field(
         default=20,
         ge=2,
@@ -76,11 +86,37 @@ class PerformanceBudget(BaseModel):
     )
     confidence: float | None = Field(default=None, gt=0.0, lt=1.0)
 
+    @model_validator(mode="before")
+    @classmethod
+    def _parse_abs_units(cls, raw: object) -> object:
+        if not isinstance(raw, dict):
+            return raw
+        from caliper.benchmarking.size_adapter import parse_size_threshold
+
+        data = dict(raw)
+        for key in (
+            "warning_abs",
+            "warning_threshold_absolute",
+            "failure_abs",
+            "failure_threshold_absolute",
+        ):
+            if key in data and isinstance(data[key], str):
+                data[key] = parse_size_threshold(data[key])
+        return data
+
     @model_validator(mode="after")
     def _validate_thresholds(self) -> PerformanceBudget:
         if self.warning_pct > self.failure_pct:
             raise ValueError(
                 f"warning_pct ({self.warning_pct}) must be <= failure_pct ({self.failure_pct})"
+            )
+        if (
+            self.warning_abs is not None
+            and self.failure_abs is not None
+            and self.warning_abs > self.failure_abs
+        ):
+            raise ValueError(
+                f"warning_abs ({self.warning_abs}) must be <= failure_abs ({self.failure_abs})"
             )
         return self
 

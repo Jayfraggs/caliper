@@ -15,6 +15,8 @@ from caliper.execution.runner import (
     ExecutionValidationError,
     find_executable,
     redact_argv,
+    spawn_managed_process,
+    terminate_managed_process,
 )
 
 __all__ = [
@@ -29,5 +31,7 @@ __all__ = [
     "format_bytes_human",
     "normalize_ru_maxrss",
     "redact_argv",
+    "spawn_managed_process",
+    "terminate_managed_process",
     "unsupported_process_metrics",
 ]

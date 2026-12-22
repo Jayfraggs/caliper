@@ -175,3 +175,58 @@ def evaluate_deterministic_comparison(
         "reasons": reasons,
         "summary_status": "not_applicable_deterministic",
     }
+
+
+def _make_size_adapter_class() -> type[Any]:
+    from caliper.benchmarking.adapters.base import (
+        AdapterInvocation,
+        BenchmarkAdapter,
+        MetricSeries,
+        ParsedAdapterOutput,
+    )
+    from caliper.benchmarking.models import BenchmarkDefinition, SamplingPlan
+    from caliper.models import CapabilityResult, CapabilityStatus
+
+    class _SizeAdapter(BenchmarkAdapter):
+        name = "size"
+        category_support = "native"
+        required_tools = ()
+        sampling_honor_mode = "exact"
+        warmup_note = "Deterministic artifact size measurement (double-measured once per run)."
+        real_tool_verified = True
+
+        def detect(self) -> CapabilityResult:
+            return CapabilityResult(
+                name=self.name,
+                category="benchmark",
+                status=CapabilityStatus.AVAILABLE,
+                reason="Built-in deterministic artifact size measurer (stdlib only).",
+                detail={"implemented": True, "real_tool_verified": True},
+            )
+
+        def build_invocation(
+            self,
+            definition: BenchmarkDefinition,
+            plan: SamplingPlan,
+            work_dir: Path,
+            artifact_dir: Path,
+        ) -> AdapterInvocation:
+            _ = (plan, work_dir, artifact_dir)
+            cmd = definition.build_command or definition.command
+            return AdapterInvocation(argv=tuple(cmd), repeats=1)
+
+        def parse(
+            self,
+            stdout: str,
+            stderr: str,
+            output_files: dict[str, Path],
+        ) -> ParsedAdapterOutput:
+            _ = (stdout, stderr, output_files)
+            return ParsedAdapterOutput(
+                metrics={"bundle.size_bytes": MetricSeries(unit="B", samples=[])}
+            )
+
+    return _SizeAdapter
+
+
+SizeAdapter = _make_size_adapter_class()

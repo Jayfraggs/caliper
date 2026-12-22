@@ -81,3 +81,25 @@ def test_real_process_allocation_cpu_sleep_and_timeout(tmp_path: Path) -> None:
     )
     assert to_res.classification == ExecutionClassification.TIMED_OUT
     assert to_res.process_metrics is not None
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="POSIX wait4 test")
+def test_executor_records_opt_in_process_metrics(tmp_path: Path) -> None:
+    from caliper.benchmarking.executor import BenchmarkExecutor
+    from caliper.benchmarking.models import BenchmarkDefinition
+    from caliper.config import CaliperConfig
+
+    (tmp_path / ".caliper").mkdir()
+    defn = BenchmarkDefinition(
+        name="pm-bench",
+        command=[sys.executable, "-c", "pass"],
+        warmup_iterations=1,
+        measurement_iterations=3,
+        minimum_samples=2,
+        process_metrics=["peak_rss_bytes", "cpu_user_seconds"],
+    )
+    run = BenchmarkExecutor(tmp_path, CaliperConfig()).run_definition(defn, project_id="proj-pm")
+    assert run.status.value == "completed"
+    assert "peak_rss_bytes" in run.summaries
+    assert run.summaries["peak_rss_bytes"].count == 3
+    assert "cpu_user_seconds" in run.summaries

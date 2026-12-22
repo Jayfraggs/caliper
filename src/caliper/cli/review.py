@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 import shutil
-import subprocess
 from pathlib import Path
 from typing import Annotated, Any
 
@@ -12,6 +11,7 @@ import typer
 import yaml
 
 from caliper.cli.support import emit_json, get_ctx
+from caliper.execution import CommandRunner, ExecutionClassification
 from caliper.experiments.risk import inspect_diff_escalations
 from caliper.models import ExitCode
 from caliper.safety.policy import RiskTier
@@ -54,14 +54,8 @@ def parse_name_status(raw: str) -> list[dict[str, str]]:
 def _git_output(repo_root: Path, args: list[str]) -> str:
     if shutil.which("git") is None:
         raise GitUnavailableError("git executable not found on PATH.")
-    res = subprocess.run(
-        ["git", *args],
-        cwd=repo_root,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    if res.returncode != 0:
+    res = CommandRunner(repo_root).run(["git", *args])
+    if res.classification != ExecutionClassification.OK:
         raise GitUnavailableError(res.stderr.strip() or f"git {' '.join(args)} failed.")
     return res.stdout
 

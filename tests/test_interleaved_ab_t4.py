@@ -102,3 +102,78 @@ def test_detached_ab_worktree_preserves_user_tree_and_cleans_up(tmp_path: Path) 
     stale.mkdir(parents=True)
     assert cleanup_stale_ab_worktrees(repo) >= 1
     assert not stale.exists()
+
+
+def test_cli_benchmark_ab_worktree_and_no_git(tmp_path: Path) -> None:
+    import json
+    import sys
+
+    from typer.testing import CliRunner
+
+    from caliper.cli import app
+
+    cli = CliRunner()
+    # Non-Git directory exits 8
+    no_git = cli.invoke(
+        app,
+        [
+            "--project",
+            str(tmp_path),
+            "benchmark",
+            "ab",
+            "--name",
+            "ab-demo",
+            "--baseline-ref",
+            "HEAD",
+        ],
+    )
+    assert no_git.exit_code == 8
+
+    repo = tmp_path / "ab-repo"
+    repo.mkdir()
+    subprocess.run(["git", "init"], cwd=repo, check=True, stdout=subprocess.DEVNULL)
+    subprocess.run(["git", "config", "user.email", "t@example.com"], cwd=repo, check=True)
+    subprocess.run(["git", "config", "user.name", "T"], cwd=repo, check=True)
+    (repo / "work.py").write_text("print('base')\n", encoding="utf-8")
+    subprocess.run(["git", "add", "."], cwd=repo, check=True)
+    subprocess.run(["git", "commit", "-m", "init"], cwd=repo, check=True, stdout=subprocess.DEVNULL)
+
+    cal = repo / ".caliper"
+    (cal / "benchmarks" / "definitions").mkdir(parents=True)
+    (cal / "config.yaml").write_text('schema_version: "1.7"\n', encoding="utf-8")
+    py_exe = sys.executable.replace("\\", "/")
+    (cal / "benchmarks" / "definitions" / "ab-demo.yaml").write_text(
+        f'schema_version: "1.0"\nname: ab-demo\ncommand: ["{py_exe}", "work.py"]\n',
+        encoding="utf-8",
+    )
+    # Uncommitted change tested via WORKTREE snapshot
+    (repo / "work.py").write_text("print('cand')\n", encoding="utf-8")
+
+    res = cli.invoke(
+        app,
+        [
+            "--project",
+            str(repo),
+            "benchmark",
+            "ab",
+            "--name",
+            "ab-demo",
+            "--baseline-ref",
+            "HEAD",
+            "--candidate-ref",
+            "WORKTREE",
+            "--rounds",
+            "3",
+            "--seed",
+            "7",
+            "--json",
+        ],
+    )
+    assert res.exit_code == 0, res.output
+    data = json.loads(res.stdout)
+    ab_rec = data["ab"]
+    assert ab_rec["rounds"] == 3
+    assert len(ab_rec["baseline_samples_ms"]) == 3
+    assert len(ab_rec["candidate_samples_ms"]) == 3
+    assert (cal / "ab" / f"{ab_rec['id']}.json").is_file()
+    assert not (cal / "cache" / "worktrees" / ab_rec["id"]).exists()

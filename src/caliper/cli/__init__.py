@@ -188,9 +188,17 @@ def init_cmd(
 @app.command("validate")
 def validate_cmd(
     ctx: typer.Context,
+    checkpoint: Annotated[
+        Path | None,
+        typer.Option("--checkpoint", help="Optional portable checkpoint JSON to verify against."),
+    ] = None,
     json_out: Annotated[bool, typer.Option("--json", help="Emit JSON output.")] = False,
 ) -> None:
     """Validate `.caliper/config.yaml` and all stored JSON/JSONL records."""
+    import json
+
+    from caliper.history import verify_history_chain
+
     state = get_ctx(ctx)
     caliper_dir = state.project_root / ".caliper"
     cfg_path = caliper_dir / "config.yaml"
@@ -262,6 +270,27 @@ def validate_cmd(
         for raw_dir in sorted(raw_root.iterdir()):
             if raw_dir.is_dir() and not bench_store.summary_path(raw_dir.name).is_file():
                 data_errors.append(f"Orphaned raw benchmark directory: {raw_dir.name}")
+
+    # Verify history hash chain (and external checkpoint if provided)
+    history_path = caliper_dir / "history" / "events.jsonl"
+    cp_data: dict[str, object] | None = None
+    if checkpoint is not None:
+        try:
+            cp_data = json.loads(checkpoint.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            data_errors.append(f"Invalid checkpoint file {checkpoint}: {exc}")
+    elif (caliper_dir / "history" / "checkpoint.json").is_file():
+        try:
+            cp_data = json.loads(
+                (caliper_dir / "history" / "checkpoint.json").read_text(encoding="utf-8")
+            )
+        except (OSError, json.JSONDecodeError) as exc:
+            data_errors.append(f"Invalid history checkpoint.json: {exc}")
+
+    if history_path.is_file() or cp_data is not None:
+        chain_res = verify_history_chain(history_path, checkpoint=cp_data, project_root=caliper_dir)
+        for brk in chain_res["breaks"]:
+            data_errors.append(f"History chain break (line {brk['line']}): {brk['message']}")
 
     ok = not config_errors and not data_errors
     if json_out:

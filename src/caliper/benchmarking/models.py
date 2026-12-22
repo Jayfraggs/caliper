@@ -110,6 +110,22 @@ def default_load_metrics() -> list[MetricSpec]:
     ]
 
 
+def _default_artifact_measures() -> list[Literal["size_bytes", "gzip_bytes", "file_count"]]:
+    return ["size_bytes", "gzip_bytes", "file_count"]
+
+
+class ArtifactSpec(BaseModel):
+    """Definition entry for `adapter: size` artifact measurements (T3)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    name: str = Field(min_length=1)
+    path: str = Field(min_length=1)
+    measure: list[Literal["size_bytes", "gzip_bytes", "file_count"]] = Field(
+        default_factory=_default_artifact_measures
+    )
+
+
 class BenchmarkDefinition(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -125,10 +141,14 @@ class BenchmarkDefinition(BaseModel):
     measurement_iterations: int | None = Field(default=None, ge=1)
     minimum_samples: int | None = Field(default=None, ge=1)
     correctness_command: list[str] | None = None
+    setup_command: list[str] | None = None
+    build_command: list[str] | None = None
     suite: list[str] = Field(default_factory=list)
     metrics: list[MetricSpec] = Field(
         default_factory=lambda: [MetricSpec(name="duration_ms", unit="ms")]
     )
+    process_metrics: list[str] = Field(default_factory=list)
+    artifacts: list[ArtifactSpec] = Field(default_factory=list)
     inputs: list[InputProvenance] = Field(default_factory=list)
     load: LoadTestSpec | None = None
 

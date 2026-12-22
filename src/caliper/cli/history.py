@@ -221,13 +221,41 @@ def history_regressions_cmd(
 def history_events_cmd(
     ctx: typer.Context,
     event_type: Annotated[str | None, typer.Option("--event", help="Filter by event type.")] = None,
+    verify: Annotated[
+        bool, typer.Option("--verify", help="Verify hash-chain integrity on events.jsonl.")
+    ] = False,
     limit: Annotated[int, typer.Option("--limit", help="Maximum events.")] = 200,
     json_out: Annotated[bool, typer.Option("--json", help="Emit JSON output.")] = False,
 ) -> None:
-    """List canonical history events."""
+    """List canonical history events or verify the tamper-evident hash chain."""
+    from caliper.history import verify_history_chain
+
     state = get_ctx(ctx)
     cfg = load_project_config_or_exit(state.project_root, json_out=json_out)
-    storage = JsonStorage(state.project_root / cfg.storage.directory)
+    cal_dir = state.project_root / cfg.storage.directory
+    storage = JsonStorage(cal_dir)
+
+    if verify:
+        import json
+
+        history_path = cal_dir / "history" / "events.jsonl"
+        cp_path = cal_dir / "history" / "checkpoint.json"
+        cp = json.loads(cp_path.read_text(encoding="utf-8")) if cp_path.is_file() else None
+        report = verify_history_chain(history_path, checkpoint=cp, project_root=cal_dir)
+        if json_out:
+            emit_json({"schema": HISTORY_JSON_SCHEMA, "command": "history.events.verify", **report})
+        elif report["ok"]:
+            typer.echo(
+                f"History chain OK (chained={report['chained_count']}, "
+                f"legacy={report['legacy_count']}, tip_seq={report['tip_seq']})."
+            )
+        else:
+            for brk in report["breaks"]:
+                typer.echo(f"Line {brk['line']} [{brk['kind']}]: {brk['message']}", err=True)
+        if not report["ok"]:
+            raise typer.Exit(code=int(ExitCode.VALIDATION_OR_CORRECTNESS_FAILURE))
+        return
+
     items = query_events(storage, event_type=event_type, limit=limit)
     if json_out:
         emit_json(
@@ -241,6 +269,42 @@ def history_events_cmd(
         return
     for ev in items:
         typer.echo(f"  - {ev.get('created_at')} [{ev.get('event')}]")
+
+
+@history_app.command("seal")
+def history_seal_cmd(
+    ctx: typer.Context,
+    output: Annotated[
+        str | None, typer.Option("--output", help="Path for portable checkpoint JSON.")
+    ] = None,
+    json_out: Annotated[bool, typer.Option("--json", help="Emit JSON output.")] = False,
+) -> None:
+    """Verify the hash chain and write a portable checkpoint JSON file."""
+    from pathlib import Path
+
+    from caliper.history import seal_checkpoint
+
+    state = get_ctx(ctx)
+    cfg = load_project_config_or_exit(state.project_root, json_out=json_out)
+    cal_dir = state.project_root / cfg.storage.directory
+    history_path = cal_dir / "history" / "events.jsonl"
+    out_path = Path(output) if output is not None else cal_dir / "history" / "checkpoint.json"
+    try:
+        cp = seal_checkpoint(history_path, out_path)
+    except ValueError as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(code=int(ExitCode.VALIDATION_OR_CORRECTNESS_FAILURE)) from exc
+    if json_out:
+        emit_json(
+            {
+                "schema": HISTORY_JSON_SCHEMA,
+                "command": "history.seal",
+                "output": str(out_path),
+                "checkpoint": cp,
+            }
+        )
+        return
+    typer.echo(f"Sealed checkpoint at {out_path} (seq={cp['seq']}, hash={cp['hash'][:12]}...).")
 
 
 @history_app.command("env-diff")

@@ -2,6 +2,24 @@
 
 All notable changes to this project are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- **FX1 / FX2:** Closed regression/analysis/baseline-label/monorepo/safety-matrix gaps; added retrospective audits, 6 split docs, CLI parity flags, and formal `EcosystemDetector` contract.
+- **G1 (MCP):** Optional `mcp>=2.0.0` stdio server (`caliper mcp serve`), config `1.6`.
+- **G2 (GitHub Actions):** `caliper report --format github-md`, composite `action.yml`, inactive example workflow, and live CI smoke workflow (`action-smoke.yml`).
+- **G3 (Skill installer):** Bundled `skills/caliper` in wheel (`caliper/_skill`) and added `caliper skill list|install|status|uninstall`.
+- **G4 (HTTP load testing):** `load` category, D-35 loopback/allowlist/caps/redirect safety (config `1.7`), `autocannon`/`k6`/`locust` adapters (D-40 `aggregate_percentiles=true`), managed server lifecycle, and injected-latency regression test.
+- **G5 (Dogfooding):** `benchmarks/caliper-self/` suite, evidence-based `budgets.yaml`, `self-bench.yml` workflow, `docs/dogfooding.md`, and `caliper benchmark validate --file`.
+- **L1–L4 (Ecosystems):** `scalene`, `memray`, `node-heap-prof` (live-verified on Node 22), JS/TS package-manager & TS runner helpers, `jmh`, `benchmarkdotnet`, `jfr` (live-verified on OpenJDK 21), `dotnet-trace` + shared Speedscope parser, `go-test-bench` & `go-pprof` (live-verified on Go 1.24.3), `google-benchmark`, `valgrind`, Rust build-profile inspection, and `samply` Firefox Profiler JSON parser.
+- **T1 (Calibration & MDE):** `caliper calibrate --machine`, seeded MDE simulation via real engine, `caliper budget suggest`, and budget-vs-MDE warnings.
+- **T2 (Process metrics):** Opt-in POSIX `os.wait4` metrics in `CommandRunner` and `BenchmarkDefinition.process_metrics`; recorded grandchild accounting & 200-run overhead measurements.
+- **T3 (Artifact size budgets):** `size` adapter registered in `AdapterRegistry` with `build_command`, safe globs, reproducible gzip, double-measure determinism check, and unit-parsed absolute thresholds on `PerformanceBudget`.
+- **T4 (Interleaved A/B):** `caliper benchmark ab` (detached Git worktrees + `WORKTREE` snapshot + `setup_command` + `ABRecord`), paired bootstrap stats, and 50-trial linear-drift simulation (`4%` paired vs `100%` sequential false alarms).
+- **T5 (Tamper-evident history):** SHA-256 hash chain (`caliper/history/chain.py`), legacy `chain_started` commitment, `caliper history seal`, `caliper history events --verify`, `caliper validate --checkpoint`, multiprocessing append test, and 50k-event timing (`1.53s`).
+- **I1–I4 (Analysis & UX):** Diagnostic `profile_diff`, `leak_check` estimator + Linux `/proc/<pid>/statm` sampler, read-only `caliper explain` / `caliper status`, and `caliper review` Git diff evidence reviewer.
+
 ## [2.0.0a1] - 2026-12-15
 
 First V2 Alpha release of the Caliper Python toolkit (`caliper-perf`).

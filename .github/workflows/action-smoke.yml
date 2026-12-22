@@ -1,0 +1,118 @@
+name: Action Smoke Test (G2)
+
+on:
+  push:
+    branches: ["v2/*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke-action:
+    name: Exercise composite action.yml and github-md summary
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Seed minimal .caliper fixture
+        run: |
+          python -m pip install --upgrade pip && pip install .
+          python - <<'PY'
+          import json
+          from datetime import UTC, datetime
+          from pathlib import Path
+          from caliper.benchmarking.models import (
+              BenchmarkRun,
+              BenchmarkStatus,
+              MetricDirection,
+              MetricSummary,
+              PercentileValue,
+              RawMetricSamples,
+              SamplingPlan,
+              SamplingValue,
+          )
+          from caliper.benchmarking.store import BenchmarkStore
+          from caliper.environment import capture_environment_record
+          from caliper.storage import JsonStorage
+
+          root = Path("smoke-proj")
+          cal = root / ".caliper"
+          storage = JsonStorage(cal)
+          storage.ensure_layout()
+          (cal / "config.yaml").write_text('schema_version: "1.7"\n', encoding="utf-8")
+          store = BenchmarkStore(storage)
+          env = capture_environment_record(root)
+          now = datetime.now(UTC)
+          plan = SamplingPlan(
+              warmup_iterations=SamplingValue(value=0, source="default"),
+              measurement_iterations=SamplingValue(value=25, source="default"),
+              minimum_samples=SamplingValue(value=20, source="default"),
+          )
+
+          def make(rid: str, vals: list[float]):
+              med = sorted(vals)[len(vals) // 2]
+              pv = PercentileValue(value=med, status="computed", min_required=20)
+              run = BenchmarkRun(
+                  id=rid,
+                  project_id="proj-smoke",
+                  definition_name="smoke-bench",
+                  definition_fingerprint="fp-smoke",
+                  status=BenchmarkStatus.COMPLETED,
+                  sampling_plan=plan,
+                  environment_id=env.id,
+                  started_at=now,
+                  ended_at=now,
+                  monotonic_duration_seconds=1.0,
+                  summaries={
+                      "duration_ms": MetricSummary(
+                          name="duration_ms",
+                          unit="ms",
+                          direction=MetricDirection.LOWER_IS_BETTER,
+                          count=len(vals),
+                          mean=med,
+                          median=med,
+                          p90=pv,
+                          p95=pv,
+                          p99=pv,
+                      )
+                  },
+              )
+              raw = RawMetricSamples(
+                  benchmark_id=rid,
+                  metric="duration_ms",
+                  unit="ms",
+                  samples=vals,
+              )
+              store.save_run(run, {"duration_ms": raw}, env=env)
+              return run
+
+          b_run = make("run-smoke-base", [100.0 + (i % 3) * 0.1 for i in range(25)])
+          make("run-smoke-cand", [102.0 + (i % 3) * 0.1 for i in range(25)])
+          store.save_baseline(b_run, label="main", replace=True)
+          PY
+
+      - name: Run Caliper composite action
+        id: caliper_action
+        uses: ./
+        with:
+          python-version: "3.12"
+          install-spec: "."
+          mode: committed
+          policy: warning
+          comment: "false"
+          upload-artifacts: "true"
+          working-directory: smoke-proj
+
+      - name: Verify action outputs and summary markdown
+        run: |
+          echo "verdict=${{ steps.caliper_action.outputs.verdict }}"
+          echo "exit-code=${{ steps.caliper_action.outputs.exit-code }}"
+          test -f smoke-proj/caliper-regression.json
+          test -f smoke-proj/caliper-summary.md
+          grep -q "<!-- caliper-summary -->" smoke-proj/caliper-summary.md

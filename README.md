@@ -18,8 +18,9 @@
 
 ## Current status
 
-- **Toolkit (`caliper-perf` `2.0.0rc1`):** complete on `main` (`init`, `inspect`, `integrations`, `benchmark`, `baseline`, `profile`, `compare`, `regression`, `optimise`, `history`, `report`, `validate`, `doctor`). Core suite passes on Linux, macOS, and Windows across Python `3.11`–`3.13` (see [docs/release/CI-RESULTS.md](docs/release/CI-RESULTS.md)).
-- **Agent Skill (`skills/caliper/`):** portable, Markdown-only skill with zero runtime dependencies and static package validation (`29/29` checks).
+- **Toolkit (`caliper-perf` `2.0.0rc1`, config schema `1.7`):** `init`, `inspect`, `integrations`, `benchmark` (`run`, `new`, `validate [--file]`, `ab`, `adapters`), `baseline`, `budget`, `calibrate`, `profile`, `compare`, `regression`, `optimise`, `history` (`events --verify`, `seal`, `trends`, `prune`, `reindex`), `report` (`--format github-md`), `explain`, `status`, `review`, `mcp`, `skill`, `validate [--checkpoint]`, `doctor`. Core suite runs on Linux, macOS, and Windows across Python `3.11`–`3.13` (see [docs/release/CI-RESULTS.md](docs/release/CI-RESULTS.md)).
+- **Ecosystems & adapters:** Python (`cProfile`, `tracemalloc`, `py-spy`, `scalene`, `memray`, `pytest-benchmark`, `pyperf`), JS/TS (`node-cpuprof`, `node-heap-prof`, `benchmarkjs`, `node-protocol`, package-manager & TS runner detection), Java (`jmh`, `jfr`), C# (`benchmarkdotnet`, `dotnet-trace`), Go (`go-test-bench`, `go-pprof`), C/C++ (`google-benchmark`, `perf`, `valgrind`), Rust (`criterion`, `cargo-flamegraph`, `samply`, build-profile check), HTTP load (`autocannon`, `k6`, `locust`), and deterministic artifact sizes (`size`).
+- **Agent Skill (`skills/caliper/`):** portable, Markdown-only skill bundled inside the wheel (`caliper skill install`) with static package validation (`29/29` checks).
 - **Release readiness:** see [docs/release/V2-GATES.md](docs/release/V2-GATES.md) for verified vs `NOT VERIFIED` gates (live agent host checklists, real external profilers/benchmark tools, and PyPI publishing) and [docs/release/RELEASING.md](docs/release/RELEASING.md) for maintainer steps.
 
 ## Quick start (toolkit)

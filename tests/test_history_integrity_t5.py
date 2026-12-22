@@ -111,3 +111,67 @@ def test_legacy_region_and_record_hash_and_seal(tmp_path: Path) -> None:
     history.write_text(history.read_text() + "{broken\n", encoding="utf-8")
     with pytest.raises(ValueError, match="broken history chain"):
         seal_checkpoint(history, tmp_path / "bad-seal.json")
+
+
+def _mp_append_worker(args: tuple[str, str, int, int]) -> None:
+    from caliper.storage import FileLock
+
+    history_s, lock_s, worker_id, n = args
+    history_p = Path(history_s)
+    lock_p = Path(lock_s)
+    for i in range(n):
+        lock = FileLock(lock_p, timeout_seconds=10.0, poll_interval=0.005)
+        lock.acquire()
+        try:
+            append_chained_event(
+                history_p,
+                {"event": "mp_test", "worker": worker_id, "idx": i},
+            )
+        finally:
+            lock.release()
+
+
+def test_multiprocessing_appends_and_cli_seal_verify(tmp_path: Path) -> None:
+    import multiprocessing
+
+    from typer.testing import CliRunner
+
+    from caliper.cli import app
+
+    cal = tmp_path / ".caliper"
+    (cal / "history").mkdir(parents=True)
+    (cal / "config.yaml").write_text('schema_version: "1.7"\n', encoding="utf-8")
+    history = cal / "history" / "events.jsonl"
+    lock_file = cal / "history" / "chain.lock"
+
+    ctx = multiprocessing.get_context("spawn")
+    with ctx.Pool(processes=4) as pool:
+        pool.map(_mp_append_worker, [(str(history), str(lock_file), w, 15) for w in range(4)])
+
+    res = verify_history_chain(history)
+    assert res["ok"] is True
+    assert res["chained_count"] == 60
+
+    cli = CliRunner()
+    portable_cp = tmp_path / "portable-cp.json"
+    seal_res = cli.invoke(
+        app, ["--project", str(tmp_path), "history", "seal", "--output", str(portable_cp)]
+    )
+    assert seal_res.exit_code == 0, seal_res.output
+    assert portable_cp.is_file()
+
+    verify_res = cli.invoke(app, ["--project", str(tmp_path), "history", "events", "--verify"])
+    assert verify_res.exit_code == 0, verify_res.output
+
+    val_ok = cli.invoke(
+        app, ["--project", str(tmp_path), "validate", "--checkpoint", str(portable_cp)]
+    )
+    assert val_ok.exit_code == 0, val_ok.output
+
+    # Delete last line and confirm `validate --checkpoint` catches truncation (exit 5)
+    lines = history.read_text(encoding="utf-8").splitlines()
+    history.write_text("\n".join(lines[:-1]) + "\n", encoding="utf-8")
+    val_bad = cli.invoke(
+        app, ["--project", str(tmp_path), "validate", "--checkpoint", str(portable_cp)]
+    )
+    assert val_bad.exit_code == 5

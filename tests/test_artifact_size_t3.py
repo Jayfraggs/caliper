@@ -54,9 +54,13 @@ def test_measure_artifact_glob_safe_and_reproducible(tmp_path: Path) -> None:
     outside = tmp_path.parent / f"{tmp_path.name}-outside.txt"
     outside.write_text("secret", encoding="utf-8")
     try:
-        (dist / "escape.txt").symlink_to(outside)
-        with pytest.raises(ValueError, match="escapes project root"):
-            measure_artifact_glob(tmp_path, "dist/escape.txt")
+        try:
+            (dist / "escape.txt").symlink_to(outside)
+        except OSError:
+            pass  # Unprivileged symlinks may be disallowed on Windows runners.
+        else:
+            with pytest.raises(ValueError, match="escapes project root"):
+                measure_artifact_glob(tmp_path, "dist/escape.txt")
     finally:
         outside.unlink(missing_ok=True)
 
@@ -98,3 +102,47 @@ def test_evaluate_deterministic_comparison_thresholds_and_env() -> None:
     assert BenchmarkCategory.ARTIFACT == "artifact"
     assert BenchmarkAdapterName.SIZE == "size"
     assert MetricSpec(name="bundle.size_bytes", unit="B", deterministic=True).deterministic is True
+
+
+def test_size_adapter_registered_and_budget_abs_units(tmp_path: Path) -> None:
+    from caliper.benchmarking.adapters import AdapterRegistry
+    from caliper.benchmarking.executor import BenchmarkExecutor
+    from caliper.benchmarking.models import ArtifactSpec, BenchmarkDefinition
+    from caliper.config import CaliperConfig
+    from caliper.regression.models import PerformanceBudget
+
+    assert AdapterRegistry().get("size").name == "size"
+
+    budget = PerformanceBudget(
+        benchmark="bundle",
+        metric="bundle.size_bytes",
+        warning_pct=2.0,
+        failure_pct=5.0,
+        warning_threshold_absolute="10KiB",  # type: ignore[arg-type]
+        failure_threshold_absolute="20KiB",  # type: ignore[arg-type]
+    )
+    assert budget.warning_abs == 10 * 1024
+    assert budget.failure_abs == 20 * 1024
+
+    cal_dir = tmp_path / ".caliper"
+    cal_dir.mkdir()
+    dist = tmp_path / "dist"
+    dist.mkdir()
+    (dist / "app.js").write_bytes(b"a" * 4096)
+
+    import sys
+
+    defn = BenchmarkDefinition(
+        name="bundle-size",
+        category=BenchmarkCategory.ARTIFACT,
+        adapter=BenchmarkAdapterName.SIZE,
+        command=[sys.executable, "-c", "pass"],
+        artifacts=[ArtifactSpec(name="bundle", path="dist/*.js")],
+        minimum_samples=1,
+        measurement_iterations=1,
+        warmup_iterations=0,
+    )
+    run = BenchmarkExecutor(tmp_path, CaliperConfig()).run_definition(defn, project_id="proj-size")
+    assert run.status.value == "completed"
+    assert run.summaries["bundle.size_bytes"].median == 4096.0
+    assert run.summaries["bundle.file_count"].median == 1.0

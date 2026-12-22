@@ -13,3 +13,14 @@ Interleaved A/B measurement alternates baseline (`A`) and candidate (`B`) in pai
 
 - Interleaving cancels **slow drift** between rounds, but does **not** eliminate shared CPU/OS caches, build artifact differences, or CPU frequency scaling.
 - Rounds are assumed roughly exchangeable.
+
+## CLI Usage
+
+```bash
+caliper benchmark ab --name my-bench --baseline-ref HEAD~1 --candidate-ref WORKTREE --rounds 5 --seed 42
+```
+
+## Measured Linear-Drift Simulation (50 seeded trials, 20 rounds, +1.5%/slot drift, σ=0.5)
+
+- **Interleaved paired bootstrap:** `2/50` (`4%`) false alarms (near nominal 5% alpha).
+- **Sequential unpaired bootstrap:** `50/50` (`100%`) false alarms.

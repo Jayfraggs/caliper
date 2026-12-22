@@ -2,10 +2,7 @@
 
 from __future__ import annotations
 
-import os
 import socket
-import subprocess
-import sys
 import time
 import urllib.error
 import urllib.request
@@ -13,8 +10,9 @@ from collections.abc import Generator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
-from caliper.execution.runner import _kill_process_tree
+from caliper.execution import spawn_managed_process, terminate_managed_process
 
 
 class LoadServerError(RuntimeError):
@@ -52,10 +50,7 @@ def _http_is_ready(url: str, timeout: float = 0.5) -> bool:
         return False
 
 
-def wait_for_ready(
-    proc: subprocess.Popen[bytes],
-    probe: ReadyProbe,
-) -> None:
+def wait_for_ready(proc: Any, probe: ReadyProbe) -> None:
     """Poll until the server passes its readiness probe, exits early, or times out."""
     deadline = time.monotonic() + probe.timeout_seconds
     while time.monotonic() < deadline:
@@ -76,7 +71,7 @@ def wait_for_ready(
     )
 
 
-def assert_server_alive(proc: subprocess.Popen[bytes]) -> None:
+def assert_server_alive(proc: Any) -> None:
     """Classify a server that died mid-run as `failed` instead of valid measurements."""
     rc = proc.poll()
     if rc is not None:
@@ -93,8 +88,8 @@ def managed_server(
     cwd: Path,
     probe: ReadyProbe,
     env: Mapping[str, str] | None = None,
-) -> Generator[subprocess.Popen[bytes], None, None]:
-    """Start a server subprocess (`shell=False`), wait for readiness, and tree-kill on exit."""
+) -> Generator[Any, None, None]:
+    """Start a server via `caliper.execution`, wait for readiness, and tree-kill on exit."""
     if not argv:
         raise ValueError("server_command must be a non-empty argv sequence.")
     if probe.tcp_port is not None and _tcp_is_open(probe.tcp_host, probe.tcp_port):
@@ -103,34 +98,9 @@ def managed_server(
             kind="port_conflict",
         )
 
-    popen_env = os.environ.copy()
-    if env:
-        popen_env.update(env)
-
-    creationflags = 0
-    start_new_session = False
-    if sys.platform == "win32":  # pragma: no cover - Windows-specific
-        creationflags = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
-    else:
-        start_new_session = True
-
-    proc = subprocess.Popen(
-        list(argv),
-        cwd=str(cwd),
-        env=popen_env,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-        shell=False,
-        start_new_session=start_new_session,
-        creationflags=creationflags,
-    )
+    proc = spawn_managed_process(argv, cwd=cwd, env=env)
     try:
         wait_for_ready(proc, probe)
         yield proc
     finally:
-        _kill_process_tree(proc)
-        try:
-            proc.wait(timeout=5.0)
-        except subprocess.TimeoutExpired:
-            proc.kill()
-            proc.wait(timeout=2.0)
+        terminate_managed_process(proc)

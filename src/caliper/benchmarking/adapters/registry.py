@@ -17,6 +17,7 @@ from caliper.benchmarking.adapters.load_adapters import (
 )
 from caliper.benchmarking.adapters.pyperf_adapter import PyperfAdapter
 from caliper.benchmarking.adapters.pytest_bench import PytestBenchmarkAdapter
+from caliper.benchmarking.size_adapter import SizeAdapter
 from caliper.models import CapabilityResult, CapabilityStatus
 
 DEFERRED_ADAPTERS: dict[str, str] = {}
@@ -39,6 +40,7 @@ class AdapterRegistry:
             AutocannonAdapter(),
             K6Adapter(),
             LocustAdapter(),
+            SizeAdapter(),
         ):
             self._adapters[ad.name] = ad
 

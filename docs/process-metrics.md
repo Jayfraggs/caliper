@@ -21,3 +21,12 @@ Caliper supports opt-in OS-level resource metrics inside [`CommandRunner.run(...
 - **Peak RSS units:** [`normalize_ru_maxrss`](../src/caliper/execution/process_metrics.py) multiplies by `1024` on Linux/other POSIX (`ru_maxrss_kib`) and keeps bytes directly on macOS (`ru_maxrss_bytes`).
 - **Peak RSS includes runtime overhead:** Shared libraries, interpreter startup, and page cache are included; RSS is **not** heap used.
 - **Formatting:** Use `format_bytes_human` for human output (`KiB`/`MiB`/`GiB`); JSON stays in raw bytes.
+- **Definition wiring:** Request opt-in metrics in `BenchmarkDefinition.process_metrics` (e.g., `process_metrics: ["peak_rss_bytes", "cpu_user_seconds"]`). Recorded with warmup separation via `BenchmarkExecutor`.
+
+## Empirical Measurements (Linux devbox, Python 3.12.16)
+
+- **Grandchild accounting (`os.wait4`):** Spawning a child that waited on a grandchild allocating `80 MiB` reported **`peak_rss_bytes = 91,226,112` (`87.00 MiB`)** — waited-for grandchildren **are** included in Linux `ru_maxrss`.
+- **200-run collection overhead (`python -c pass`):**
+  - `collect_process_metrics=False`: `6.763s` (`33.82 ms/run`)
+  - `collect_process_metrics=True`: `5.680s` (`28.40 ms/run`)
+  - Delta: `-5.41 ms/run` (within normal process-spawn jitter; negligible compared to subprocess startup).

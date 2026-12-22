@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import random
 import shutil
-import subprocess
 from collections.abc import Generator, Sequence
 from contextlib import contextmanager
 from pathlib import Path
@@ -12,6 +11,7 @@ from typing import Any, Literal
 
 from caliper.benchmarking.models import MetricDirection
 from caliper.benchmarking.statistics import percentile_r7
+from caliper.execution import CommandRunner, ExecutionClassification
 
 Side = Literal["A", "B"]
 
@@ -95,6 +95,14 @@ def _worktrees_root(repo_root: Path) -> Path:
     return repo_root / ".caliper" / "cache" / "worktrees"
 
 
+def _remove_if_empty(directory: Path) -> None:
+    try:
+        if directory.is_dir() and not any(directory.iterdir()):
+            directory.rmdir()
+    except OSError:
+        pass
+
+
 def cleanup_stale_ab_worktrees(repo_root: Path) -> int:
     """Remove stale directories strictly inside `.caliper/cache/worktrees/` and prune Git."""
     root = _worktrees_root(repo_root)
@@ -104,13 +112,7 @@ def cleanup_stale_ab_worktrees(repo_root: Path) -> int:
             if child.is_dir():
                 shutil.rmtree(child, ignore_errors=True)
                 removed += 1
-    subprocess.run(
-        ["git", "worktree", "prune"],
-        cwd=repo_root,
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-        check=False,
-    )
+    CommandRunner(repo_root).run(["git", "worktree", "prune"])
     return removed
 
 
@@ -125,29 +127,59 @@ def detached_ab_worktree(
     """Check out `ref` in a detached worktree under `.caliper/cache/worktrees/`."""
     wt_dir = _worktrees_root(repo_root) / ab_id / side
     wt_dir.parent.mkdir(parents=True, exist_ok=True)
-    subprocess.run(
-        ["git", "worktree", "add", "--detach", str(wt_dir), ref],
-        cwd=repo_root,
-        check=True,
-        capture_output=True,
-        text=True,
-    )
+    runner = CommandRunner(repo_root)
+    res = runner.run(["git", "worktree", "add", "--detach", str(wt_dir), ref])
+    if res.classification != ExecutionClassification.OK:
+        _remove_if_empty(wt_dir.parent)
+        raise RuntimeError(f"git worktree add failed for ref {ref!r}: {res.stderr.strip()}")
     try:
         yield wt_dir
     finally:
-        subprocess.run(
-            ["git", "worktree", "remove", "--force", str(wt_dir)],
-            cwd=repo_root,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            check=False,
-        )
+        runner.run(["git", "worktree", "remove", "--force", str(wt_dir)])
         if wt_dir.exists():
             shutil.rmtree(wt_dir, ignore_errors=True)
-        subprocess.run(
-            ["git", "worktree", "prune"],
-            cwd=repo_root,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            check=False,
-        )
+        _remove_if_empty(wt_dir.parent)
+        runner.run(["git", "worktree", "prune"])
+
+
+@contextmanager
+def snapshot_worktree(
+    repo_root: Path,
+    *,
+    ab_id: str,
+    side: Side = "B",
+    max_total_bytes: int = 256 * 1024 * 1024,
+) -> Generator[Path, None, None]:
+    """Snapshot current working tree regular files via `git ls-files -co --exclude-standard`."""
+    snap_dir = _worktrees_root(repo_root) / ab_id / f"{side}_worktree"
+    snap_dir.mkdir(parents=True, exist_ok=True)
+    root_resolved = repo_root.resolve()
+    try:
+        ls = CommandRunner(repo_root).run(["git", "ls-files", "-co", "--exclude-standard"])
+        if ls.classification != ExecutionClassification.OK:
+            raise RuntimeError(f"git ls-files failed: {ls.stderr.strip()}")
+        copied_bytes = 0
+        for rel in ls.stdout.splitlines():
+            if not rel.strip():
+                continue
+            src = repo_root / rel
+            if src.is_symlink() or not src.is_file():
+                continue
+            try:
+                src.resolve().relative_to(root_resolved)
+            except ValueError:
+                continue
+            size = src.stat().st_size
+            if copied_bytes + size > max_total_bytes:
+                raise RuntimeError(
+                    f"WORKTREE snapshot exceeded max_total_bytes ({max_total_bytes})."
+                )
+            dst = snap_dir / rel
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(src, dst)
+            copied_bytes += size
+        yield snap_dir
+    finally:
+        if snap_dir.exists():
+            shutil.rmtree(snap_dir, ignore_errors=True)
+        _remove_if_empty(snap_dir.parent)
