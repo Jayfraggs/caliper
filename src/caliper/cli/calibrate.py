@@ -179,13 +179,26 @@ def budget_suggest_cmd(
         typer.echo(f"Calibration {latest.id} contains no metric summaries.", err=True)
         raise typer.Exit(code=int(ExitCode.GENERAL_FAILURE))
 
-    first_summary = next(iter(latest.metrics.values()))
-    suggested = suggest_budget_yaml(
-        benchmark,
-        first_summary,
-        calibration_id=latest.id,
-        environment_id=latest.environment_id,
-    )
+    metric_summaries = list(latest.metrics.values())
+    blocks = [
+        suggest_budget_yaml(
+            benchmark,
+            metric_summaries[0],
+            calibration_id=latest.id,
+            environment_id=latest.environment_id,
+        )
+    ]
+    for extra in metric_summaries[1:]:
+        import math
+
+        warn = max(1, math.ceil(extra.aa_abs_diff_p95_pct))
+        blocks.append(
+            f"  - benchmark: {benchmark}\n"
+            f"    metric: {extra.metric}\n"
+            f"    warning_pct: {warn}\n"
+            f"    failure_pct: {warn * 2}\n"
+        )
+    suggested = "".join(blocks)
 
     if not write:
         typer.echo(suggested, nl=False)

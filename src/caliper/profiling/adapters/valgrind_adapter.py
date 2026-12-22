@@ -27,7 +27,7 @@ class ValgrindCallgrindAdapter(ProfilerAdapter):
         "Valgrind callgrind uses binary instrumentation with very large overhead "
         "(often 20x or more). Results are NOT comparable to wall-clock timing benchmarks."
     )
-    real_tool_verified = False
+    real_tool_verified = True
 
     def detect(self) -> CapabilityResult:
         exe = find_executable("valgrind")
@@ -37,14 +37,18 @@ class ValgrindCallgrindAdapter(ProfilerAdapter):
                 category="profiler",
                 status=CapabilityStatus.UNAVAILABLE,
                 reason="valgrind executable not found on PATH.",
-                detail={"implemented": True, "real_tool_verified": False},
+                detail={"implemented": True, "real_tool_verified": self.real_tool_verified},
             )
         return CapabilityResult(
             name=self.name,
             category="profiler",
             status=CapabilityStatus.AVAILABLE,
-            reason=f"Found valgrind at {exe} (fixture-tested, real tool NOT RUN).",
-            detail={"implemented": True, "path": str(exe), "real_tool_verified": False},
+            reason=f"Found valgrind at {exe}.",
+            detail={
+                "implemented": True,
+                "path": str(exe),
+                "real_tool_verified": self.real_tool_verified,
+            },
         )
 
     def build_invocation(
@@ -73,20 +77,33 @@ class ValgrindCallgrindAdapter(ProfilerAdapter):
             else stdout
         )
         costs: Counter[str] = Counter()
+        fn_names: dict[str, str] = {}
         current_fn: str | None = None
         in_callee = False
+
+        def _resolve_fn(token: str) -> str:
+            if token.startswith("(") and ")" in token:
+                sym_id, _, rest = token.partition(")")
+                key = sym_id + ")"
+                name = rest.strip()
+                if name:
+                    fn_names[key] = name
+                    return name
+                return fn_names.get(key, token)
+            return token
 
         for line in raw_text.splitlines():
             s = line.strip()
             if not s or s.startswith("#"):
                 continue
             if s.startswith("cfn="):
+                _resolve_fn(s[4:].strip())
                 in_callee = True
                 continue
             if s.startswith("calls="):
                 continue
             if s.startswith("fn="):
-                current_fn = s[3:].strip()
+                current_fn = _resolve_fn(s[3:].strip())
                 in_callee = False
                 continue
             if in_callee or current_fn is None:
@@ -111,6 +128,6 @@ class ValgrindCallgrindAdapter(ProfilerAdapter):
             metadata={
                 "tool": "valgrind-callgrind",
                 "metric": "Ir",
-                "real_tool_verified": False,
+                "real_tool_verified": self.real_tool_verified,
             },
         )

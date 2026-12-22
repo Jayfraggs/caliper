@@ -244,6 +244,7 @@ def summarize_samples(
     direction: MetricDirection = MetricDirection.LOWER_IS_BETTER,
     bootstrap_seed: int = 42,
     bootstrap_resamples: int = 2000,
+    deterministic: bool = False,
 ) -> MetricSummary:
     """Compute full descriptive stats, withheld percentiles, CIs, and outlier flags."""
     vals = _validate_samples(samples)
@@ -252,7 +253,11 @@ def summarize_samples(
     def _withheld(min_req: int) -> PercentileValue:
         return PercentileValue(
             value=None,
-            status="insufficient_samples_for_percentile",
+            status=(
+                "not_applicable_deterministic"
+                if deterministic
+                else "insufficient_samples_for_percentile"
+            ),
             min_required=min_req,
         )
 
@@ -262,6 +267,7 @@ def summarize_samples(
             unit=unit,
             direction=direction,
             count=0,
+            deterministic=deterministic,
             p90=_withheld(10),
             p95=_withheld(20),
             p99=_withheld(100),
@@ -274,12 +280,13 @@ def summarize_samples(
     min_v = sorted_vals[0]
     max_v = sorted_vals[-1]
 
-    if n == 1:
+    if deterministic or n == 1:
         return MetricSummary(
             name=name,
             unit=unit,
             direction=direction,
-            count=1,
+            count=n,
+            deterministic=deterministic,
             mean=mean,
             median=median,
             stddev=None,
@@ -291,7 +298,11 @@ def summarize_samples(
             p90=_withheld(10),
             p95=_withheld(20),
             p99=_withheld(100),
-            note="stddev/cv/mad/iqr not computable for n=1",
+            note=(
+                "not_applicable_deterministic"
+                if deterministic
+                else "stddev/cv/mad/iqr not computable for n=1"
+            ),
         )
 
     cv = (stddev / abs(mean)) if (stddev is not None and mean != 0.0) else None

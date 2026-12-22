@@ -172,9 +172,18 @@ def build_review_report(
             except (OSError, json.JSONDecodeError):
                 continue
             eid = str(exp.get("id", p.stem))
+            dec = exp.get("decision")
+            dec_reason = exp.get("decision_reason")
             for raw_f in exp.get("changed_files", []):
                 norm_f = _posix_rel(str(raw_f))
                 if norm_f in changed_set:
+                    exp_summary = (
+                        f"Earlier experiment {eid} touched `{norm_f}` "
+                        f"(state={exp.get('state', 'unknown')}"
+                        + (f", decision={dec}" if dec else "")
+                        + (f": {dec_reason}" if dec_reason else "")
+                        + ")."
+                    )
                     evidenced_files.add(norm_f)
                     items.append(
                         {
@@ -182,13 +191,37 @@ def build_review_report(
                             "label": "evidence",
                             "file": norm_f,
                             "source_ids": [eid],
-                            "summary": (
-                                f"Earlier experiment {eid} touched `{norm_f}` "
-                                f"(state={exp.get('state', 'unknown')})."
-                            ),
+                            "summary": exp_summary,
                             "next_command": f"caliper optimise show {eid}",
                         }
                     )
+
+    # 3b. Latest regression verdicts for referenced benchmarks (evidence)
+    reg_dir = cal_dir / "regressions"
+    bench_refs = {it["source_ids"][0] for it in items if it["kind"] == "benchmark_reference"}
+    if bench_refs and reg_dir.is_dir():
+        latest_verdicts: dict[str, dict[str, Any]] = {}
+        for p in sorted(reg_dir.glob("cmp-*.json")):
+            try:
+                rec = json.loads(p.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError):
+                continue
+            bname = str(rec.get("benchmark") or "")
+            if bname in bench_refs:
+                latest_verdicts[bname] = rec
+        for bname, rec in sorted(latest_verdicts.items()):
+            cid = str(rec.get("comparison_id", "unknown"))
+            verdict = str(rec.get("verdict", "UNKNOWN"))
+            items.append(
+                {
+                    "kind": "regression_verdict",
+                    "label": "evidence",
+                    "file": "",
+                    "source_ids": [cid, bname],
+                    "summary": f"Latest regression verdict for `{bname}` is {verdict} ({cid}).",
+                    "next_command": f"caliper explain {cid}",
+                }
+            )
 
     # 4. Conservative risk signals (reusing experiments.risk)
     risk_tier, risk_flags, risk_warnings = inspect_diff_escalations(changed_files, diff_text)
@@ -204,7 +237,10 @@ def build_review_report(
             }
         )
 
+    items.sort(key=lambda it: (0 if it["label"] == "evidence" else 1, it["kind"], it["file"]))
     no_evidence_files = [f for f in changed_files if f not in evidenced_files]
+    evidence_count = sum(1 for it in items if it["label"] == "evidence")
+    heuristic_count = sum(1 for it in items if it["label"] == "heuristic")
 
     return {
         "schema": REVIEW_SCHEMA,
@@ -212,6 +248,13 @@ def build_review_report(
         "base": base_ref,
         "head": head,
         "truncated": truncated,
+        "summary": {
+            "files_changed": len(entries),
+            "evidence_items": evidence_count,
+            "heuristic_items": heuristic_count,
+            "no_evidence_files": len(no_evidence_files),
+            "risk_tier": risk_tier.value,
+        },
         "changed_files": entries,
         "risk_tier": risk_tier.value,
         "risk_flags": risk_flags,

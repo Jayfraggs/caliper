@@ -92,14 +92,22 @@ def explain_regression_dict(rec: dict[str, Any]) -> dict[str, Any]:
     cid = str(rec.get("comparison_id", "unknown"))
     verdict = str(rec.get("verdict", "INCONCLUSIVE"))
     metric = str(rec.get("metric", "unknown"))
-    change = rec.get("change_interval") or {}
+    change = rec.get("interval") or rec.get("change_interval") or {}
     pt = change.get("point_pct")
     lo = change.get("lower_pct")
     hi = change.get("upper_pct")
-    env_status = str(rec.get("environment_status", "unknown"))
+    env_comp = rec.get("environment_comparability")
+    if isinstance(env_comp, dict):
+        env_status = str(env_comp.get("status", "unknown"))
+    else:
+        env_status = str(env_comp or rec.get("environment_status") or "unknown")
     raw_reasons = [str(r) for r in rec.get("reasons", [])]
-    b_n = rec.get("baseline_sample_count")
-    c_n = rec.get("candidate_sample_count")
+    b_n = rec.get("baseline_samples")
+    if b_n is None:
+        b_n = rec.get("baseline_sample_count")
+    c_n = rec.get("candidate_samples")
+    if c_n is None:
+        c_n = rec.get("candidate_sample_count")
 
     if verdict == "PASS":
         summary = f"{cid} ({metric}): PASS — evidence supports no regression beyond threshold."
@@ -242,6 +250,8 @@ def build_status_report(
                 parse_errors.append(f"{p.name}: {exc}")
 
     for name, info in sorted(latest_runs.items()):
+        age = _parse_iso_age_days(info.get("started_at"))
+        info["age_days"] = round(age, 1) if age is not None else None
         if info["status"] in {"failed", "interrupted", "timed_out", "correctness_failed"}:
             attention.append(
                 {
@@ -252,15 +262,19 @@ def build_status_report(
             )
 
     bl_root = cal_dir / "baselines"
+    baselined_names: set[str] = set()
     if bl_root.is_dir():
         for p in sorted(bl_root.rglob("*.json")):
             try:
                 rec = json.loads(p.read_text(encoding="utf-8"))
+                bname = rec.get("benchmark_name")
+                if bname:
+                    baselined_names.add(str(bname))
                 age = _parse_iso_age_days(rec.get("created_at"))
                 baselines.append(
                     {
                         "id": rec.get("id", p.stem),
-                        "benchmark_name": rec.get("benchmark_name"),
+                        "benchmark_name": bname,
                         "label": rec.get("label"),
                         "age_days": round(age, 1) if age is not None else None,
                     }
@@ -269,11 +283,51 @@ def build_status_report(
                     attention.append(
                         {
                             "kind": "stale_baseline",
-                            "target": str(rec.get("benchmark_name") or p.stem),
+                            "target": str(bname or p.stem),
                             "message": (
                                 f"Baseline {rec.get('id', p.stem)} is {age:.1f} days old "
                                 f"(> {stale_baseline_days}d)."
                             ),
+                        }
+                    )
+            except (OSError, json.JSONDecodeError) as exc:
+                parse_errors.append(f"{p.name}: {exc}")
+
+    # Check missing budgets for baselined benchmarks
+    budgets_file = cal_dir / "budgets.yaml"
+    budgeted_names: set[str] = set()
+    if budgets_file.is_file():
+        try:
+            import yaml
+
+            bdoc = yaml.safe_load(budgets_file.read_text(encoding="utf-8")) or {}
+            for entry in bdoc.get("performance_budgets", []) or []:
+                if isinstance(entry, dict) and entry.get("benchmark"):
+                    budgeted_names.add(str(entry["benchmark"]))
+        except (OSError, ValueError, TypeError):
+            pass
+    for bname in sorted(baselined_names - budgeted_names):
+        attention.append(
+            {
+                "kind": "missing_budget",
+                "target": bname,
+                "message": f"Baselined benchmark {bname!r} has no performance budget.",
+            }
+        )
+
+    # Check awaiting-approval / in-progress experiments
+    exp_dir = cal_dir / "experiments"
+    if exp_dir.is_dir():
+        for p in sorted(exp_dir.glob("exp-*.json")):
+            try:
+                rec = json.loads(p.read_text(encoding="utf-8"))
+                st = str(rec.get("state") or rec.get("status") or "")
+                if st in {"awaiting_approval", "proposed", "running"}:
+                    attention.append(
+                        {
+                            "kind": "experiment_pending",
+                            "target": str(rec.get("id", p.stem)),
+                            "message": f"Experiment {rec.get('id', p.stem)} is in state={st}.",
                         }
                     )
             except (OSError, json.JSONDecodeError) as exc:
@@ -304,8 +358,15 @@ def build_status_report(
                 parse_errors.append(f"{p.name}: {exc}")
 
     history_path = cal_dir / "history" / "events.jsonl"
+    cp_path = cal_dir / "history" / "checkpoint.json"
+    checkpoint: dict[str, Any] | None = None
+    if cp_path.is_file():
+        try:
+            checkpoint = json.loads(cp_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            parse_errors.append(f"checkpoint.json: {exc}")
     if history_path.is_file():
-        chain = verify_history_chain(history_path, project_root=cal_dir)
+        chain = verify_history_chain(history_path, checkpoint=checkpoint, project_root=cal_dir)
         if not chain["ok"]:
             attention.append(
                 {
@@ -331,17 +392,58 @@ def build_status_report(
     }
 
 
+def explain_experiment_dict(rec: dict[str, Any]) -> dict[str, Any]:
+    """Build deterministic `caliper.explain/1` from an experiment JSON dict."""
+    eid = str(rec.get("id", "unknown"))
+    state = str(rec.get("state") or rec.get("status") or "unknown")
+    decision = rec.get("decision")
+    reason = str(rec.get("decision_reason") or f"Recorded experiment state is {state}.")
+    return {
+        "schema": EXPLAIN_SCHEMA,
+        "summary": f"Experiment {eid}: state={state}"
+        + (f", decision={decision}" if decision else ""),
+        "reasons": [reason],
+        "evidence": [f"experiment_id={eid}", f"state={state}"],
+        "what_would_change": [],
+        "next_steps": ["caliper optimise list"],
+        "sources": [eid],
+    }
+
+
+def explain_profile_dict(rec: dict[str, Any]) -> dict[str, Any]:
+    """Build deterministic `caliper.explain/1` from a profile JSON dict."""
+    pid = str(rec.get("id", "unknown"))
+    tool = str(rec.get("tool", "unknown"))
+    status = str(rec.get("status", "unknown"))
+    top = rec.get("top_functions") or []
+    top_names = [str(f.get("name", "")) for f in top[:3] if isinstance(f, dict)]
+    return {
+        "schema": EXPLAIN_SCHEMA,
+        "summary": f"Profile {pid} ({tool}): status={status}.",
+        "reasons": [
+            f"Top frames: {', '.join(top_names)}." if top_names else "No parsed frames recorded."
+        ],
+        "evidence": [f"profile_id={pid}", f"tool={tool}", f"status={status}"],
+        "what_would_change": [],
+        "next_steps": [f"caliper report --kind profile --id {pid}"],
+        "sources": [pid],
+    }
+
+
 def explain_cmd(
     ctx: typer.Context,
     target: Annotated[
-        str | None, typer.Argument(help="Comparison ID, run ID, or `latest`.")
+        str | None, typer.Argument(help="Comparison/run/experiment/profile ID, or `latest`.")
+    ] = None,
+    benchmark: Annotated[
+        str | None, typer.Option("--benchmark", help="Explain latest run/verdict for a benchmark.")
     ] = None,
     exit_code: Annotated[
         int | None, typer.Option("--exit-code", help="Explain a Caliper exit code (0-9).")
     ] = None,
     json_out: Annotated[bool, typer.Option("--json", help="Emit JSON output.")] = False,
 ) -> None:
-    """Deterministically explain a verdict, run, or exit code from stored fields."""
+    """Deterministically explain a verdict, run, experiment, profile, or exit code."""
     state = get_ctx(ctx)
     if exit_code is not None:
         payload = explain_exit_code(exit_code)
@@ -351,21 +453,47 @@ def explain_cmd(
         found: dict[str, Any] | None = None
 
         reg_dir = cal_dir / "regressions"
-        if key == "latest" and reg_dir.is_dir():
-            files = sorted(reg_dir.glob("cmp-*.json"))
-            if files:
-                found = explain_regression_dict(json.loads(files[-1].read_text(encoding="utf-8")))
-        elif key.startswith("cmp-") and (reg_dir / f"{key}.json").is_file():
-            found = explain_regression_dict(
-                json.loads((reg_dir / f"{key}.json").read_text(encoding="utf-8"))
-            )
-        else:
-            run_file = cal_dir / "benchmarks" / "runs" / f"{key}.json"
-            if run_file.is_file():
-                found = explain_run_dict(json.loads(run_file.read_text(encoding="utf-8")))
+        if benchmark and reg_dir.is_dir():
+            for p in reversed(sorted(reg_dir.glob("cmp-*.json"))):
+                doc = json.loads(p.read_text(encoding="utf-8"))
+                if doc.get("benchmark_name") == benchmark or doc.get("benchmark") == benchmark:
+                    found = explain_regression_dict(doc)
+                    break
+        elif benchmark and (cal_dir / "benchmarks" / "runs").is_dir():
+            for p in reversed(sorted((cal_dir / "benchmarks" / "runs").glob("*.json"))):
+                doc = json.loads(p.read_text(encoding="utf-8"))
+                if doc.get("definition_name") == benchmark:
+                    found = explain_run_dict(doc)
+                    break
+
+        if found is None and not benchmark:
+            if key == "latest" and reg_dir.is_dir():
+                files = sorted(reg_dir.glob("cmp-*.json"))
+                if files:
+                    found = explain_regression_dict(
+                        json.loads(files[-1].read_text(encoding="utf-8"))
+                    )
+            elif key.startswith("cmp-") and (reg_dir / f"{key}.json").is_file():
+                found = explain_regression_dict(
+                    json.loads((reg_dir / f"{key}.json").read_text(encoding="utf-8"))
+                )
+            elif key.startswith("exp-") and (cal_dir / "experiments" / f"{key}.json").is_file():
+                found = explain_experiment_dict(
+                    json.loads(
+                        (cal_dir / "experiments" / f"{key}.json").read_text(encoding="utf-8")
+                    )
+                )
+            elif key.startswith("prof-") and (cal_dir / "profiles" / f"{key}.json").is_file():
+                found = explain_profile_dict(
+                    json.loads((cal_dir / "profiles" / f"{key}.json").read_text(encoding="utf-8"))
+                )
+            else:
+                run_file = cal_dir / "benchmarks" / "runs" / f"{key}.json"
+                if run_file.is_file():
+                    found = explain_run_dict(json.loads(run_file.read_text(encoding="utf-8")))
 
         if found is None:
-            typer.echo(f"No stored record found for {key!r}.", err=True)
+            typer.echo(f"No stored record found for {benchmark or key!r}.", err=True)
             raise typer.Exit(code=int(ExitCode.INVALID_ARGS_OR_CONFIG))
         payload = found
 
@@ -390,13 +518,17 @@ def status_cmd(
         bool, typer.Option("--strict", help="Exit 6 when the attention list is non-empty.")
     ] = False,
     stale_baseline_days: Annotated[
-        int, typer.Option("--stale-baseline-days", min=1, help="Stale baseline cutoff in days.")
-    ] = 30,
+        int | None,
+        typer.Option("--stale-baseline-days", min=1, help="Stale baseline cutoff in days."),
+    ] = None,
     json_out: Annotated[bool, typer.Option("--json", help="Emit JSON output.")] = False,
 ) -> None:
     """Show a fast, read-only project health summary and attention list."""
     state = get_ctx(ctx)
-    report = build_status_report(state.project_root, stale_baseline_days=stale_baseline_days)
+    days = stale_baseline_days
+    if days is None:
+        days = 30
+    report = build_status_report(state.project_root, stale_baseline_days=days)
 
     if json_out:
         emit_json(report)

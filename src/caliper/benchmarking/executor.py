@@ -385,6 +385,43 @@ class BenchmarkExecutor:
                                 )
                             for df in det_flags:
                                 warnings.append(f"{art.name}: {df}")
+                                adapter_meta.setdefault("non_deterministic_flags", []).append(
+                                    f"{art.name}: {df}"
+                                )
+            elif definition.load is not None:
+                from caliper.safety.load_test import enforce_load_test_launch
+
+                enforce_load_test_launch(
+                    safety,
+                    target_url=definition.load.target_url,
+                    duration_seconds=definition.load.duration_seconds,
+                    virtual_users=definition.load.virtual_users,
+                    request_rate=definition.load.rate,
+                    interactive=False,
+                    approval_token=approval_token,
+                )
+                res = runner.run(
+                    invocation.argv,
+                    cwd=work_dir,
+                    timeout_seconds=timeout_sec,
+                    env_overrides=invocation.env or None,
+                    approval_token=approval_token,
+                )
+                if res.classification == ExecutionClassification.TIMED_OUT:
+                    status = BenchmarkStatus.TIMED_OUT
+                elif res.classification == ExecutionClassification.CANCELLED:
+                    status = BenchmarkStatus.INTERRUPTED
+                elif res.classification != ExecutionClassification.OK:
+                    status = BenchmarkStatus.FAILED
+                    adapter_meta["stderr_tail"] = res.stderr[-500:]
+                else:
+                    parsed = adapter.parse(res.stdout, res.stderr, invocation.output_files)
+                    series_map = parsed.metrics
+                    adapter_meta.update(parsed.metadata)
+                    warnings.extend(parsed.warnings)
+                    if not series_map:
+                        status = BenchmarkStatus.FAILED
+                        warnings.append("Adapter parsed zero metrics.")
             elif adapter.name == "generic" and invocation.repeats > 1:
                 status, series_map, extra_meta = self._execute_generic_loop(
                     runner,
@@ -424,6 +461,14 @@ class BenchmarkExecutor:
 
         # 3. Compute summaries and reliability flags (never drop samples)
         spec_dir = {m.name: m.direction for m in definition.metrics}
+        spec_det = {m.name: m.deterministic for m in definition.metrics}
+        adapter_dir_raw = adapter_meta.get("direction")
+        adapter_default_dir = (
+            MetricDirection.HIGHER_IS_BETTER
+            if adapter_dir_raw == MetricDirection.HIGHER_IS_BETTER.value
+            else MetricDirection.LOWER_IS_BETTER
+        )
+        is_size_adapter = adapter.name == "size"
         summaries: dict[str, MetricSummary] = {}
         raw_records: dict[str, RawMetricSamples] = {}
         metric_refs: dict[str, str] = {}
@@ -438,12 +483,14 @@ class BenchmarkExecutor:
                 load_observable = False
 
         for metric_name, series in series_map.items():
-            direction = spec_dir.get(metric_name, MetricDirection.LOWER_IS_BETTER)
+            direction = spec_dir.get(metric_name, adapter_default_dir)
+            is_det_metric = is_size_adapter or spec_det.get(metric_name, False)
             summary = summarize_samples(
                 metric_name,
                 series.unit,
                 series.samples,
                 direction=direction,
+                deterministic=is_det_metric,
             )
             summaries[metric_name] = summary
             raw_records[metric_name] = RawMetricSamples(
@@ -456,20 +503,53 @@ class BenchmarkExecutor:
             )
             metric_refs[metric_name] = f"benchmarks/raw/{run_id}/{metric_name}.json"
 
-            flags = evaluate_reliability(
-                series.samples,
-                summary,
-                ReliabilityContext(
-                    minimum_samples=plan.minimum_samples.value,
-                    cv_threshold=self.config.benchmarking.reliability.max_cv_warning,
-                    run_status=status,
-                    warmup_samples=series.warmup_samples or None,
-                    load_before=load_before,
-                    load_after=load_after,
-                    load_observable=load_observable,
-                ),
+            if not is_det_metric:
+                flags = evaluate_reliability(
+                    series.samples,
+                    summary,
+                    ReliabilityContext(
+                        minimum_samples=plan.minimum_samples.value,
+                        cv_threshold=self.config.benchmarking.reliability.max_cv_warning,
+                        run_status=status,
+                        warmup_samples=series.warmup_samples or None,
+                        load_before=load_before,
+                        load_after=load_after,
+                        load_observable=load_observable,
+                    ),
+                )
+                all_flags.extend(flags)
+
+        # Promote adapter blocking flags (e.g., Google Benchmark debug build) (L3)
+        for bcode in adapter_meta.get("blocking_flags", []) or []:
+            all_flags.append(
+                ReliabilityFlag(
+                    code=str(bcode),
+                    severity="blocking",
+                    message=f"Adapter reported blocking condition: {bcode}.",
+                )
             )
-            all_flags.extend(flags)
+        for nd in adapter_meta.get("non_deterministic_flags", []) or []:
+            all_flags.append(
+                ReliabilityFlag(
+                    code="non_deterministic_measurement",
+                    severity="warning",
+                    message=str(nd),
+                )
+            )
+
+        # Rust build profile inspection (L4)
+        if (work_dir / "Cargo.toml").is_file() and adapter.name == "criterion":
+            from caliper.detection.rust_profile import inspect_rust_build_profile
+
+            rp = inspect_rust_build_profile(work_dir)
+            if rp.get("is_unoptimised"):
+                all_flags.append(
+                    ReliabilityFlag(
+                        code="rust_unoptimised_build",
+                        severity="blocking",
+                        message="Rust benchmark appears unoptimised (dev/opt-level=0 profile).",
+                    )
+                )
 
         if not series_map and status != BenchmarkStatus.COMPLETED:
             all_flags.append(
@@ -480,7 +560,7 @@ class BenchmarkExecutor:
                 )
             )
 
-        if status == BenchmarkStatus.COMPLETED:
+        if status == BenchmarkStatus.COMPLETED and not is_size_adapter:
             primary_count = next((s.count for s in summaries.values()), 0)
             if primary_count < plan.minimum_samples.value:
                 status = BenchmarkStatus.INSUFFICIENT_SAMPLES
@@ -535,6 +615,8 @@ class BenchmarkExecutor:
             "cpu_utilisation": "ratio",
             "voluntary_ctx_switches": "count",
             "involuntary_ctx_switches": "count",
+            "io_read_bytes": "B",
+            "io_write_bytes": "B",
         }
         want_pm = [m for m in process_metrics if m in _pm_units]
         collect_pm = bool(want_pm)

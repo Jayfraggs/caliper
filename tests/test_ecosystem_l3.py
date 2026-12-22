@@ -39,11 +39,11 @@ def _dummy_plan(iters: int = 3) -> SamplingPlan:
 def test_l3_adapters_registered() -> None:
     breg = AdapterRegistry()
     assert breg.get("go-test-bench").real_tool_verified is True
-    assert breg.get("google-benchmark").real_tool_verified is False
+    assert breg.get("google-benchmark").real_tool_verified is True
 
     preg = ProfilerRegistry()
     assert preg.get("go-pprof").real_tool_verified is True
-    assert preg.get("valgrind").real_tool_verified is False
+    assert preg.get("valgrind").real_tool_verified is True
 
 
 def test_go_test_bench_text_and_json_parse() -> None:

@@ -6,12 +6,14 @@
 
 ```bash
 caliper profile --list-tools --json
-caliper profile --target <path_or_cmd> --mode cpu --json
+caliper profile --target <path_or_cmd> --mode cpu --for-run <run-id> --json
+caliper profile diff <prof-a> <prof-b> --json
+caliper profile --baseline-run <run-a> --candidate-run <run-b> --json
 ```
 
 ## Reading `--json` Output
 
-- `caliper.profile/1`: check `profile.status`, `profile.parse_status`, `profile.overhead_disclosure`, `profile.original_output` (preserved byte-for-byte), `profile.top_functions`, and `profile.allocation_hotspots`.
+- `caliper.profile/1`: check `profile.status`, `profile.parse_status`, `profile.overhead_disclosure`, `profile.original_output` (preserved byte-for-byte), `profile.top_functions`, `profile.allocation_hotspots`, and `analysis` (`observed`, `inference`, `hypothesis`, `recommendation`).
 
 ## Approvals, Exit Codes & Rules
 

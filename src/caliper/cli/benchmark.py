@@ -361,6 +361,14 @@ def benchmark_new_cmd(
                         chosen_adapter = BenchmarkAdapterName.CRITERION
                     elif f.name == "benchmark.js":
                         chosen_adapter = BenchmarkAdapterName.BENCHMARKJS
+                    elif f.name == "jmh":
+                        chosen_adapter = BenchmarkAdapterName.JMH
+                    elif f.name in {"benchmarkdotnet", "BenchmarkDotNet"}:
+                        chosen_adapter = BenchmarkAdapterName.BENCHMARK_DOTNET
+                    elif f.name in {"go-test-bench", "go test -bench"}:
+                        chosen_adapter = BenchmarkAdapterName.GO_TEST_BENCH
+                    elif f.name in {"google-benchmark", "benchmark"}:
+                        chosen_adapter = BenchmarkAdapterName.GOOGLE_BENCHMARK
 
     defn = BenchmarkDefinition(
         name=name,
@@ -597,62 +605,88 @@ def benchmark_ab_cmd(
         raise typer.Exit(code=int(ExitCode.INVALID_ARGS_OR_CONFIG))
     defn = defs[0][1]
 
+    from caliper.storage import FileLock, LockTimeoutError
+
+    caliper_dir = state.project_root / cfg.storage.directory
+    caliper_dir.mkdir(parents=True, exist_ok=True)
+    ab_lock = FileLock(caliper_dir / "cache" / "run.lock", timeout_seconds=0.05, poll_interval=0.01)
+    try:
+        ab_lock.acquire()
+    except LockTimeoutError as exc:
+        typer.echo("Another Caliper benchmark run holds the run lock.", err=True)
+        raise typer.Exit(code=int(ExitCode.RUN_LOCK_HELD)) from exc
+
     cleanup_stale_ab_worktrees(state.project_root)
     ab_id = generate_id("ab")
     schedule = build_interleaved_schedule(rounds, seed=seed)
     a_samples: list[float] = []
     b_samples: list[float] = []
+    ab_status = "completed"
 
-    with ExitStack() as stack:
-        dir_a = stack.enter_context(
-            detached_ab_worktree(state.project_root, baseline_ref, ab_id=ab_id, side="A")
-        )
-        if candidate_ref == "WORKTREE":
-            dir_b = stack.enter_context(
-                snapshot_worktree(state.project_root, ab_id=ab_id, side="B")
+    try:
+        with ExitStack() as stack:
+            dir_a = stack.enter_context(
+                detached_ab_worktree(state.project_root, baseline_ref, ab_id=ab_id, side="A")
             )
-        else:
-            dir_b = stack.enter_context(
-                detached_ab_worktree(state.project_root, candidate_ref, ab_id=ab_id, side="B")
+            if candidate_ref == "WORKTREE":
+                dir_b = stack.enter_context(
+                    snapshot_worktree(state.project_root, ab_id=ab_id, side="B")
+                )
+            else:
+                dir_b = stack.enter_context(
+                    detached_ab_worktree(state.project_root, candidate_ref, ab_id=ab_id, side="B")
+                )
+
+            runner_a = CommandRunner(
+                dir_a,
+                default_timeout_seconds=float(
+                    defn.timeout_seconds or cfg.benchmarking.timeout_seconds
+                ),
             )
+            runner_b = CommandRunner(
+                dir_b,
+                default_timeout_seconds=float(
+                    defn.timeout_seconds or cfg.benchmarking.timeout_seconds
+                ),
+            )
+            sides = {"A": (runner_a, dir_a, a_samples), "B": (runner_b, dir_b, b_samples)}
 
-        runner_a = CommandRunner(
-            dir_a,
-            default_timeout_seconds=float(defn.timeout_seconds or cfg.benchmarking.timeout_seconds),
-        )
-        runner_b = CommandRunner(
-            dir_b,
-            default_timeout_seconds=float(defn.timeout_seconds or cfg.benchmarking.timeout_seconds),
-        )
-        sides = {"A": (runner_a, dir_a, a_samples), "B": (runner_b, dir_b, b_samples)}
+            if defn.setup_command:
+                for side_key in ("A", "B"):
+                    s_runner, s_dir, _ = sides[side_key]
+                    s_res = s_runner.run(defn.setup_command, cwd=s_dir)
+                    if s_res.classification != ExecutionClassification.OK:
+                        typer.echo(
+                            f"setup_command failed for side {side_key}: {s_res.stderr[-300:]}",
+                            err=True,
+                        )
+                        raise typer.Exit(code=int(ExitCode.EXECUTION_FAILURE))
 
-        if defn.setup_command:
-            for side_key in ("A", "B"):
-                s_runner, s_dir, _ = sides[side_key]
-                s_res = s_runner.run(defn.setup_command, cwd=s_dir)
-                if s_res.classification != ExecutionClassification.OK:
-                    typer.echo(
-                        f"setup_command failed for side {side_key}: {s_res.stderr[-300:]}",
-                        err=True,
-                    )
-                    raise typer.Exit(code=int(ExitCode.EXECUTION_FAILURE))
+            for _, first, second in schedule:
+                for side_key in (first, second):
+                    s_runner, s_dir, bucket = sides[side_key]
+                    res = s_runner.run(defn.command, cwd=s_dir)
+                    if res.classification != ExecutionClassification.OK:
+                        typer.echo(
+                            f"A/B run failed on side {side_key}: {res.stderr[-300:]}",
+                            err=True,
+                        )
+                        raise typer.Exit(code=int(ExitCode.EXECUTION_FAILURE))
+                    bucket.append(res.duration_seconds * 1000.0)
+    except KeyboardInterrupt:
+        ab_status = "interrupted"
+    finally:
+        ab_lock.release()
 
-        for _, first, second in schedule:
-            for side_key in (first, second):
-                s_runner, s_dir, bucket = sides[side_key]
-                res = s_runner.run(defn.command, cwd=s_dir)
-                if res.classification != ExecutionClassification.OK:
-                    typer.echo(
-                        f"A/B run failed on side {side_key}: {res.stderr[-300:]}",
-                        err=True,
-                    )
-                    raise typer.Exit(code=int(ExitCode.EXECUTION_FAILURE))
-                bucket.append(res.duration_seconds * 1000.0)
-
-    paired = paired_bootstrap_ab(a_samples, b_samples, seed=seed)
+    paired = (
+        paired_bootstrap_ab(a_samples, b_samples, seed=seed)
+        if (a_samples and b_samples and len(a_samples) == len(b_samples))
+        else None
+    )
     record = {
         "schema_version": "1.0",
         "id": ab_id,
+        "status": ab_status,
         "created_at": utc_now_iso(),
         "benchmark_name": name,
         "baseline_ref": baseline_ref,
@@ -664,14 +698,80 @@ def benchmark_ab_cmd(
         "candidate_samples_ms": b_samples,
         "paired_result": paired,
     }
-    ab_dir = state.project_root / cfg.storage.directory / "ab"
-    storage = JsonStorage(state.project_root / cfg.storage.directory)
+    ab_dir = caliper_dir / "ab"
+    storage = JsonStorage(caliper_dir)
     storage.write_json_atomic(ab_dir / f"{ab_id}.json", record)
+
+    if ab_status == "interrupted":
+        raise typer.Exit(code=int(ExitCode.EXECUTION_FAILURE))
 
     if json_out:
         emit_json({"schema": BENCHMARK_JSON_SCHEMA, "command": "benchmark.ab", "ab": record})
         return
+    assert paired is not None
     typer.echo(
         f"A/B {ab_id} ({name}: {baseline_ref} vs {candidate_ref}, {rounds} rounds): "
         f"delta={paired['point_pct']}% (95% CI [{paired['lower_pct']}%, {paired['upper_pct']}%])"
     )
+
+
+@benchmark_app.command("leakcheck")
+def benchmark_leakcheck_cmd(
+    ctx: typer.Context,
+    command: Annotated[
+        list[str], typer.Argument(help="Command to launch and sample RSS memory growth for.")
+    ],
+    duration: Annotated[
+        float, typer.Option("--duration", min=0.2, help="Sampling window in seconds.")
+    ] = 5.0,
+    interval: Annotated[
+        float, typer.Option("--interval", min=0.05, help="Sample interval in seconds.")
+    ] = 0.2,
+    json_out: Annotated[bool, typer.Option("--json", help="Emit JSON output.")] = False,
+) -> None:
+    """Sample process RSS over time and classify sustained growth (I2)."""
+    import time
+
+    from caliper.analysis.leak_check import (
+        analyze_memory_series,
+        render_sparkline,
+        sample_pid_rss_bytes,
+    )
+    from caliper.execution.runner import spawn_managed_process, terminate_managed_process
+
+    state = get_ctx(ctx)
+    proc = spawn_managed_process(command, cwd=state.project_root)
+    samples: list[tuple[float, int]] = []
+    t0 = time.monotonic()
+    try:
+        while (time.monotonic() - t0) < duration:
+            if proc.poll() is not None:
+                break
+            rss = sample_pid_rss_bytes(proc.pid)
+            if rss is not None:
+                samples.append((time.monotonic() - t0, rss))
+            time.sleep(interval)
+    finally:
+        terminate_managed_process(proc)
+
+    result = analyze_memory_series(
+        [t for t, _ in samples],
+        [b for _, b in samples],
+    )
+    if json_out:
+        emit_json(
+            {
+                "schema": BENCHMARK_JSON_SCHEMA,
+                "command": "benchmark.leakcheck",
+                "result": result,
+                "sample_count": len(samples),
+            }
+        )
+        return
+    spark = render_sparkline([float(b) for _, b in samples]) if samples else ""
+    typer.echo(
+        f"Leakcheck: {result.get('status')} "
+        f"(samples={len(samples)}, slope={result.get('slope_bytes_per_sec')} B/s)"
+    )
+    if spark:
+        typer.echo(f"  RSS: {spark}")

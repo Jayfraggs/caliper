@@ -19,11 +19,19 @@ from caliper.profiling.models import (
 
 
 @dataclass(frozen=True)
+class PostProcessStep:
+    output_key: str
+    argv: tuple[str, ...]
+    stdout_path: Path | None = None
+
+
+@dataclass(frozen=True)
 class ProfilerInvocation:
     argv: tuple[str, ...]
     env: dict[str, str] = field(default_factory=dict)
     output_files: dict[str, Path] = field(default_factory=dict)
     staged_files: dict[Path, str] = field(default_factory=dict)
+    post_commands: tuple[PostProcessStep, ...] = ()
 
 
 @dataclass(frozen=True)

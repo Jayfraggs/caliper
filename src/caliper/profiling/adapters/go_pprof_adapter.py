@@ -10,10 +10,11 @@ from caliper.execution import find_executable
 from caliper.models import CapabilityResult, CapabilityStatus
 from caliper.profiling.adapters.base import (
     ParsedProfileOutput,
+    PostProcessStep,
     ProfilerAdapter,
     ProfilerInvocation,
 )
-from caliper.profiling.models import ParseStatus, ProfileMode, TopFunction
+from caliper.profiling.models import AllocationHotspot, ParseStatus, ProfileMode, TopFunction
 
 # Example line: `  120ms 40.00% 40.00%  150ms 50.00%  pkg.HotFunc`
 _PPROF_TOP_RE = re.compile(
@@ -32,6 +33,22 @@ def _to_seconds(val: float, unit: str) -> float:
     if u == "s":
         return val
     return val
+
+
+def _to_bytes(val: float, unit: str) -> int | None:
+    u = unit.upper()
+    scale = {
+        "B": 1,
+        "KB": 1024,
+        "KIB": 1024,
+        "MB": 1024**2,
+        "MIB": 1024**2,
+        "GB": 1024**3,
+        "GIB": 1024**3,
+    }.get(u)
+    if scale is None:
+        return None
+    return int(val * scale)
 
 
 class GoPprofAdapter(ProfilerAdapter):
@@ -75,9 +92,21 @@ class GoPprofAdapter(ProfilerAdapter):
         _ = work_dir
         profile_flag = "-cpuprofile" if mode == ProfileMode.CPU else "-memprofile"
         profile_file = artifact_dir / ("cpu.pprof" if mode == ProfileMode.CPU else "mem.pprof")
+        top_file = artifact_dir / "pprof_top.txt"
         extra = list(command[1:]) if command and command[0] == "go" else list(command)
         argv = ("go", "test", "-run", "^$", "-bench", ".", profile_flag, str(profile_file), *extra)
-        return ProfilerInvocation(argv=argv, output_files={"pprof_file": profile_file})
+        post = (
+            PostProcessStep(
+                output_key="pprof_top",
+                argv=("go", "tool", "pprof", "-top", str(profile_file)),
+                stdout_path=top_file,
+            ),
+        )
+        return ProfilerInvocation(
+            argv=argv,
+            output_files={"pprof_file": profile_file, "pprof_top": top_file},
+            post_commands=post,
+        )
 
     def parse(
         self,
@@ -93,6 +122,7 @@ class GoPprofAdapter(ProfilerAdapter):
             else stdout
         )
         top_fns: list[TopFunction] = []
+        allocs: list[AllocationHotspot] = []
         for line in raw_text.splitlines():
             m = _PPROF_TOP_RE.match(line)
             if not m:
@@ -100,6 +130,9 @@ class GoPprofAdapter(ProfilerAdapter):
             flat_val, flat_unit = float(m.group(1)), m.group(2)
             cum_val, cum_unit = float(m.group(4)), m.group(5)
             name = m.group(6)
+            flat_bytes = _to_bytes(flat_val, flat_unit)
+            if flat_bytes is not None:
+                allocs.append(AllocationHotspot(location=name, size_bytes=flat_bytes, count=0))
             top_fns.append(
                 TopFunction(
                     name=name,
@@ -119,5 +152,7 @@ class GoPprofAdapter(ProfilerAdapter):
         return ParsedProfileOutput(
             parse_status=ParseStatus.PARSED,
             top_functions=top_fns[:25],
+            allocation_hotspots=allocs[:25],
+            peak_memory_bytes=sum(a.size_bytes for a in allocs) if allocs else None,
             metadata={"tool": "go-pprof", "real_tool_verified": self.real_tool_verified},
         )

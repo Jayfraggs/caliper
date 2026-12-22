@@ -12,6 +12,7 @@ from caliper.execution import find_executable
 from caliper.models import CapabilityResult, CapabilityStatus
 from caliper.profiling.adapters.base import (
     ParsedProfileOutput,
+    PostProcessStep,
     ProfilerAdapter,
     ProfilerInvocation,
 )
@@ -61,12 +62,31 @@ class JfrAdapter(ProfilerAdapter):
     ) -> ProfilerInvocation:
         _ = (mode, work_dir)
         jfr_path = artifact_dir / "recording.jfr"
+        jfr_json_path = artifact_dir / "recording.jfr.json"
         args = list(command)
         if args and Path(args[0]).name.startswith("java"):
             args = args[1:]
         rec_opt = f"-XX:StartFlightRecording=filename={jfr_path},dumponexit=true,settings=profile"
         argv = ("java", rec_opt, *args)
-        return ProfilerInvocation(argv=argv, output_files={"jfr_file": jfr_path})
+        post = (
+            PostProcessStep(
+                output_key="jfr_json",
+                argv=(
+                    "jfr",
+                    "print",
+                    "--json",
+                    "--events",
+                    "jdk.ExecutionSample,jdk.ObjectAllocationSample,jdk.ObjectAllocationInNewTLAB",
+                    str(jfr_path),
+                ),
+                stdout_path=jfr_json_path,
+            ),
+        )
+        return ProfilerInvocation(
+            argv=argv,
+            output_files={"jfr_file": jfr_path, "jfr_json": jfr_json_path},
+            post_commands=post,
+        )
 
     def parse(
         self,
@@ -97,8 +117,16 @@ class JfrAdapter(ProfilerAdapter):
             truncated = True
 
         exec_hits: Counter[str] = Counter()
+        exec_total_hits: Counter[str] = Counter()
         alloc_bytes: Counter[str] = Counter()
         alloc_counts: Counter[str] = Counter()
+
+        def _frame_label(frame: dict[str, Any]) -> str:
+            method = frame.get("method") or {}
+            typ = method.get("type") or {}
+            cls_name = str(typ.get("name", ""))
+            m_name = str(method.get("name", "<unknown>"))
+            return f"{cls_name}.{m_name}" if cls_name else m_name
 
         for ev in events:
             etype = ev.get("type", "")
@@ -107,22 +135,29 @@ class JfrAdapter(ProfilerAdapter):
             frames = st.get("frames") or []
             if not frames:
                 continue
-            top_frame = frames[0]
-            method = top_frame.get("method") or {}
-            typ = method.get("type") or {}
-            cls_name = str(typ.get("name", ""))
-            m_name = str(method.get("name", "<unknown>"))
-            label = f"{cls_name}.{m_name}" if cls_name else m_name
+            label = _frame_label(frames[0])
 
             if etype == "jdk.ExecutionSample":
                 exec_hits[label] += 1
+                seen: set[str] = set()
+                for fr in frames:
+                    fl = _frame_label(fr)
+                    if fl not in seen:
+                        seen.add(fl)
+                        exec_total_hits[fl] += 1
             elif etype in ("jdk.ObjectAllocationSample", "jdk.ObjectAllocationInNewTLAB"):
                 weight = int(vals.get("weight", vals.get("allocationSize", 0)) or 0)
                 alloc_bytes[label] += weight
                 alloc_counts[label] += 1
 
+        total_exec = sum(exec_hits.values()) or 1
         top_fns = [
-            TopFunction(name=name, call_count=count, self_time_seconds=None)
+            TopFunction(
+                name=name,
+                call_count=count,
+                self_time_seconds=count / total_exec,
+                cumulative_time_seconds=exec_total_hits[name] / total_exec,
+            )
             for name, count in exec_hits.most_common(25)
         ]
         allocs = [

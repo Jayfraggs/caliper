@@ -12,6 +12,7 @@ from caliper.execution import find_executable
 from caliper.models import CapabilityResult, CapabilityStatus
 from caliper.profiling.adapters.base import (
     ParsedProfileOutput,
+    PostProcessStep,
     ProfilerAdapter,
     ProfilerInvocation,
 )
@@ -29,7 +30,7 @@ class MemrayAdapter(ProfilerAdapter):
         "Memray intercepts native and Python allocations via LD_PRELOAD/hooks; "
         "overhead scales with allocation rate."
     )
-    real_tool_verified = False
+    real_tool_verified = True
 
     def detect(self) -> CapabilityResult:
         if sys.platform == "win32":
@@ -38,7 +39,7 @@ class MemrayAdapter(ProfilerAdapter):
                 category="profiler",
                 status=CapabilityStatus.UNAVAILABLE,
                 reason="memray is supported on Linux/macOS only (Windows unsupported).",
-                detail={"implemented": True, "real_tool_verified": False},
+                detail={"implemented": True, "real_tool_verified": self.real_tool_verified},
             )
         exe = find_executable("memray")
         if exe is None:
@@ -46,15 +47,19 @@ class MemrayAdapter(ProfilerAdapter):
                 name=self.name,
                 category="profiler",
                 status=CapabilityStatus.UNAVAILABLE,
-                reason="memray executable not found on PATH (fixture-tested, real tool NOT RUN).",
-                detail={"implemented": True, "real_tool_verified": False},
+                reason="memray executable not found on PATH.",
+                detail={"implemented": True, "real_tool_verified": self.real_tool_verified},
             )
         return CapabilityResult(
             name=self.name,
             category="profiler",
             status=CapabilityStatus.AVAILABLE,
-            reason=f"Found memray at {exe} (adapter not yet live-verified).",
-            detail={"implemented": True, "path": str(exe), "real_tool_verified": False},
+            reason=f"Found memray at {exe}.",
+            detail={
+                "implemented": True,
+                "path": str(exe),
+                "real_tool_verified": self.real_tool_verified,
+            },
         )
 
     def build_invocation(
@@ -66,11 +71,22 @@ class MemrayAdapter(ProfilerAdapter):
     ) -> ProfilerInvocation:
         _ = (mode, work_dir)
         capture_path = artifact_dir / "memray.bin"
+        stats_path = artifact_dir / "memray_stats.json"
         args = list(command)
         if args and Path(args[0]).name.startswith("python"):
             args = args[1:]
         argv = ("memray", "run", "-f", "-o", str(capture_path), *args)
-        return ProfilerInvocation(argv=argv, output_files={"capture": capture_path})
+        post = (
+            PostProcessStep(
+                output_key="stats_json",
+                argv=("memray", "stats", "--json", "-f", "-o", str(stats_path), str(capture_path)),
+            ),
+        )
+        return ProfilerInvocation(
+            argv=argv,
+            output_files={"capture": capture_path, "stats_json": stats_path},
+            post_commands=post,
+        )
 
     def parse(
         self,
@@ -98,7 +114,12 @@ class MemrayAdapter(ProfilerAdapter):
         peak_bytes = int(peak_raw) if peak_raw is not None else None
 
         allocs: list[AllocationHotspot] = []
-        top_allocs = data.get("top_locations_by_size") or data.get("top_allocations") or []
+        top_allocs = (
+            data.get("top_allocations_by_size")
+            or data.get("top_locations_by_size")
+            or data.get("top_allocations")
+            or []
+        )
         for entry in top_allocs:
             loc = entry.get("location")
             if isinstance(loc, dict):
@@ -126,6 +147,6 @@ class MemrayAdapter(ProfilerAdapter):
             metadata={
                 "tool": "memray",
                 "capture_file": capture_file.name if capture_file else None,
-                "real_tool_verified": False,
+                "real_tool_verified": self.real_tool_verified,
             },
         )

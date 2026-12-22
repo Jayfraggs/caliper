@@ -235,19 +235,19 @@ def suggest_budget_yaml(
     calibration_id: str,
     environment_id: str,
 ) -> str:
-    """Render a conservative starting-point budget YAML from a CalibrationRecord."""
+    """Render a conservative starting-point budget YAML valid for `BudgetsFile`."""
     warn = max(1, math.ceil(summary.aa_abs_diff_p95_pct))
     fail = warn * 2
     lines = [
         f"# Suggested starting-point budget for {benchmark_name}",
         f"# Source calibration: {calibration_id} (env={environment_id})",
         f"# Measured A/A p95 |diff|: {summary.aa_abs_diff_p95_pct:g}%, MDE: {summary.mde_pct}%",
-        "budgets:",
+        "version: '1.0'",
+        "performance_budgets:",
         f"  - benchmark: {benchmark_name}",
         f"    metric: {summary.metric}",
-        f"    direction: {summary.direction.value}",
-        f"    warning_regression_pct: {warn}",
-        f"    fail_regression_pct: {fail}",
+        f"    warning_pct: {warn}",
+        f"    failure_pct: {fail}",
         "",
     ]
     return "\n".join(lines)

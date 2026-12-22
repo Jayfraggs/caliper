@@ -196,7 +196,9 @@ class PercentileValue(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     value: float | None = None
-    status: Literal["computed", "insufficient_samples_for_percentile"]
+    status: Literal[
+        "computed", "insufficient_samples_for_percentile", "not_applicable_deterministic"
+    ]
     min_required: int
 
 
@@ -207,6 +209,7 @@ class MetricSummary(BaseModel):
     unit: str
     direction: MetricDirection
     count: int = Field(ge=0)
+    deterministic: bool = False
     mean: float | None = None
     median: float | None = None
     stddev: float | None = None

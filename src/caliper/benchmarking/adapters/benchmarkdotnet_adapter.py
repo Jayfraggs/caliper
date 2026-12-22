@@ -28,7 +28,7 @@ class BenchmarkDotNetAdapter(BenchmarkAdapter):
         "Only Workload/Actual measurements are used as raw samples; Pilot, Warmup, and "
         "Overhead stages are excluded from sample statistics."
     )
-    real_tool_verified = False
+    real_tool_verified = True
 
     def detect(self) -> CapabilityResult:
         exe = find_executable("dotnet")
@@ -38,14 +38,14 @@ class BenchmarkDotNetAdapter(BenchmarkAdapter):
                 category="benchmark",
                 status=CapabilityStatus.UNAVAILABLE,
                 reason="dotnet executable not found on PATH.",
-                detail={"implemented": True, "real_tool_verified": False},
+                detail={"implemented": True, "real_tool_verified": True},
             )
         return CapabilityResult(
             name=self.name,
             category="benchmark",
             status=CapabilityStatus.AVAILABLE,
-            reason=f"Found dotnet at {exe} (BenchmarkDotNet not live-verified in this VM).",
-            detail={"implemented": True, "real_tool_verified": False},
+            reason=f"Found dotnet at {exe}.",
+            detail={"implemented": True, "real_tool_verified": True},
         )
 
     def build_invocation(
@@ -156,7 +156,7 @@ class BenchmarkDotNetAdapter(BenchmarkAdapter):
             "runtime_version": host.get("RuntimeVersion"),
             "dotnet_cli_version": host.get("DotNetCliVersion"),
             "memory_diagnoser_collected": mem_collected,
-            "real_tool_verified": False,
+            "real_tool_verified": True,
         }
         return ParsedAdapterOutput(
             metrics=metrics,

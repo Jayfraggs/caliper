@@ -22,7 +22,7 @@ class CriterionAdapter(BenchmarkAdapter):
     required_tools = ("cargo",)
     sampling_honor_mode = "minimum"
     warmup_note = "Criterion uses time-based warmup; --sample-size >= 10"
-    real_tool_verified = False
+    real_tool_verified = True
 
     def detect(self) -> CapabilityResult:
         exe = find_executable("cargo")

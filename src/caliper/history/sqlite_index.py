@@ -69,6 +69,10 @@ def _init_schema(conn: sqlite3.Connection) -> None:
             created_at TEXT NOT NULL,
             payload_json TEXT NOT NULL
         );
+        CREATE TABLE IF NOT EXISTS chain_meta (
+            key TEXT PRIMARY KEY,
+            value TEXT NOT NULL
+        );
         """
     )
 
@@ -169,6 +173,18 @@ def rebuild_index(storage: JsonStorage) -> dict[str, int]:
                     )
                     for ev in events
                 ],
+            )
+            tip_seq = ""
+            tip_hash = ""
+            for ev in reversed(events):
+                chain = ev.get("chain")
+                if isinstance(chain, dict) and "seq" in chain and "hash" in chain:
+                    tip_seq = str(chain["seq"])
+                    tip_hash = str(chain["hash"])
+                    break
+            conn.executemany(
+                "INSERT OR REPLACE INTO chain_meta (key, value) VALUES (?, ?)",
+                [("tip_seq", tip_seq), ("tip_hash", tip_hash)],
             )
     finally:
         conn.close()

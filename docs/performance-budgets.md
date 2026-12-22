@@ -15,7 +15,9 @@ performance_budgets:
     min_samples: 20
 ```
 
-Aliases `warning_threshold_percent`, `failure_threshold_percent`, and `minimum_samples` are also accepted. Validation enforces `warning_pct <= failure_pct`.
+Aliases `warning_threshold_percent`, `failure_threshold_percent`, and `minimum_samples` are also accepted. Validation enforces `warning_pct <= failure_pct`. For deterministic metrics (such as `adapter: size`), optional absolute thresholds `warning_abs` and `failure_abs` are evaluated directly via `evaluate_deterministic_comparison` without bootstrap sampling (see [artifact-budgets.md](artifact-budgets.md)).
+
+To generate a valid starting-point budget file from measured A/A host noise, run `caliper calibrate --machine` followed by `caliper budget suggest --benchmark <name>` (see [calibration.md](calibration.md)).
 
 ## Missing-Budget Policy (D-19 / FX1 T3)
 

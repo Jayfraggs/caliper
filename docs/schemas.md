@@ -64,13 +64,18 @@ change_percent, direction, verdict, confidence
 
 | Record / Artifact | Location | Schema Version | Introduced In |
 |---|---|---|---|
-| Config (`.caliper/config.yaml`) | `.caliper/config.yaml` | `1.0` → `1.5` (P8) | P1 |
+| Config (`.caliper/config.yaml`) | `.caliper/config.yaml` | `1.0` → `1.7` | P1 / G1 / G4 |
 | Project metadata | `.caliper/project.json` | `1.0` | P2 |
 | Benchmark definition | `.caliper/benchmarks/definitions/` | `1.0` | P3 |
 | Benchmark raw & summary | `.caliper/benchmarks/{raw,summaries}/` | `1.0` | P3 / P4 |
 | Baseline record | `.caliper/baselines/` | `1.0` | P3 / P4 |
 | Profile result | `.caliper/profiles/` | `1.0` | P5 |
-| Regression / comparison | `.caliper/reports/` | `1.0` | P6 |
+| Regression / comparison | `.caliper/regressions/` | `1.0` | P6 / FX1 |
 | Experiment record | `.caliper/experiments/` | `1.0` | P7 |
-| History event stream | `.caliper/history/events.jsonl` | `1.0` | P8 |
-| Optional SQLite index | `.caliper/database/caliper.sqlite` | rebuildable | P8 |
+| History event stream | `.caliper/history/events.jsonl` | `1.0` (hash-chained) | P8 / T5 |
+| Optional SQLite index | `.caliper/database/caliper.sqlite` | rebuildable (`chain_meta`) | P8 / T5 |
+| Calibration record | `.caliper/calibrations/cal-*.json` | `1.0` | T1 |
+| Interleaved A/B session | `.caliper/ab/ab-*.json` | `1.0` | T4 |
+| Profile diff JSON | stdout (`--json`) | `caliper.profile-diff/1` | I1 |
+| Explain / Status JSON | stdout (`--json`) | `caliper.explain/1`, `caliper.status/1` | I3 |
+| Diff review JSON | stdout (`--json`) | `caliper.review/1` | I4 |

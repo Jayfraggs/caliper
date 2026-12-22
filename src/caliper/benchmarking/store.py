@@ -82,7 +82,9 @@ class BenchmarkStore:
         sp = self.summary_path(run.id)
         self.storage.create_exclusive_json(sp, run.model_dump(mode="json"))
 
-        self.storage.append_jsonl(
+        from caliper.storage import append_chained_event
+
+        append_chained_event(
             self.storage.root / "history" / "events.jsonl",
             {
                 "schema_version": "1.0",
@@ -94,6 +96,8 @@ class BenchmarkStore:
                 "definition_name": run.definition_name,
                 "status": run.status.value,
             },
+            record_path=sp,
+            record_rel_path=sp.relative_to(self.storage.root).as_posix(),
         )
         return sp
 

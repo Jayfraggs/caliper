@@ -95,15 +95,49 @@ def register_detection_capabilities(registry: CapabilityRegistry) -> CapabilityR
     )
     registry.register(
         "go-test-bench",
-        lambda: _probe_binary("go-test-bench", "go", "benchmark", implemented_in="deferred (D-09)"),
+        lambda: _probe_binary("go-test-bench", "go", "benchmark", implemented_in="L3"),
     )
-    registry.register(
-        "jmh", lambda: _probe_binary("jmh", "java", "benchmark", implemented_in="deferred (D-09)")
-    )
+    registry.register("jmh", lambda: _probe_binary("jmh", "java", "benchmark", implemented_in="L2"))
     registry.register(
         "benchmarkdotnet",
+        lambda: _probe_binary("benchmarkdotnet", "dotnet", "benchmark", implemented_in="L2"),
+    )
+    registry.register(
+        "google-benchmark",
+        lambda: _probe_binary("google-benchmark", "g++", "benchmark", implemented_in="L3"),
+    )
+    registry.register(
+        "scalene", lambda: _probe_binary("scalene", "scalene", "profiler", implemented_in="L1")
+    )
+    registry.register(
+        "memray", lambda: _probe_binary("memray", "memray", "profiler", implemented_in="L1")
+    )
+    registry.register(
+        "node-cpuprof",
+        lambda: _probe_binary("node-cpuprof", "node", "profiler", implemented_in="L1"),
+    )
+    registry.register(
+        "node-heap-prof",
+        lambda: _probe_binary("node-heap-prof", "node", "profiler", implemented_in="L1"),
+    )
+    registry.register("jfr", lambda: _probe_binary("jfr", "jfr", "profiler", implemented_in="L2"))
+    registry.register(
+        "dotnet-trace",
+        lambda: _probe_binary("dotnet-trace", "dotnet-trace", "profiler", implemented_in="L2"),
+    )
+    registry.register(
+        "go-pprof", lambda: _probe_binary("go-pprof", "go", "profiler", implemented_in="L3")
+    )
+    registry.register(
+        "valgrind", lambda: _probe_binary("valgrind", "valgrind", "profiler", implemented_in="L3")
+    )
+    registry.register(
+        "cargo-flamegraph",
         lambda: _probe_binary(
-            "benchmarkdotnet", "dotnet", "benchmark", implemented_in="deferred (D-09)"
+            "cargo-flamegraph", "cargo-flamegraph", "profiler", implemented_in="L4"
         ),
+    )
+    registry.register(
+        "samply", lambda: _probe_binary("samply", "samply", "profiler", implemented_in="L4")
     )
     return registry

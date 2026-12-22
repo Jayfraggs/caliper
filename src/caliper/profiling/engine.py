@@ -132,6 +132,8 @@ class ProfilingEngine:
         target_label: str | None = None,
         timeout_seconds: int | None = None,
         output_dir: Path | None = None,
+        related_run_id: str | None = None,
+        related_benchmark: str | None = None,
     ) -> tuple[ProfileRecord, Path, Path]:
         self.storage.ensure_layout()
         adapter = self.registry.get(tool)
@@ -189,11 +191,31 @@ class ProfilingEngine:
             timeout_seconds=timeout_sec,
             env_overrides=inv.env or None,
         )
+        output_files = dict(inv.output_files)
+        post_warnings: list[str] = []
+        if res.classification == ExecutionClassification.OK and inv.post_commands:
+            for step in inv.post_commands:
+                post_res = runner.run(
+                    step.argv,
+                    cwd=self.project_root,
+                    timeout_seconds=timeout_sec,
+                    env_overrides=inv.env or None,
+                )
+                if post_res.classification == ExecutionClassification.OK:
+                    if step.stdout_path is not None:
+                        step.stdout_path.parent.mkdir(parents=True, exist_ok=True)
+                        step.stdout_path.write_text(post_res.stdout, encoding="utf-8", newline="\n")
+                        output_files[step.output_key] = step.stdout_path
+                elif post_res.stderr.strip():
+                    post_warnings.append(
+                        f"Post-process step {step.output_key!r} failed: "
+                        f"{post_res.stderr.strip()[-300:]}"
+                    )
         duration = time.monotonic() - t0
         ended_at = utc_now()
 
-        parsed = adapter.parse(res.stdout, res.stderr, inv.output_files)
-        warnings = list(parsed.warnings)
+        parsed = adapter.parse(res.stdout, res.stderr, output_files)
+        warnings = list(post_warnings) + list(parsed.warnings)
         if res.classification == ExecutionClassification.TIMED_OUT:
             status = ProfileStatus.TIMED_OUT
         elif res.classification == ExecutionClassification.CANCELLED:
@@ -212,7 +234,7 @@ class ProfilingEngine:
         # Preserve original output files byte-for-byte
         preserved_paths: list[str] = []
         preserved_hashes: dict[str, str] = {}
-        for _, out_path in sorted(inv.output_files.items()):
+        for _, out_path in sorted(output_files.items()):
             if out_path.is_file():
                 dst = raw_dest_dir / out_path.name
                 shutil.copy2(out_path, dst)
@@ -255,6 +277,8 @@ class ProfilingEngine:
             flamegraph_refs=parsed.flamegraph_refs,
             warnings=warnings,
             metadata=parsed.metadata,
+            related_run_id=related_run_id,
+            related_benchmark=related_benchmark,
         )
 
         rec_path = self.caliper_dir / "profiles" / f"{profile_id}.json"

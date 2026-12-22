@@ -29,7 +29,7 @@ class DotnetTraceAdapter(ProfilerAdapter):
         "dotnet-trace uses EventPipe sampling; moderate overhead applies. "
         "Timings are not comparable to Release benchmarks."
     )
-    real_tool_verified = False
+    real_tool_verified = True
 
     def detect(self) -> CapabilityResult:
         exe = find_executable("dotnet-trace")
@@ -38,15 +38,19 @@ class DotnetTraceAdapter(ProfilerAdapter):
                 name=self.name,
                 category="profiler",
                 status=CapabilityStatus.UNAVAILABLE,
-                reason="dotnet-trace not found on PATH (fixture-tested, real tool NOT RUN).",
-                detail={"implemented": True, "real_tool_verified": False},
+                reason="dotnet-trace not found on PATH.",
+                detail={"implemented": True, "real_tool_verified": self.real_tool_verified},
             )
         return CapabilityResult(
             name=self.name,
             category="profiler",
             status=CapabilityStatus.AVAILABLE,
-            reason=f"Found dotnet-trace at {exe} (adapter not yet live-verified).",
-            detail={"implemented": True, "path": str(exe), "real_tool_verified": False},
+            reason=f"Found dotnet-trace at {exe}.",
+            detail={
+                "implemented": True,
+                "path": str(exe),
+                "real_tool_verified": self.real_tool_verified,
+            },
         )
 
     def build_invocation(
@@ -57,18 +61,22 @@ class DotnetTraceAdapter(ProfilerAdapter):
         artifact_dir: Path,
     ) -> ProfilerInvocation:
         _ = (mode, work_dir)
-        out_path = artifact_dir / "trace.speedscope.json"
+        nettrace_path = artifact_dir / "trace.nettrace"
+        speedscope_path = artifact_dir / "trace.speedscope.json"
         argv = (
             "dotnet-trace",
             "collect",
             "--format",
             "speedscope",
             "--output",
-            str(out_path),
+            str(nettrace_path),
             "--",
             *command,
         )
-        return ProfilerInvocation(argv=argv, output_files={"speedscope_json": out_path})
+        return ProfilerInvocation(
+            argv=argv,
+            output_files={"nettrace": nettrace_path, "speedscope_json": speedscope_path},
+        )
 
     def parse(
         self,
@@ -93,5 +101,9 @@ class DotnetTraceAdapter(ProfilerAdapter):
         return ParsedProfileOutput(
             parse_status=ParseStatus.PARSED,
             top_functions=top_fns,
-            metadata={"tool": "dotnet-trace", "format": "speedscope", "real_tool_verified": False},
+            metadata={
+                "tool": "dotnet-trace",
+                "format": "speedscope",
+                "real_tool_verified": self.real_tool_verified,
+            },
         )

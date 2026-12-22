@@ -211,7 +211,9 @@ def execute_prune(
         elif c.path.is_file():
             c.path.unlink()
 
-    storage.append_jsonl(
+    from caliper.storage import append_chained_event
+
+    append_chained_event(
         storage.root / "history" / "events.jsonl",
         {
             "schema_version": "1.0",

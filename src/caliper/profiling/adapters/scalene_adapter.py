@@ -29,7 +29,7 @@ class ScaleneAdapter(ProfilerAdapter):
         "profiling adds measurable overhead (especially on Windows where memory "
         "profiling support is limited)."
     )
-    real_tool_verified = False
+    real_tool_verified = True
 
     def detect(self) -> CapabilityResult:
         exe = find_executable("scalene")
@@ -38,15 +38,19 @@ class ScaleneAdapter(ProfilerAdapter):
                 name=self.name,
                 category="profiler",
                 status=CapabilityStatus.UNAVAILABLE,
-                reason="scalene executable not found on PATH (fixture-tested, real tool NOT RUN).",
-                detail={"implemented": True, "real_tool_verified": False},
+                reason="scalene executable not found on PATH.",
+                detail={"implemented": True, "real_tool_verified": self.real_tool_verified},
             )
         return CapabilityResult(
             name=self.name,
             category="profiler",
             status=CapabilityStatus.AVAILABLE,
-            reason=f"Found scalene at {exe} (adapter not yet live-verified).",
-            detail={"implemented": True, "path": str(exe), "real_tool_verified": False},
+            reason=f"Found scalene at {exe}.",
+            detail={
+                "implemented": True,
+                "path": str(exe),
+                "real_tool_verified": self.real_tool_verified,
+            },
         )
 
     def build_invocation(
@@ -61,7 +65,7 @@ class ScaleneAdapter(ProfilerAdapter):
         args = list(command)
         if args and Path(args[0]).name.startswith("python"):
             args = args[1:]
-        argv: list[str] = ["scalene", "--cli", "--json", "--outfile", str(out_json)]
+        argv: list[str] = ["scalene", "run", "-o", str(out_json)]
         if mode == ProfileMode.CPU:
             argv.append("--cpu-only")
         argv.extend(args)
@@ -118,7 +122,19 @@ class ScaleneAdapter(ProfilerAdapter):
                         AllocationHotspot(
                             location=f"{filename}:{fn.get('lineno', line)}",
                             size_bytes=int(float(malloc_mb) * 1024 * 1024),
-                            count=0,
+                            count=int(fn.get("n_mallocs", 0) or 0),
+                        )
+                    )
+            for ln in fdata.get("lines", []):
+                if allocs:
+                    break
+                malloc_mb = ln.get("n_malloc_mb")
+                if malloc_mb is not None and float(malloc_mb) > 0:
+                    allocs.append(
+                        AllocationHotspot(
+                            location=f"{filename}:{ln.get('lineno', '')}",
+                            size_bytes=int(float(malloc_mb) * 1024 * 1024),
+                            count=int(ln.get("n_mallocs", 0) or 0),
                         )
                     )
 
@@ -136,6 +152,6 @@ class ScaleneAdapter(ProfilerAdapter):
             metadata={
                 "tool": "scalene",
                 "elapsed_time_sec": elapsed_s,
-                "real_tool_verified": False,
+                "real_tool_verified": self.real_tool_verified,
             },
         )

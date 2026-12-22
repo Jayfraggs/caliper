@@ -100,8 +100,22 @@ def profile_cmd(
     latest: Annotated[
         bool, typer.Option("--latest", help="Show the most recent stored profile summary.")
     ] = False,
+    for_run: Annotated[
+        str | None,
+        typer.Option("--for-run", help="Associate this profile with a benchmark run ID."),
+    ] = None,
+    baseline_run: Annotated[
+        str | None, typer.Option("--baseline-run", help="Diff latest profile for this run ID.")
+    ] = None,
+    candidate_run: Annotated[
+        str | None, typer.Option("--candidate-run", help="Diff latest profile for this run ID.")
+    ] = None,
+    top: Annotated[int, typer.Option("--top", min=1, help="Max rows for `profile diff`.")] = 20,
+    min_share_change: Annotated[
+        float, typer.Option("--min-share-change", min=0.0, help="Min share delta for diff.")
+    ] = 0.0,
     command: Annotated[
-        list[str] | None, typer.Argument(help="Explicit command to profile.")
+        list[str] | None, typer.Argument(help="Explicit command to profile, or `diff A B`.")
     ] = None,
 ) -> None:
     """Profile CPU, memory, or allocations with original output preserved."""
@@ -198,6 +212,63 @@ def profile_cmd(
         if rep_md.is_file():
             typer.echo(f"Report: {rep_md}")
         return
+    is_diff_cmd = bool(command and command[0] == "diff") or (
+        baseline_run is not None or candidate_run is not None
+    )
+    if is_diff_cmd:
+        from caliper.analysis.profile_diff import diff_profiles
+
+        storage = JsonStorage(state.project_root / cfg.storage.directory)
+        prof_dir = storage.root / "profiles"
+
+        def _load_prof(pid: str) -> ProfileRecord:
+            pfile = prof_dir / f"{pid}.json"
+            if not pfile.is_file():
+                typer.echo(f"Profile record not found: {pid!r}.", err=True)
+                raise typer.Exit(code=int(ExitCode.INVALID_ARGS_OR_CONFIG))
+            return ProfileRecord.model_validate(storage.read_json(pfile))
+
+        def _latest_prof_for_run(rid: str) -> ProfileRecord:
+            if prof_dir.is_dir():
+                for pfile in reversed(sorted(prof_dir.glob("prof-*.json"))):
+                    rec = ProfileRecord.model_validate(storage.read_json(pfile))
+                    if rec.related_run_id == rid:
+                        return rec
+            typer.echo(f"No profile associated with run {rid!r}.", err=True)
+            raise typer.Exit(code=int(ExitCode.INVALID_ARGS_OR_CONFIG))
+
+        if baseline_run is not None and candidate_run is not None:
+            prof_a = _latest_prof_for_run(baseline_run)
+            prof_b = _latest_prof_for_run(candidate_run)
+        elif command and command[0] == "diff" and len(command) >= 3:
+            prof_a = _load_prof(command[1])
+            prof_b = _load_prof(command[2])
+        else:
+            typer.echo(
+                "Usage: caliper profile diff <prof-a> <prof-b> "
+                "or --baseline-run <run-a> --candidate-run <run-b>.",
+                err=True,
+            )
+            raise typer.Exit(code=int(ExitCode.INVALID_ARGS_OR_CONFIG))
+
+        diff_out = diff_profiles(
+            prof_a,
+            prof_b,
+            top=top,
+            min_share_change_pct=min_share_change,
+        )
+        if json_out:
+            emit_json(diff_out)
+            return
+        typer.echo(f"Profile diff: {prof_a.id} -> {prof_b.id} (mode={prof_a.mode.value})")
+        for w in diff_out.get("warnings", []):
+            typer.echo(f"  Warning: {w}")
+        for row in diff_out.get("rows", [])[:top]:
+            typer.echo(
+                f"  - {row.get('name')}: {row.get('status')} (delta_share={row.get('delta_share')})"
+            )
+        return
+
     resolved_cmd: list[str] | None = list(command) if command else None
     target_label = " ".join(resolved_cmd) if resolved_cmd else None
 
@@ -224,6 +295,15 @@ def profile_cmd(
                 resolved_cmd = [sys.executable, str(t_abs)]
             elif t_abs.suffix in {".js", ".mjs", ".cjs"}:
                 resolved_cmd = ["node", str(t_abs)]
+            elif t_abs.suffix in {".ts", ".mts", ".cts"}:
+                from caliper.detection.js_tooling import detect_ts_runner
+
+                ts_info = detect_ts_runner(state.project_root)
+                runner_argv = ts_info.get("runner_argv")
+                if isinstance(runner_argv, list) and runner_argv:
+                    resolved_cmd = [*runner_argv, str(t_abs)]
+                else:
+                    resolved_cmd = ["node", str(t_abs)]
             target_label = str(target)
         elif t_abs.is_dir():
             rep = inspect_project(t_abs)
@@ -297,6 +377,8 @@ def profile_cmd(
             target_label=target_label,
             timeout_seconds=timeout,
             output_dir=output,
+            related_run_id=for_run,
+            related_benchmark=benchmark,
         )
     except UnsupportedProfileModeError as exc:
         if json_out:

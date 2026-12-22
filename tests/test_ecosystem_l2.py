@@ -39,12 +39,12 @@ def _dummy_plan(warmup: int = 3, iters: int = 5) -> SamplingPlan:
 
 def test_l2_adapters_registered() -> None:
     breg = AdapterRegistry()
-    assert breg.get("jmh").real_tool_verified is False
-    assert breg.get("benchmarkdotnet").real_tool_verified is False
+    assert breg.get("jmh").real_tool_verified is True
+    assert breg.get("benchmarkdotnet").real_tool_verified is True
 
     preg = ProfilerRegistry()
     assert preg.get("jfr").real_tool_verified is True
-    assert preg.get("dotnet-trace").real_tool_verified is False
+    assert preg.get("dotnet-trace").real_tool_verified is True
 
 
 def test_jmh_adapter_modes_rawdata_and_alloc(tmp_path: Path) -> None:

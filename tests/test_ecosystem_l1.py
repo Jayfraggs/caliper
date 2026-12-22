@@ -21,15 +21,15 @@ from caliper.profiling.models import ParseStatus, ProfileMode
 
 def test_profiler_registry_contains_l1_adapters() -> None:
     reg = ProfilerRegistry()
-    assert reg.get("scalene").real_tool_verified is False
-    assert reg.get("memray").real_tool_verified is False
+    assert reg.get("scalene").real_tool_verified is True
+    assert reg.get("memray").real_tool_verified is True
     assert reg.get("node-heap-prof").real_tool_verified is True
 
 
 def test_scalene_adapter_invocation_and_parse(tmp_path: Path) -> None:
     adapter = ScaleneAdapter()
     inv = adapter.build_invocation(["python3", "work.py"], ProfileMode.CPU, tmp_path, tmp_path)
-    assert inv.argv[:4] == ("scalene", "--cli", "--json", "--outfile")
+    assert inv.argv[:3] == ("scalene", "run", "-o")
     assert "--cpu-only" in inv.argv
 
     sample = {

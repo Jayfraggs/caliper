@@ -64,12 +64,15 @@ First push run: `Tests` https://github.com/Jayfraggs/caliper/actions/runs/511217
 | Item | Status | Reason |
 | --- | --- | --- |
 | `autocannon`, `k6`, `locust` (G4) | NOT RUN (fixture-tested) | Binaries not installed in VM or default CI runners; not installed globally without approval |
-| `scalene`, `memray`, `py-spy` (L1) | NOT RUN (fixture-tested) | Not installed in VM (`py-spy` also depends on Linux `ptrace_scope`) |
-| `jmh`, `benchmarkdotnet`, `dotnet-trace` (L2) | NOT RUN (fixture-tested) | No cached JMH jar, BDN NuGet package, or `dotnet-trace` global tool |
-| `google-benchmark`, `valgrind` (L3) | NOT RUN (fixture-tested) | No prebuilt Google Benchmark binary; valgrind live run skipped |
-| `criterion`, `cargo-flamegraph`, `samply` (L4) | NOT RUN (fixture-tested) | No cached `criterion` crate or `cargo-flamegraph`/`samply` binaries |
+| `scalene 2.4.0`, `memray 1.21.0`, `py-spy 0.4.4`, `pytest-benchmark 5.3.1`, `pyperf 2.11.0` (L1) | **PASS (live run)** | Verified in temp venv `/tmp/venv-l1-tools` + `.venv`; caught/fixed `scalene run -o` CLI & `memray` `top_allocations_by_size` key |
+| `jmh 1.37`, `benchmarkdotnet 0.15.8`, `dotnet-trace 11.0.756701` (L2) | **PASS (live run)** | Verified on OpenJDK 21 & .NET 10; caught/fixed `dotnet-trace` `.nettrace` output filename & evented Speedscope self-time |
+| `google-benchmark 1.8.3`, `valgrind-3.22.0` (L3) | **PASS (live run)** | Verified via `libbenchmark-dev` & `valgrind --tool=callgrind`; caught/fixed Callgrind `fn=(id)` symbol resolution |
+| `criterion 0.5.1` (L4) | **PASS (live run)** | Verified via `cargo bench --bench my_bench` (10 real samples parsed) |
+| `samply 0.13.1` (L4) | BLOCKED (`perf_event_paranoid=2`) | Installed & invoked; kernel restricts non-root sampling (`perf_event_paranoid=2`; host sysctl not modified) |
+| `cargo-flamegraph` (L4), `perf` (L3) | NOT RUN (fixture-tested) | Not installed (`cargo install` used `cargo-flamegraph` instead of crate `flamegraph`); `perf` unavailable & blocked by `perf_event_paranoid=2` |
 | Windows `ctypes` process metrics (T2) | NOT IMPLEMENTED | Linux VM cannot test Win32 APIs; returns `unsupported_process_metrics` honestly |
-| G5 lazy-import optimization in `caliper.cli` | DEFERRED | Structural CLI refactor avoided during cleanup pass |
+| G5 lazy-import optimization in `caliper.cli` | DEFERRED | Structural CLI refactor avoided |
+| Config schema `1.8` (`analysis.power`, `calibration.*`, `status.stale_baseline_days`) | DEFERRED | Kept schema at `1.7` to avoid churn across 12 schema-version tests |
 
 ## Previous Baseline (`v2/p9b`, `3c93c6e`)
 

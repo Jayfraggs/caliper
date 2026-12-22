@@ -26,9 +26,10 @@ Refuses to overwrite an existing `config.yaml` without `--force` (exit code `2`)
 
 Validate `.caliper/config.yaml` and all stored JSON/JSONL files under `.caliper/`, reporting all discovered problems.
 
+- `--checkpoint PATH` — Verify history hash-chain integrity against a sealed checkpoint file.
 - `--json` — Emit JSON output.
 
-Exits `2` on configuration errors and `5` on stored data validation errors.
+Exits `2` on configuration errors and `5` on stored data or chain validation errors.
 
 ### `caliper doctor`
 
@@ -58,7 +59,7 @@ List registered profiler and benchmark integrations with their seven-state capab
 Run benchmarks (`caliper benchmark --suite core` or `caliper benchmark --name <name>`, with `caliper benchmark run` as an explicit alias).
 
 - `--list`, `--name`, `--suite`, `--file`, `--iterations`, `--warmup`, `--baseline`, `--save-baseline`, `--report`, `--dry-run`, `--timeout`, `--json`
-- Subcommands: `caliper benchmark new`, `caliper benchmark validate`, `caliper benchmark runs`, `caliper benchmark show`, `caliper benchmark compare`, `caliper benchmark adapters`
+- Subcommands: `caliper benchmark new`, `caliper benchmark validate [--file PATH]`, `caliper benchmark runs`, `caliper benchmark show`, `caliper benchmark compare`, `caliper benchmark adapters`, `caliper benchmark ab`, `caliper benchmark leakcheck`
 
 ### `caliper baseline`
 
@@ -72,7 +73,8 @@ Manage immutable baselines (`caliper.benchmark/1`).
 
 Profile CPU, memory, or allocations (`caliper.profile/1`), preserving original profiler output and disclosing overhead.
 
-- `--target PATH`, `--benchmark NAME`, `--tool NAME` (alias: `--adapter NAME`), `--mode MODE`, `--timeout SEC`, `--output DIR`, `--list-tools`, `--capabilities`, `--latest`, `--dry-run`, `--json`
+- `--target PATH`, `--benchmark NAME`, `--tool NAME` (alias: `--adapter NAME`), `--mode MODE`, `--timeout SEC`, `--output DIR`, `--for-run RUN_ID`, `--baseline-run RUN_ID`, `--candidate-run RUN_ID`, `--top N`, `--min-share-change X`, `--list-tools`, `--capabilities`, `--latest`, `--dry-run`, `--json`
+- Diff mode: `caliper profile diff <prof-a> <prof-b>` or `--baseline-run <run-a> --candidate-run <run-b>`.
 - Directory targets without an explicit command (e.g. `caliper profile --target src/`) print a safe plan without executing code.
 - Unsupported mode for an available profiler exits `2`; missing/unavailable profiler exits `8`.
 
@@ -89,6 +91,13 @@ Evaluate stored runs against current baselines (`caliper.regression/1`). Never r
 - `--suite NAME`, `--benchmark NAME`, `--all`, `--policy warning|fail|strict`, `--strict`, `--budget PATH`, `--run`, `--no-save`, `--json`
 - Human output maps `environment_comparability` values: `identical` → `Equivalent`, `compatible` → `Comparable with warnings`, `different` → `Materially different`, `unknown` → `Unknown`.
 
+### `caliper calibrate` & `caliper budget suggest`
+
+Measure host noise floor and minimum detectable effect (MDE) from A/A pairs (see [calibration.md](calibration.md)).
+
+- `caliper calibrate --machine [--pairs K] [--json]`
+- `caliper budget suggest --benchmark NAME [--write]`
+
 ### `caliper optimise`
 
 Guided optimisation experiment lifecycle (`caliper.optimise/1`). Bare `caliper optimise` shows active experiments and allowed next states.
@@ -98,15 +107,28 @@ Guided optimisation experiment lifecycle (`caliper.optimise/1`). Bare `caliper o
 
 ### `caliper history`
 
-Query canonical JSON/JSONL performance history, trends, retention, and optional SQLite index (`caliper.history/1`).
+Query canonical JSON/JSONL performance history, trends, retention, integrity chain, and optional SQLite index (`caliper.history/1`).
 
-- Subcommands: `runs`, `baselines`, `experiments`, `profiles`, `regressions`, `events`, `env-diff`, `trends`, `prune` (dry-run by default), `reindex`
+- Subcommands: `runs`, `baselines`, `experiments`, `profiles`, `regressions`, `events [--verify]`, `seal`, `env-diff`, `trends`, `prune` (dry-run by default), `reindex`
 
 ### `caliper report`
 
 Generate deterministic Markdown and JSON reports with verifiable evidence links (`caliper.report/1`).
 
 - `--kind run|comparison|experiment|profile|summary`, `--id ID`, `--baseline ID`, `--latest`, `--format markdown|json|github-md|both`, `--output DIR`, `--json`
+
+### `caliper explain` & `caliper status`
+
+Read-only deterministic explanation and health overview (see [explain-and-status.md](explain-and-status.md)).
+
+- `caliper explain [ID|latest] [--benchmark NAME] [--exit-code N] [--json]`
+- `caliper status [--strict] [--stale-baseline-days N] [--json]`
+
+### `caliper review`
+
+Read-only evidence-backed performance review of a Git diff (see [diff-review.md](diff-review.md)).
+
+- `caliper review [--base REF] [--head REF|WORKTREE] [--fail-on-risk red] [--json]`
 
 ### `caliper mcp`
 

@@ -53,7 +53,9 @@ class ExperimentStore:
         self.storage.write_json_atomic(path, record.model_dump(mode="json"))
 
         if event is not None:
-            self.storage.append_jsonl(
+            from caliper.storage import append_chained_event
+
+            append_chained_event(
                 self.storage.root / "history" / "events.jsonl",
                 {
                     "schema_version": "1.0",
@@ -65,6 +67,8 @@ class ExperimentStore:
                     "state": record.state.value,
                     "decision": record.decision.value if record.decision else None,
                 },
+                record_path=path,
+                record_rel_path=path.relative_to(self.storage.root).as_posix(),
             )
         return path
 

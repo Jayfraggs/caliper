@@ -2,10 +2,10 @@
 
 Caliper configuration lives at `.caliper/config.yaml` and is validated strictly using Pydantic v2 (`extra="forbid"`). Unknown keys in a same-version file fail validation with exit code `2`.
 
-## Schema `1.2` Keys (P1 + P3 + P5)
+## Schema `1.7` Keys
 
 ```yaml
-schema_version: "1.2"
+schema_version: "1.7"
 project:
   name: auto
   root: "."
@@ -40,7 +40,7 @@ safety:
 
 | Key | Type / Allowed Values | Default | Description |
 |---|---|---|---|
-| `schema_version` | `"1.5"` | `"1.5"` | Config schema version (migrated from `"1.0"`–`"1.4"` with backup) |
+| `schema_version` | `"1.7"` | `"1.7"` | Config schema version (migrated from `"1.0"`–`"1.6"` with backup) |
 | `project` | mapping | — | Project identification settings |
 | `project.name` | non-empty string | `"auto"` | Project name (`auto` uses root directory name) |
 | `project.root` | non-empty string | `"."` | Project root path |
@@ -98,7 +98,7 @@ safety:
 ## Schema Migrations
 
 - Migrations run on the raw YAML mapping so unknown fields in compatible records are preserved.
-- Registered migrations: `1.0` → `1.1` (`storage.retain_raw_data`, `safety.max_parallel_benchmarks`, `benchmarking.*`), `1.1` → `1.2` (`profiling.*`), `1.2` → `1.3` (`analysis.*`, `regression.*`), `1.3` → `1.4` (`optimisation.*`), and `1.4` → `1.5` (`storage.sqlite_index`, `storage.retention.*`, `reporting.*`).
+- Registered migrations: `1.0` → `1.1` (`storage.retain_raw_data`, `safety.max_parallel_benchmarks`, `benchmarking.*`), `1.1` → `1.2` (`profiling.*`), `1.2` → `1.3` (`analysis.*`, `regression.*`), `1.3` → `1.4` (`optimisation.*`), `1.4` → `1.5` (`storage.sqlite_index`, `storage.retention.*`, `reporting.*`), `1.5` → `1.6` (`mcp.*`), and `1.6` → `1.7` (`safety.load_test_*`).
 - Before modifying `.caliper/config.yaml`, a backup is written to `.caliper/backups/<timestamp>-config.yaml`.
 - Downgrades and versions newer than supported are rejected with an error.
 

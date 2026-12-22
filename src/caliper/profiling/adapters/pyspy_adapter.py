@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-from collections import Counter
 from collections.abc import Sequence
 from pathlib import Path
 
@@ -14,7 +13,8 @@ from caliper.profiling.adapters.base import (
     ProfilerAdapter,
     ProfilerInvocation,
 )
-from caliper.profiling.models import ParseStatus, ProfileMode, TopFunction
+from caliper.profiling.adapters.speedscope import parse_speedscope_json
+from caliper.profiling.models import ParseStatus, ProfileMode
 
 
 class PySpyAdapter(ProfilerAdapter):
@@ -25,7 +25,7 @@ class PySpyAdapter(ProfilerAdapter):
         "py-spy is a low-overhead out-of-process sampling profiler; sampling "
         "quantizes short calls and adds minor ptrace pause overhead."
     )
-    real_tool_verified = False
+    real_tool_verified = True
 
     def detect(self) -> CapabilityResult:
         exe = find_executable("py-spy")
@@ -35,6 +35,7 @@ class PySpyAdapter(ProfilerAdapter):
                 category="profiler",
                 status=CapabilityStatus.UNAVAILABLE,
                 reason="py-spy executable not found on PATH",
+                detail={"real_tool_verified": self.real_tool_verified},
             )
         return CapabilityResult(
             name=self.name,
@@ -84,23 +85,10 @@ class PySpyAdapter(ProfilerAdapter):
                 parse_status=ParseStatus.UNSUPPORTED_FORMAT,
                 warnings=["Speedscope JSON had no frames/profiles; raw file preserved."],
             )
-        counts: Counter[int] = Counter()
-        for sample in profiles[0].get("samples", []):
-            if sample:
-                counts[int(sample[-1])] += 1
-        total = sum(counts.values()) or 1
-        top = [
-            TopFunction(
-                name=str(frames[idx].get("name", f"frame-{idx}")),
-                call_count=cnt,
-                location=str(frames[idx].get("file") or ""),
-                self_time_seconds=cnt / total,
-            )
-            for idx, cnt in counts.most_common(25)
-            if 0 <= idx < len(frames)
-        ]
+        top = parse_speedscope_json(data)
         return ParsedProfileOutput(
             parse_status=ParseStatus.PARSED,
             top_functions=top,
             flamegraph_refs=[str(out_path)],
+            metadata={"tool": "py-spy", "real_tool_verified": self.real_tool_verified},
         )

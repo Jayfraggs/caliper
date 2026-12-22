@@ -140,7 +140,9 @@ class SafetyPolicy:
     def _record_approval(self, action: SafetyAction, decision: SafetyDecision, actor: str) -> None:
         if self.storage is None or self.history_path is None:
             return
-        self.storage.append_jsonl(
+        from caliper.storage import append_chained_event
+
+        append_chained_event(
             self.history_path,
             {
                 "schema_version": "1.0",

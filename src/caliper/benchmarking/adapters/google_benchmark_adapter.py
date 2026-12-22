@@ -27,18 +27,15 @@ class GoogleBenchmarkAdapter(BenchmarkAdapter):
         "Uses `--benchmark_repetitions=N` and `--benchmark_report_aggregates_only=false`. "
         "Warmup is controlled via `--benchmark_min_warmup_time` depending on library version."
     )
-    real_tool_verified = False
+    real_tool_verified = True
 
     def detect(self) -> CapabilityResult:
         return CapabilityResult(
             name=self.name,
             category="benchmark",
             status=CapabilityStatus.AVAILABLE,
-            reason=(
-                "Google Benchmark parser is built in (requires a user-built benchmark binary; "
-                "fixture-tested, real tool NOT RUN)."
-            ),
-            detail={"implemented": True, "real_tool_verified": False},
+            reason="Google Benchmark parser is built in (requires a user-built benchmark binary).",
+            detail={"implemented": True, "real_tool_verified": True},
         )
 
     def build_invocation(
@@ -133,6 +130,6 @@ class GoogleBenchmarkAdapter(BenchmarkAdapter):
             "blocking_flags": blocking_flags,
             "aggregate_count": len(aggregates),
             "aggregates": aggregates,
-            "real_tool_verified": False,
+            "real_tool_verified": True,
         }
         return ParsedAdapterOutput(metrics=metrics, metadata=metadata, warnings=warnings)

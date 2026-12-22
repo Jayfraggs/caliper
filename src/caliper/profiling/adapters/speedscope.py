@@ -18,7 +18,7 @@ def parse_speedscope_json(data: dict[str, Any], *, max_functions: int = 25) -> l
     hits: Counter[int] = Counter()
 
     for prof in profiles:
-        ptype = prof.get("type")
+        ptype = prof.get("type") or ("sampled" if "samples" in prof else None)
         if ptype == "sampled":
             weights = prof.get("weights", [])
             for idx, stack in enumerate(prof.get("samples", [])):
@@ -29,17 +29,22 @@ def parse_speedscope_json(data: dict[str, Any], *, max_functions: int = 25) -> l
                 self_weight[leaf] += int(w) if w.is_integer() else 1
                 hits[leaf] += 1
         elif ptype == "evented":
-            open_stack: list[tuple[int, float]] = []
+            open_stack: list[list[float]] = []  # [frame_idx, start_at, child_elapsed]
             for ev in prof.get("events", []):
                 et = ev.get("type")
                 frame = int(ev.get("frame", -1))
                 at = float(ev.get("at", 0.0))
                 if et == "O":
-                    open_stack.append((frame, at))
+                    open_stack.append([float(frame), at, 0.0])
                 elif et == "C" and open_stack:
-                    start_frame, start_at = open_stack.pop()
+                    start_frame_f, start_at, child_elapsed = open_stack.pop()
+                    start_frame = int(start_frame_f)
+                    total_elapsed = max(0.0, at - start_at)
+                    self_elapsed = max(0.0, total_elapsed - child_elapsed)
+                    if open_stack:
+                        open_stack[-1][2] += total_elapsed
                     if start_frame >= 0:
-                        self_weight[start_frame] += max(0, int(at - start_at))
+                        self_weight[start_frame] += int(self_elapsed)
                         hits[start_frame] += 1
 
     top: list[TopFunction] = []

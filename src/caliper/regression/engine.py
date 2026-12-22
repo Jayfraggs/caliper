@@ -191,6 +191,53 @@ def evaluate_regression(
             evaluated_at=now,
         )
 
+    # --- 1b. Deterministic comparison (T3: size/artifact budgets with warning_abs/failure_abs) ---
+    is_det = bool(
+        (base_summary is not None and base_summary.deterministic)
+        or (cand_summary is not None and cand_summary.deterministic)
+        or (
+            budget is not None
+            and (budget.warning_abs is not None or budget.failure_abs is not None)
+        )
+    )
+    if is_det:
+        from caliper.benchmarking.size_adapter import evaluate_deterministic_comparison
+
+        det = evaluate_deterministic_comparison(
+            base_med,
+            cand_med,
+            direction=direction,
+            warning_pct=budget.warning_pct if budget is not None else None,
+            fail_pct=budget.failure_pct if budget is not None else None,
+            warning_abs=budget.warning_abs if budget is not None else None,
+            fail_abs=budget.failure_abs if budget is not None else None,
+        )
+        verdict_map = {
+            "PASS": Verdict.PASS,
+            "WARNING": Verdict.WARNING,
+            "FAIL": Verdict.FAIL,
+        }
+        return RegressionResult(
+            benchmark=candidate_run.definition_name,
+            metric=metric,
+            direction=direction,
+            baseline_id=baseline_run.id,
+            candidate_id=candidate_run.id,
+            baseline_median=base_med,
+            candidate_median=cand_med,
+            baseline_samples=len(baseline_samples),
+            candidate_samples=len(candidate_samples),
+            worsening_pct=det.get("delta_pct"),
+            interval=None,
+            budget=budget,
+            environment_comparability=env_status,
+            verdict=verdict_map.get(str(det.get("verdict", "PASS")), Verdict.PASS),
+            confidence=VerdictConfidence.HIGH,
+            reasons=[str(r) for r in det.get("reasons", [])]
+            or [f"Deterministic comparison: {det.get('verdict')}."],
+            evaluated_at=now,
+        )
+
     # Compute point estimate & bootstrap interval when samples exist
     interval: ChangeInterval | None = None
     worsening_pct: float | None = None
@@ -409,7 +456,9 @@ def save_regression_result(
     storage.ensure_layout()
     out_path = storage.root / "regressions" / f"{result.comparison_id}.json"
     storage.create_exclusive_json(out_path, result.model_dump(mode="json"))
-    storage.append_jsonl(
+    from caliper.storage import append_chained_event
+
+    append_chained_event(
         storage.root / "history" / "events.jsonl",
         {
             "schema_version": "1.0",
@@ -424,5 +473,7 @@ def save_regression_result(
             "candidate_id": result.candidate_id,
             "verdict": result.verdict.value,
         },
+        record_path=out_path,
+        record_rel_path=out_path.relative_to(storage.root).as_posix(),
     )
     return out_path

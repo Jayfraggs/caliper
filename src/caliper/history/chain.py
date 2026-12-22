@@ -7,136 +7,28 @@ checkpoint cannot be detected.
 
 from __future__ import annotations
 
-import copy
-import hashlib
 import json
-import os
 from pathlib import Path
 from typing import Any
 
+from caliper.storage.chain import (
+    GENESIS_HASH,
+    append_chained_event,
+    canonical_event_hash,
+    canonical_json_bytes,
+)
+from caliper.storage.chain import sha256_file as _sha256_file
+from caliper.storage.chain import write_json_atomic as _write_json_atomic
 from caliper.utils import utc_now_iso
 
-GENESIS_HASH = "0" * 64
-
-
-def canonical_json_bytes(obj: Any) -> bytes:
-    """Serialize `obj` as canonical UTF-8 JSON (sorted keys, no extra whitespace)."""
-    return json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode(
-        "utf-8"
-    )
-
-
-def canonical_event_hash(event: dict[str, Any]) -> str:
-    """Compute SHA-256 over canonical JSON of `event` excluding `chain.hash`."""
-    copy_ev = copy.deepcopy(event)
-    chain = copy_ev.get("chain")
-    if isinstance(chain, dict):
-        chain.pop("hash", None)
-    return hashlib.sha256(canonical_json_bytes(copy_ev)).hexdigest()
-
-
-def _sha256_file(path: Path) -> str:
-    h = hashlib.sha256()
-    with path.open("rb") as fh:
-        for chunk in iter(lambda: fh.read(65536), b""):
-            h.update(chunk)
-    return h.hexdigest()
-
-
-def _write_json_atomic(path: Path, data: dict[str, Any]) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_name(f".{path.name}.tmp.{os.getpid()}")
-    tmp.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-    os.replace(tmp, path)
-
-
-def _read_tip(history_path: Path) -> tuple[int, str, bool]:
-    """Return `(last_seq, last_hash, has_legacy_without_chain)` by scanning `history_path`."""
-    if not history_path.is_file() or history_path.stat().st_size == 0:
-        return 0, GENESIS_HASH, False
-
-    last_seq = 0
-    last_hash = GENESIS_HASH
-    saw_chained = False
-    saw_legacy = False
-
-    with history_path.open("r", encoding="utf-8") as fh:
-        for raw_line in fh:
-            line = raw_line.strip()
-            if not line:
-                continue
-            try:
-                rec = json.loads(line)
-            except json.JSONDecodeError:
-                continue
-            chain = rec.get("chain") if isinstance(rec, dict) else None
-            if isinstance(chain, dict) and "seq" in chain and "hash" in chain:
-                saw_chained = True
-                last_seq = int(chain["seq"])
-                last_hash = str(chain["hash"])
-            else:
-                saw_legacy = True
-
-    if saw_legacy and not saw_chained:
-        return 0, _sha256_file(history_path), True
-    return last_seq, last_hash, False
-
-
-def _append_line(history_path: Path, record: dict[str, Any]) -> None:
-    history_path.parent.mkdir(parents=True, exist_ok=True)
-    with history_path.open("a", encoding="utf-8", newline="\n") as fh:
-        fh.write(json.dumps(record, sort_keys=True, separators=(",", ":"), ensure_ascii=False))
-        fh.write("\n")
-        fh.flush()
-        os.fsync(fh.fileno())
-
-
-def append_chained_event(
-    history_path: Path,
-    event: dict[str, Any],
-    *,
-    checkpoint_path: Path | None = None,
-    record_path: Path | None = None,
-    record_rel_path: str | None = None,
-) -> dict[str, Any]:
-    """Append `event` with `chain={seq, prev_hash, hash}`, preserving legacy lines untouched."""
-    last_seq, last_hash, needs_chain_start = _read_tip(history_path)
-
-    if needs_chain_start:
-        start_ev: dict[str, Any] = {
-            "schema_version": "1.0",
-            "event": "chain_started",
-            "created_at": utc_now_iso(),
-            "chain": {"seq": 1, "prev_hash": last_hash},
-        }
-        start_ev["chain"]["hash"] = canonical_event_hash(start_ev)
-        _append_line(history_path, start_ev)
-        last_seq = 1
-        last_hash = start_ev["chain"]["hash"]
-
-    ev = copy.deepcopy(event)
-    if record_path is not None and record_path.is_file():
-        ev["record_sha256"] = _sha256_file(record_path)
-        if record_rel_path is not None:
-            ev["record_rel_path"] = record_rel_path
-
-    seq = last_seq + 1
-    ev["chain"] = {"seq": seq, "prev_hash": last_hash}
-    ev_hash = canonical_event_hash(ev)
-    ev["chain"]["hash"] = ev_hash
-    _append_line(history_path, ev)
-
-    if checkpoint_path is not None:
-        _write_json_atomic(
-            checkpoint_path,
-            {
-                "seq": seq,
-                "hash": ev_hash,
-                "count": seq,
-                "written_at": utc_now_iso(),
-            },
-        )
-    return ev
+__all__ = [
+    "GENESIS_HASH",
+    "append_chained_event",
+    "canonical_event_hash",
+    "canonical_json_bytes",
+    "seal_checkpoint",
+    "verify_history_chain",
+]
 
 
 def verify_history_chain(
@@ -301,9 +193,14 @@ def verify_history_chain(
     }
 
 
-def seal_checkpoint(history_path: Path, output_path: Path) -> dict[str, Any]:
+def seal_checkpoint(
+    history_path: Path,
+    output_path: Path,
+    *,
+    project_root: Path | None = None,
+) -> dict[str, Any]:
     """Verify the chain and write a portable checkpoint JSON file."""
-    report = verify_history_chain(history_path)
+    report = verify_history_chain(history_path, project_root=project_root)
     if not report["ok"]:
         raise ValueError(f"Refusing to seal broken history chain: {report['breaks'][0]['message']}")
     cp: dict[str, Any] = {

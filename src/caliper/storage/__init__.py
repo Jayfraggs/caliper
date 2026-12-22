@@ -1,5 +1,6 @@
 """L1 local storage package."""
 
+from caliper.storage.chain import append_chained_event
 from caliper.storage.json_storage import (
     CALIPER_SUBDIRS,
     GITIGNORE_TEMPLATE,
@@ -21,4 +22,5 @@ __all__ = [
     "StorageError",
     "StorageExistsError",
     "UnsupportedSchemaError",
+    "append_chained_event",
 ]

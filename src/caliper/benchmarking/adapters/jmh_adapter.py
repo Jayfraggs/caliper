@@ -35,7 +35,7 @@ class JmhAdapter(BenchmarkAdapter):
         "JMH runs warmup iterations (`-wi`) before measurement iterations (`-i`) in each fork "
         "(`-f`) for JIT compilation warmup. Raw samples are iteration scores, not per-call times."
     )
-    real_tool_verified = False
+    real_tool_verified = True
 
     def detect(self) -> CapabilityResult:
         java_exe = find_executable("java")
@@ -45,14 +45,14 @@ class JmhAdapter(BenchmarkAdapter):
                 category="benchmark",
                 status=CapabilityStatus.UNAVAILABLE,
                 reason="java executable not found on PATH.",
-                detail={"implemented": True, "real_tool_verified": False},
+                detail={"implemented": True, "real_tool_verified": True},
             )
         return CapabilityResult(
             name=self.name,
             category="benchmark",
             status=CapabilityStatus.AVAILABLE,
-            reason=f"Found java at {java_exe} (JMH jar not live-verified in this environment).",
-            detail={"implemented": True, "real_tool_verified": False},
+            reason=f"Found java at {java_exe}.",
+            detail={"implemented": True, "real_tool_verified": True},
         )
 
     def build_invocation(
@@ -152,6 +152,6 @@ class JmhAdapter(BenchmarkAdapter):
             "vm_version": first.get("vmVersion"),
             "jvm_args": first.get("jvmArgs", []),
             "allocation_collected": alloc_collected,
-            "real_tool_verified": False,
+            "real_tool_verified": True,
         }
         return ParsedAdapterOutput(metrics=metrics, metadata=metadata, warnings=warnings)

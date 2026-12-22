@@ -71,8 +71,8 @@ def test_summarize_aa_pairs_and_suggest_yaml() -> None:
         "demo-bench", summary, calibration_id="cal-test", environment_id="env-test"
     )
     assert "demo-bench" in yml
-    assert "warning_regression_pct:" in yml
-    assert "fail_regression_pct:" in yml
+    assert "warning_pct:" in yml
+    assert "failure_pct:" in yml
 
 
 def test_cli_calibrate_machine_and_budget_suggest_safe_write(tmp_path: Path) -> None:
@@ -103,7 +103,7 @@ def test_cli_calibrate_machine_and_budget_suggest_safe_write(tmp_path: Path) -> 
         app, ["--project", str(tmp_path), "budget", "suggest", "--benchmark", "machine-reference"]
     )
     assert sug.exit_code == 0
-    assert "warning_regression_pct:" in sug.stdout
+    assert "warning_pct:" in sug.stdout
     assert not (tmp_path / ".caliper" / "budgets.yaml").exists()
 
     # --write creates file once, then refuses to overwrite.
