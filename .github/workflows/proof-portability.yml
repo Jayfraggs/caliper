@@ -53,12 +53,12 @@ jobs:
           "$PY" -m pip install --upgrade pip
           "$PY" -m pip install . pyyaml
           PYTHONPATH=. "$PY" -m proof.portability_store produce --out "store-${PROD_OS}" --label "port-${PROD_OS}"
+          "$PY" -c "import tarfile; tf=tarfile.open('port-store-${PROD_OS}.tar.gz','w:gz'); tf.add('store-${PROD_OS}', arcname='store-${PROD_OS}'); tf.close()"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: port-store-${{ matrix.os }}
-          path: store-${{ matrix.os }}/
-          include-hidden-files: true
+          path: port-store-${{ matrix.os }}.tar.gz
           retention-days: 30
 
   consume:
@@ -88,7 +88,8 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: port-store-*
-          path: stores
+          path: archives
+          merge-multiple: true
 
       - name: Consume all 3 OS stores and cross-compare
         shell: bash
@@ -106,12 +107,19 @@ jobs:
           export PATH="$VENV_BIN:$PATH"
           "$PY" -m pip install --upgrade pip
           "$PY" -m pip install . pyyaml
+          mkdir -p stores
+          "$PY" -c "
+          import pathlib, tarfile
+          for p in sorted(pathlib.Path('archives').glob('port-store-*.tar.gz')):
+              with tarfile.open(p, 'r:gz') as tf:
+                  tf.extractall('stores')
+          "
           for src in linux macos windows; do
             echo "=== consume ${CONS_OS} <- ${src} ==="
             if [ "$src" = "$CONS_OS" ]; then
-              PYTHONPATH=. "$PY" -m proof.portability_store consume --store "stores/port-store-${src}"
+              PYTHONPATH=. "$PY" -m proof.portability_store consume --store "stores/store-${src}"
             else
-              PYTHONPATH=. "$PY" -m proof.portability_store consume --store "stores/port-store-${CONS_OS}" --other "stores/port-store-${src}"
+              PYTHONPATH=. "$PY" -m proof.portability_store consume --store "stores/store-${CONS_OS}" --other "stores/store-${src}"
             fi
           done
 
