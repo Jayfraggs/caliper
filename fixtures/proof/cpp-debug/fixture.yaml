@@ -1,0 +1,23 @@
+schema: caliper.proof.fixture/1
+id: cpp-debug
+language: cpp
+kind: runnable
+requires:
+  - tool: cmake
+    min: "3.20"
+build:
+  - ["cmake", "-S", "../cpp", "-B", "build-debug", "-DCMAKE_BUILD_TYPE=Debug"]
+  - ["cmake", "--build", "build-debug", "--config", "Debug"]
+run:
+  argv: ["build-debug/bin/proofbin{exe}"]
+env_contract:
+  CALIPER_PROOF_MODE: [spin, fail, crash, hang, alloc, hot, counter]
+  CALIPER_PROOF_SPIN_MS: int
+  CALIPER_PROOF_ALLOC_MB: int
+  CALIPER_PROOF_COUNTER_FILE: path
+  CALIPER_PROOF_CRASH_AFTER: int
+detect:
+  ecosystems: [cpp]
+  roots: ["../cpp"]
+canary_files: []
+notes: "Debug (unoptimised) variant of cpp-basic for Debug-vs-Release profiling/benchmark checks."

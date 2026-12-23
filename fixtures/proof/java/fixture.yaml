@@ -1,0 +1,32 @@
+schema: caliper.proof.fixture/1
+id: java-basic
+language: java
+kind: runnable
+requires:
+  - tool: java
+    min: "17.0"
+  - tool: javac
+    min: "17.0"
+build:
+  - ["javac", "ProofBin.java"]
+run:
+  argv:
+    - "java"
+    - "-XX:CompileCommand=dontinline,ProofBin.proof_hot"
+    - "-XX:CompileCommand=dontinline,ProofBin.proof_cold"
+    - "-cp"
+    - "."
+    - "ProofBin"
+env_contract:
+  CALIPER_PROOF_MODE: [spin, fail, crash, hang, alloc, hot, counter]
+  CALIPER_PROOF_SPIN_MS: int
+  CALIPER_PROOF_ALLOC_MB: int
+  CALIPER_PROOF_COUNTER_FILE: path
+  CALIPER_PROOF_CRASH_AFTER: int
+oracles:
+  startup_overhead_ms: { measured: true }
+  spin_ms_fast: derived
+detect:
+  ecosystems: [java]
+  roots: ["."]
+canary_files: []

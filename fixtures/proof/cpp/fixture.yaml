@@ -1,0 +1,25 @@
+schema: caliper.proof.fixture/1
+id: cpp-basic
+language: cpp
+kind: runnable
+requires:
+  - tool: cmake
+    min: "3.20"
+build:
+  - ["cmake", "-S", ".", "-B", "build", "-DCMAKE_BUILD_TYPE=Release"]
+  - ["cmake", "--build", "build", "--config", "Release"]
+run:
+  argv: ["build/bin/proofbin{exe}"]
+env_contract:
+  CALIPER_PROOF_MODE: [spin, fail, crash, hang, alloc, hot, counter]
+  CALIPER_PROOF_SPIN_MS: int
+  CALIPER_PROOF_ALLOC_MB: int
+  CALIPER_PROOF_COUNTER_FILE: path
+  CALIPER_PROOF_CRASH_AFTER: int
+oracles:
+  startup_overhead_ms: { measured: true }
+  spin_ms_fast: derived
+detect:
+  ecosystems: [cpp]
+  roots: ["."]
+canary_files: []

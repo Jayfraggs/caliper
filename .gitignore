@@ -18,11 +18,16 @@ _site/
 # Node
 node_modules/
 
-# Rust fixtures
+# Rust & proof fixtures
 tests/fixtures/**/target/
 fixtures/proof/**/target/
 fixtures/proof/go/proofbin
 fixtures/proof/go/proofbin.exe
+fixtures/proof/java/*.class
+fixtures/proof/csharp/bin/
+fixtures/proof/csharp/obj/
+fixtures/proof/cpp/build/
+fixtures/proof/cpp-debug/build-debug/
 
 # OS junk
 .DS_Store

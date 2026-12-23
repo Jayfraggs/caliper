@@ -1,0 +1,9 @@
+schema: caliper.proof.fixture/1
+id: java-detect
+language: java
+kind: detection_only
+detect:
+  ecosystems: [java]
+  roots: ["."]
+canary_files: ["pom.xml"]
+notes: "Detection-only Java/Maven fixture with nested module trap."

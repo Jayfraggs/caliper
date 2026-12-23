@@ -1,0 +1,9 @@
+schema: caliper.proof.fixture/1
+id: csharp-detect
+language: csharp
+kind: detection_only
+detect:
+  ecosystems: [dotnet]
+  roots: ["."]
+canary_files: ["App.csproj"]
+notes: "Detection-only C#/.NET fixture."

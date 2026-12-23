@@ -1,0 +1,9 @@
+schema: caliper.proof.fixture/1
+id: cpp-detect
+language: cpp
+kind: detection_only
+detect:
+  ecosystems: [cpp]
+  roots: ["."]
+canary_files: ["Makefile", "CMakeLists.txt"]
+notes: "Detection-only C/C++ fixture with S1 Makefile canary."
