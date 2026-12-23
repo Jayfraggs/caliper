@@ -230,19 +230,17 @@ jobs:
           fi
           export PATH="$VENV_BIN:$PATH"
           mkdir -p results
-          EXPECTED_VER=$("$PY" - <<'PYEOF'
-          import re
+          "$PY" - <<'PYEOF'
+          import json, os, re
           from pathlib import Path
           txt = Path("product/src/caliper/__init__.py").read_text(encoding="utf-8")
           m = re.search(r'__version__\s*=\s*["\']([^"\']+)["\']', txt)
-          print(m.group(1) if m else "")
+          Path(os.environ["RUNNER_TEMP"], "expected_ver.txt").write_text(m.group(1) if m else "", encoding="utf-8")
+          paths = " ".join(f"suite/tests/proof/{a}" for a in json.loads(os.environ["AREAS_JSON"]))
+          Path(os.environ["RUNNER_TEMP"], "test_paths.txt").write_text(paths, encoding="utf-8")
           PYEOF
-          )
-          TEST_PATHS=$("$PY" - <<'PYEOF'
-          import json, os
-          print(" ".join(f"suite/tests/proof/{a}" for a in json.loads(os.environ["AREAS_JSON"])))
-          PYEOF
-          )
+          EXPECTED_VER=$(cat "$RUNNER_TEMP/expected_ver.txt")
+          TEST_PATHS=$(cat "$RUNNER_TEMP/test_paths.txt")
           PYTHONPATH=suite "$PY" -m pytest \
             -c suite/pyproject.toml \
             -p proof.plugin \

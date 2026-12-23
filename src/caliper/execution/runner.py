@@ -258,11 +258,11 @@ class CommandRunner:
         else:
             popen_kwargs["start_new_session"] = True
 
-        start = time.monotonic()
+        start = time.perf_counter()
         try:
             proc = subprocess.Popen(list(argv_tuple), **popen_kwargs)  # type: ignore[call-overload]
         except FileNotFoundError:
-            dur = time.monotonic() - start
+            dur = time.perf_counter() - start
             return ExecutionResult(
                 argv=argv_tuple,
                 cwd=work_dir,
@@ -279,7 +279,7 @@ class CommandRunner:
                 env_keys_set=tuple(sorted(env_keys_set)),
             )
         except PermissionError:
-            dur = time.monotonic() - start
+            dur = time.perf_counter() - start
             return ExecutionResult(
                 argv=argv_tuple,
                 cwd=work_dir,
@@ -328,7 +328,7 @@ class CommandRunner:
                         waited_rc = os.waitstatus_to_exitcode(status)
                         rusage = ru
                         break
-                    if time.monotonic() >= deadline:
+                    if time.perf_counter() >= deadline:
                         timed_out = True
                         _kill_process_tree(proc)
                         _, status, ru = os.wait4(proc.pid, 0)
@@ -362,7 +362,7 @@ class CommandRunner:
                     handle_val = getattr(proc, "_handle", None)
                     if handle_val is not None:
                         proc_metrics = collect_windows_process_metrics(
-                            int(handle_val), time.monotonic() - start
+                            int(handle_val), time.perf_counter() - start
                         )
                     else:
                         proc_metrics = unsupported_process_metrics(
@@ -375,7 +375,7 @@ class CommandRunner:
 
         t_out.join(timeout=2.0)
         t_err.join(timeout=2.0)
-        duration = time.monotonic() - start
+        duration = time.perf_counter() - start
 
         if collect_process_metrics and rusage is not None:
             proc_metrics = build_process_metrics_from_rusage(rusage, duration)

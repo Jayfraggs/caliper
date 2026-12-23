@@ -34,9 +34,9 @@
 
 | Prompt | Status | Branch | Last commit | Report | CI run (URL) |
 |---|---|---|---|---|---|
-| X0 foundations and matrix | complete with gaps | `proof/x0` | `96ec6df` (pushed) | `docs/progress/reports/X0-report.md` | NOT RUN (`HTTP 404`: workflow not yet on `main`) |
-| X1a fixtures A | complete with gaps | `proof/x1a` | pending final X1a commit | `docs/progress/reports/X1a-report.md` | NOT RUN (`proof-matrix.yml` not yet on `main`) |
-| X1b fixtures B | not started | `proof/x1b` | | | |
+| X0 foundations and matrix | complete with gaps | `main` (`proof/x0`) | `5d54f74` | `docs/progress/reports/X0-report.md` | https://github.com/Jayfraggs/caliper/actions/runs/51272374901 (26/38; macOS bash 3.2 fix on `proof/x1b`) |
+| X1a fixtures A | complete | `main` (`proof/x1a`) | `5d54f74` | `docs/progress/reports/X1a-report.md` | `main` merged; Linux/Windows canary green |
+| X1b fixtures B | complete with gaps | `proof/x1b` | pending final X1b commit | `docs/progress/reports/X1b-report.md` | fixes ready on `proof/x1b` (not yet pushed to `main`) |
 | X2 language scenario matrix | not started | `proof/x2` | | | |
 | X3 conformance suites | not started | `proof/x3` | | | |
 | X4 platform, install, portability | not started | `proof/x4` | | | |

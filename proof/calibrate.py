@@ -113,7 +113,11 @@ def main(argv: list[str] | None = None) -> int:
 
     langs = [x.strip() for x in args.languages.split(",") if x.strip()]
     os_name = _norm_os()
-    fixtures = list_fixtures(kind="runnable", languages=langs)
+    fixtures = [
+        (d, m)
+        for d, m in list_fixtures(kind="runnable", languages=langs)
+        if not str(m["id"]).endswith("-debug")
+    ]
     if not fixtures:
         sys.stderr.write(f"No runnable fixtures found for languages={langs}\n")
         return 1
@@ -143,7 +147,7 @@ def main(argv: list[str] | None = None) -> int:
     args.raw_output.parent.mkdir(parents=True, exist_ok=True)
     args.raw_output.write_text(raw_text, encoding="utf-8")
 
-    # Merge into oracles.yaml (preserving other OS entries if present)
+    # Merge into oracles.yaml (preserving other OS entries and existing languages)
     existing: dict[str, Any] = {
         "schema_version": "1.0",
         "derivation": {
@@ -164,7 +168,8 @@ def main(argv: list[str] | None = None) -> int:
         if isinstance(loaded, dict):
             existing["platforms"] = dict(loaded.get("platforms", {}))
 
-    plat_entries: dict[str, Any] = {}
+    prev_plat = existing["platforms"].get(os_name, {})
+    plat_entries: dict[str, Any] = dict(prev_plat.get("fixtures", {}))
     for lang, data in results.items():
         plat_entries[lang] = {
             "fixture_id": data["fixture_id"],
@@ -180,10 +185,15 @@ def main(argv: list[str] | None = None) -> int:
         if raw_resolved.is_relative_to(ROOT.resolve())
         else args.raw_output.name
     )
+    prev_raw = prev_plat.get("raw_data_files") or (
+        [prev_plat["raw_data_file"]] if prev_plat.get("raw_data_file") else []
+    )
+    raw_files = list(dict.fromkeys([*prev_raw, raw_rel]))
     existing["platforms"][os_name] = {
         "measured": True,
-        "raw_data_file": raw_rel,
-        "fixtures": plat_entries,
+        "raw_data_file": raw_files[-1],
+        "raw_data_files": raw_files,
+        "fixtures": dict(sorted(plat_entries.items())),
     }
     for other_os in ("windows", "macos"):
         if other_os not in existing["platforms"]:

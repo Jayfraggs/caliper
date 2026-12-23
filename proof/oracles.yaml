@@ -10,8 +10,31 @@ derivation:
 platforms:
   linux:
     measured: true
-    raw_data_file: proof/data/x1a-calibration-linux.json
+    raw_data_file: proof/data/x1b-calibration-linux.json
+    raw_data_files:
+    - proof/data/x1a-calibration-linux.json
+    - proof/data/x1b-calibration-linux.json
     fixtures:
+      cpp:
+        fixture_id: cpp-basic
+        startup_overhead_ms:
+          median: 3.827
+          p95: 4.884
+          p99: 5.277
+        spin_ms_fast: 100
+        spin_ms_slow: 300
+        derived_fast_upper_ms: 130.277
+        derived_slow_upper_ms: 380.277
+      csharp:
+        fixture_id: csharp-basic
+        startup_overhead_ms:
+          median: 59.966
+          p95: 68.427
+          p99: 69.909
+        spin_ms_fast: 685
+        spin_ms_slow: 2055
+        derived_fast_upper_ms: 926.159
+        derived_slow_upper_ms: 2638.659
       go:
         fixture_id: go-basic
         startup_overhead_ms:
@@ -22,6 +45,16 @@ platforms:
         spin_ms_slow: 300
         derived_fast_upper_ms: 131.188
         derived_slow_upper_ms: 381.188
+      java:
+        fixture_id: java-basic
+        startup_overhead_ms:
+          median: 70.793
+          p95: 85.599
+          p99: 87.937
+        spin_ms_fast: 856
+        spin_ms_slow: 2568
+        derived_fast_upper_ms: 1157.937
+        derived_slow_upper_ms: 3297.937
       javascript:
         fixture_id: javascript-basic
         startup_overhead_ms:
