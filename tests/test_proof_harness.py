@@ -262,6 +262,10 @@ def test_wheel_and_sdist_exclude_proof_suite(tmp_path: Path) -> None:
         for member in tf.getmembers():
             parts = member.name.split("/", 1)
             rel = parts[1] if len(parts) == 2 else parts[0]
-            if rel.startswith(forbidden_prefixes) or rel == ".github/workflows/proof-matrix.yml":
+            if (
+                rel.startswith(forbidden_prefixes)
+                or rel == ".github/workflows/proof-matrix.yml"
+                or rel == "tests/test_proof_harness.py"
+            ):
                 bad_sdist.append(rel)
         assert bad_sdist == [], f"Sdist unexpectedly contains proof files: {bad_sdist}"

@@ -29,3 +29,27 @@
   - `caliper doctor --json` extended with `toolkit_version`, `config_schema`, and `record_schemas`.
   - 6 agent adapters (`antigravity`, `claude-code`, `opencode`, `codex`, `gemini-cli`, `portable-agents`) updated from official docs (`2026-12-16`), `docs/verification/CHECKLIST-*.md`, evidence-only `docs/verification/LOG.md`.
   - `scripts/install_skill.py`, Scenarios K–O self-executed against real CLI (`test_scenarios_k_to_o_real_cli_walkthrough`), `validate_package.py` (29/29), Python 3.11/3.12/3.13 + min-deps matrix green, AMBER non-interactive approval fix in `src/caliper/cli/optimise.py`, and PyPI availability verified (`caliper` 200, `caliper-perf` 404).
+
+## Proof Pack Progress (`caliper-proof-pack`)
+
+| Prompt | Status | Branch | Last commit | Report | CI run (URL) |
+|---|---|---|---|---|---|
+| X0 foundations and matrix | complete with gaps | `proof/x0` | pending final X0 commit (prior: `4761ec2`) | `docs/progress/reports/X0-report.md` | NOT RUN (push not authorized) |
+| X1a fixtures A | not started | `proof/x1a` | | | |
+| X1b fixtures B | not started | `proof/x1b` | | | |
+| X2 language scenario matrix | not started | `proof/x2` | | | |
+| X3 conformance suites | not started | `proof/x3` | | | |
+| X4 platform, install, portability | not started | `proof/x4` | | | |
+| X5 chaos and robustness | not started | `proof/x5` | | | |
+| X6 statistical validation | not started | `proof/x6` | | | |
+| X7 corpus and drift | not started | `proof/x7` | | | |
+| X8 suite sabotage | not started | `proof/x8` | | | |
+| X9 BEFORE run | not started | `proof/x9` | | | |
+| X10 fix loop | not started | (product branches) | | | |
+| X11 AFTER runs and showcase | not started | `proof/x11` | | | |
+| X12 site and publish gate | not started | `proof/x12` | | | |
+
+- **Product baseline commit (before X0):** `8153fe3` (`v2/cleanup`, `2.0.0rc1`)
+- **Repository visibility:** `Jayfraggs/caliper` is `PUBLIC` (verified `2026-12-23`)
+- **Pre-registered statistics file (`proof/stat-criteria.yaml`):** not yet created (due in X6)
+- **Toolchains unavailable / allowed absent:** `samply` (`perf_event_paranoid=2` on Linux / not provisioned), `perf` (non-Linux & restricted on Linux hosted runners), `valgrind` (Windows / Apple Silicon macOS), `py-spy` (macOS/Windows)

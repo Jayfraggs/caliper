@@ -222,10 +222,13 @@ jobs:
           SUITE_SHA: ${{ needs.plan.outputs.suite_sha }}
         run: |
           if [ -f .proof-venv/bin/python ]; then
-            PY=.proof-venv/bin/python
+            VENV_BIN="$PWD/.proof-venv/bin"
+            PY="$VENV_BIN/python"
           else
-            PY=.proof-venv/Scripts/python.exe
+            VENV_BIN="$PWD/.proof-venv/Scripts"
+            PY="$VENV_BIN/python.exe"
           fi
+          export PATH="$VENV_BIN:$PATH"
           mkdir -p results
           EXPECTED_VER=$("$PY" - <<'PYEOF'
           import re

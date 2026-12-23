@@ -62,8 +62,9 @@ include = [
 exclude = [
     "proof/**",
     "tests/proof/**",
+    "tests/test_proof_harness.py",
     "fixtures/proof/**",
-    "docs/proof/**",
+    "docs/**",
     ".github/workflows/proof-*.yml",
 ]
 

@@ -19,6 +19,7 @@ All notable changes to this project are recorded here. The format follows [Keep 
 - **T4 (Interleaved A/B):** `caliper benchmark ab` (detached Git worktrees + `WORKTREE` snapshot + `setup_command` + `ABRecord`), paired bootstrap stats, and 50-trial linear-drift simulation (`4%` paired vs `100%` sequential false alarms).
 - **T5 (Tamper-evident history):** SHA-256 hash chain (`caliper/history/chain.py`), legacy `chain_started` commitment, `caliper history seal`, `caliper history events --verify`, `caliper validate --checkpoint`, multiprocessing append test, and 50k-event timing (`1.53s`).
 - **I1–I4 (Analysis & UX):** Diagnostic `profile_diff`, `leak_check` estimator + Linux `/proc/<pid>/statm` sampler, read-only `caliper explain` / `caliper status`, and `caliper review` Git diff evidence reviewer.
+- **Proof Pack X0 (foundations):** Isolated proof suite (`-m proof`, excluded from `pytest -q`, wheel, and sdist), pinned matrix (`proof/matrix.yaml`, 35 cells: 30 gating + 5 canary), 75-row `proof/requirements.yaml`, JSON Schemas (`proof/schema/`), stdlib validator, dev-only pytest plugin (`proof/plugin.py`) with redaction (`proof/redact.py`) and D-53 helpers, provisioning canary (`tests/proof/canary/`), aggregator (`proof/aggregate.py`), hygiene linter (`proof/lint.py`), local runner (`proof/run.py`), SHA-pinned `.github/workflows/proof-matrix.yml` (NOT RUN on GitHub yet), verified GitHub facts, and cost estimate.
 
 ## [2.0.0a1] - 2026-12-15
 

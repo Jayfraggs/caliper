@@ -110,8 +110,12 @@ def test_caliper_resolves_to_installed_wheel(pytestconfig: pytest.Config) -> Non
             f"caliper imported from source tree {src_tree}"
         )
 
-    cli_exe = shutil.which("caliper")
-    assert cli_exe is not None, "caliper console script not found on PATH"
+    exe_name = "caliper.exe" if sys.platform == "win32" else "caliper"
+    sibling = Path(sys.executable).parent / exe_name
+    cli_exe = str(sibling) if sibling.is_file() else shutil.which("caliper")
+    assert cli_exe is not None, (
+        f"caliper console script not found next to {sys.executable} or on PATH"
+    )
     proc = subprocess.run([cli_exe, "--version"], capture_output=True, text=True, timeout=30)
     out = (proc.stdout + proc.stderr).strip()
     evidence([cli_exe, "--version"], proc.returncode, out)
