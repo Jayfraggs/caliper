@@ -58,6 +58,7 @@ jobs:
         with:
           name: port-store-${{ matrix.os }}
           path: store-${{ matrix.os }}/
+          include-hidden-files: true
           retention-days: 30
 
   consume:
