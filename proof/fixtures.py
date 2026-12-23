@@ -45,7 +45,9 @@ def list_fixtures(
     return items
 
 
-def resolve_argv(argv: list[str], fixture_dir: Path, *, is_windows: bool | None = None) -> list[str]:
+def resolve_argv(
+    argv: list[str], fixture_dir: Path, *, is_windows: bool | None = None
+) -> list[str]:
     """Expand `{python}` and `{exe}` placeholders and resolve relative binary paths safely."""
     win = (sys.platform == "win32") if is_windows is None else is_windows
     exe_suffix = ".exe" if win else ""
