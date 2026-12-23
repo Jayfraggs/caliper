@@ -1,0 +1,54 @@
+schema_version: "1.5"
+project:
+  name: legacy-15
+  root: "."
+  detection: automatic
+platform:
+  target: auto
+storage:
+  backend: json
+  directory: .caliper
+  retain_raw_data: true
+  sqlite_index: false
+  retention:
+    raw_data_days: 90
+    reports_days: 90
+    profiles_days: 90
+    cache_days: 30
+benchmarking:
+  warmup_iterations: 5
+  measurement_iterations: 30
+  minimum_samples: 20
+  timeout_seconds: 300
+  save_raw_samples: true
+  extra_env_vars: []
+  reliability:
+    max_cv_warning: 0.25
+profiling:
+  default_mode: auto
+  timeout_seconds: 600
+  preserve_original_output: true
+analysis:
+  confidence_level: 0.95
+  minimum_samples: 20
+  flag_high_variance: true
+regression:
+  default_policy: warning
+  compare_environment: true
+  require_correctness_tests: true
+optimisation:
+  execution_mode: guided
+  require_baseline: true
+  require_correctness_tests: true
+  auto_revert_failed_changes: false
+reporting:
+  formats: [markdown, json]
+  output_directory: .caliper/reports
+safety:
+  autonomy: guarded
+  allow_production_targets: false
+  require_approval_for_dependencies: true
+  require_approval_for_destructive_operations: true
+  default_timeout_seconds: 300
+  max_parallel_benchmarks: 1
+x_custom_legacy_marker: "keep-me-1.5"

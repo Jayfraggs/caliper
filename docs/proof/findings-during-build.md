@@ -16,3 +16,44 @@ Per proof-pack rules (X2 §4), product bugs or contract discrepancies discovered
 - **Observed:** Two consecutive `caliper report --json` calls produce byte-identical output except for the `generated_at` timestamp field.
 - **Test action:** The test strips `generated_at` recursively before checking determinism; recorded here so X3/X10 can decide whether to expose a deterministic-timestamp flag or document `generated_at` explicitly as the only varying field.
 
+### Fixture Fix X2-F1 (resolved on `proof/x3`): Windows MSVC `NOMINMAX` in `fixtures/proof/cpp/main.cpp`
+- **Observed in X2 CI (`51310929385`):** `windows-x64--cpp--py3.12` failed to compile with `error C2589: '(': illegal token on right side of '::'` at `std::max(...)` because `<windows.h>` defines `max`/`min` macros.
+- **Action:** Added `#ifndef NOMINMAX / #define NOMINMAX / #endif` before `#include <windows.h>` in `fixtures/proof/cpp/main.cpp` (fixture bug, not a product bug).
+
+## X3 Findings
+
+### Finding X3-1: `analysis.minimum_samples: 1` accepted by `caliper validate`
+- **Test ID:** `tests/proof/conformance/test_sc_configuration.py::test_invalid_config_values_rejected_exit_2[analysis-minimum_samples-1]`
+- **Observed:** `docs/configuration.md` documents `analysis.minimum_samples` as `integer >= 2`, but `caliper validate --json` returned exit `0` (`ok: true`) for value `1`.
+- **Test action:** Assertion kept at `exit_code == 2` (not weakened).
+
+### Finding X3-2: `caliper validate` does not auto-migrate historical config schemas (`1.0`–`1.6`)
+- **Test ID:** `tests/proof/conformance/test_sc_configuration.py::test_historical_config_schema_migration_with_backup[1.0..1.6]`
+- **Observed:** Copying archived `1.0`–`1.6` configs into `.caliper/config.yaml` and running `caliper validate --json` fails with exit `2` (`schema_version: Input should be '1.7'`, `x_custom_legacy_marker: unknown configuration key`). No migration backup is written.
+- **Test action:** Assertions kept failing honestly for X10 (`migrate` command or auto-migrate on load + backup).
+
+### Finding X3-3: `BenchmarkRun` rejects unknown extension fields (`extra="forbid"`)
+- **Test ID:** `tests/proof/conformance/test_sd_records_storage.py::test_record_tolerates_unknown_extension_field`
+- **Observed:** Adding `x_future_extension_field` to a stored run summary fails `caliper validate --json` with exit `5` (`Extra inputs are not permitted`, plus hash-chain mismatch).
+- **Test action:** Isolated into its own test (kept failing) so raw-sample tamper recomputation is verified independently.
+
+### Finding X3-4: `caliper history events --json` crashes with unhandled `JSONDecodeError` on truncated tail line
+- **Test ID:** `tests/proof/conformance/test_sd_records_storage.py::test_corrupt_record_and_truncated_jsonl_detected`
+- **Observed:** Appending a truncated JSON line to `.caliper/history/events.jsonl` causes `caliper history events --json` (`src/caliper/history/queries.py:173`) to crash with exit `1` and an unhandled traceback.
+- **Test action:** Assertion kept at `exit_code == 0` (not weakened).
+
+### Finding X3-5 (HIGH): `FileLock.acquire()` unlinks actively locked file on POSIX if stale dead PID remains
+- **Test ID:** `tests/proof/conformance/test_sf_safety_rules.py::test_safety_rules_3_4_12_timeout_and_run_lock`
+- **Observed:** In `src/caliper/storage/locking.py:134-143`, when `flock(LOCK_EX | LOCK_NB)` fails (meaning a **live** process holds the OS lock on POSIX), `FileLock.acquire()` reads the file's stale dead PID and calls `lock_path.unlink()`, replacing the inode and allowing a second concurrent run to acquire the lock!
+- **Test action:** Assertion kept at `exit_code == 9` (not weakened).
+
+### Finding X3-6: `caliper profile --tool <nonexistent> -- <cmd>` crashes with exit `1` instead of exit `8`
+- **Test ID:** `tests/proof/conformance/test_sb_exit_codes.py::test_exit_codes_4_7_8_9`
+- **Observed:** Passing an unknown profiler name crashes with an unhandled traceback (exit `1`) at `src/caliper/cli/profile.py:372` instead of returning documented exit `8` (`TOOL_UNAVAILABLE`). Also `--target <dir>` prints the directory plan (exit `0`) without validating `--tool`.
+- **Test action:** Assertion kept at `exit_code == 8` (not weakened).
+
+### Note X3-N1 (informational): `docs/schemas.md` lists `change_percent`, CLI emits `worsening_pct`
+- **Observed:** `caliper compare --json` returns `results[0].worsening_pct` (and `interval.point_pct`), while `docs/schemas.md` line 50 documents `change_percent`.
+- **Test action:** Updated S-E determinism test to compare `worsening_pct`; logged here for X10 doc/schema alignment.
+
+

@@ -37,8 +37,8 @@
 | X0 foundations and matrix | complete | `main` (`proof/x0`) | `a12fe91` | `docs/progress/reports/X0-report.md` | https://github.com/Jayfraggs/caliper/actions/runs/51290626110 (**38/38 PASS**) |
 | X1a fixtures A | complete | `main` (`proof/x1a`) | `a12fe91` | `docs/progress/reports/X1a-report.md` | https://github.com/Jayfraggs/caliper/actions/runs/51290607518 (**10/10 PASS**) |
 | X1b fixtures B | complete | `main` (`proof/x1b`) | `a12fe91` | `docs/progress/reports/X1b-report.md` | `38/38` Proof Matrix + `10/10` Tests PASS |
-| X2 language scenario matrix | complete with gaps | `proof/x2` | pending commit | `docs/progress/reports/X2-report.md` | NOT RUN (local Linux 8-lang run done; Finding X2-1 kept failing) |
-| X3 conformance suites | not started | `proof/x3` | | | |
+| X2 language scenario matrix | complete with gaps | `proof/x2` | `5ac6381` | `docs/progress/reports/X2-report.md` | https://github.com/Jayfraggs/caliper/actions/runs/51310929385 (23/24 hit only X2-1; Win C++ fixed on `proof/x3`) |
+| X3 conformance suites | complete with gaps | `proof/x3` | pending commit | `docs/progress/reports/X3-report.md` | Local Linux 47/59 (12 = X3-1..X3-6); CI queued next |
 | X4 platform, install, portability | not started | `proof/x4` | | | |
 | X5 chaos and robustness | not started | `proof/x5` | | | |
 | X6 statistical validation | not started | `proof/x6` | | | |

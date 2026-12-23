@@ -2,13 +2,13 @@
 
 ## TL;DR (10 lines max; this is what the user reads on a phone)
 
-- **Verdict:** complete with gaps (`proof/x2` local Linux 8-language run done; Finding X2-1 kept failing honestly; CI + 20× flake run NOT RUN until `proof/x2` is pushed)
+- **Verdict:** complete with gaps (`proof/x2` CI ran across all 24 cells — **23/24** hit only Finding X2-1; Windows C++ hit MSVC `NOMINMAX`, fixed on `proof/x3`; 20× flake run NOT RUN)
 - **Main CI (`a12fe91`):** ALL 4 workflows green — **`Proof Matrix` 38/38 PASS** (`51290626110`), **`Tests` 10/10 PASS** (`51290607518`), `Lint` PASS (`51290607468`), `Docs Site` PASS (`51290607505`)
+- **X2 CI (`5ac6381`, run [`51310929385`](https://github.com/Jayfraggs/caliper/actions/runs/51310929385), `areas=scenario`):** **8/8 `ubuntu-x64`**, **8/8 `macos-arm64`**, **7/8 `windows-x64`** passed every scenario step except Finding X2-1 (`test_step03` exit `5` vs `2`); `windows-x64--cpp--py3.12` failed to compile (`error C2589`, missing `NOMINMAX` before `<windows.h>` — fixed on `proof/x3`).
 - **Built:** `proof/cli_runner.py`, `proof/coverage_map.py`, `proof/coverage-map-x2-linux.json`, `tests/proof/scenario/test_language_scenarios.py` (steps 1–17, all 8 languages), inline spin loops across all 8 runnable fixtures (self-time profiling attribution), `docs/proof/findings-during-build.md`.
 - **Gates:** `ruff format --check` pass (`179` files) / `ruff check` pass / `mypy --strict src` pass (`121` files) / `proof.lint` pass (`29` test funcs, `25` fixtures, `41/75` reqs covered, `34` uncovered).
-- **Local X2:** `go` **12/13 pass** (`30.91s`), `typescript` **12/13 pass** (`144.49s`) after fixing the `hregs` `"regressions"` key typo; other 6 languages ran **11/13 pass** before that test-side fix (only Finding X2-1 + the `hregs` key typo failed).
-- **Not verified:** X2 GitHub Actions CI run across Linux/Windows/macOS and 20× flake run (`proof/x2` not pushed yet).
-- **Needs you:** Authorize pushing `proof/x2` for CI + 20× flake run, or move directly to **X3** (`conformance suites`).
+- **Not verified:** 20× CI flake run (requires dedicated workflow input on `main`, which was kept untouched).
+- **Needs you:** Authorize pushing `proof/x3` for re-running `areas=scenario,conformance` (verifies Windows C++ `NOMINMAX` fix + X3 across all 3 OSes).
 
 ## Definition-of-done checklist
 
@@ -16,9 +16,9 @@
 - [x] Oracle, class and large-effect assertions only; tolerances come from `proof/oracles.yaml` (no product imports, D-51; large-effect bands, D-54).
 - [~] Flake counts reported; coverage map generated; findings list recorded.
   - Coverage map generated: `proof/coverage-map-x2-linux.json` (`44` holes in the X2-only dataset; `41/75` covered across full proof suite per `proof.lint`, `34` uncovered reserved for X3–X8).
-  - Findings recorded: `docs/proof/findings-during-build.md` (Finding X2-1 + informational Note X2-N1).
-  - 20× flake run: **NOT RUN** (requires CI run after pushing `proof/x2`).
-- [ ] CI run on all three OSs recorded (or NOT RUN with reasons): **NOT RUN** for X2 because `proof/x2` is local/unpushed pending explicit push authorization. (`main` at `a12fe91` passed **38/38** `Proof Matrix` canary and **10/10** `Tests`.)
+  - Findings recorded: `docs/proof/findings-during-build.md` (Finding X2-1 + Note X2-N1 + Fixture Fix X2-F1).
+  - 20× flake run: **NOT RUN** (dedicated workflow input would require modifying `main`, kept untouched).
+- [x] CI run on all three OSs recorded: run [`51310929385`](https://github.com/Jayfraggs/caliper/actions/runs/51310929385) (`proof/x2` at `5ac6381`, `areas=scenario`, `dataset_label=x2-scenario`, 24/24 cells executed).
 
 ## Evidence
 
