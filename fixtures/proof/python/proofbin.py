@@ -35,11 +35,25 @@ def _spin_ms(duration_ms: float) -> int:
 
 
 def proof_hot(duration_ms: float) -> int:
-    return _spin_ms(duration_ms)
+    deadline = time.monotonic_ns() + int(duration_ms * 1_000_000)
+    acc = 0
+    while True:
+        now = time.monotonic_ns()
+        acc = (acc + (now & 0xFFFF)) & 0x7FFFFFFF
+        if now >= deadline:
+            break
+    return acc
 
 
 def proof_cold(duration_ms: float) -> int:
-    return _spin_ms(duration_ms)
+    deadline = time.monotonic_ns() + int(duration_ms * 1_000_000)
+    acc = 0
+    while True:
+        now = time.monotonic_ns()
+        acc = (acc + (now & 0xFFFF)) & 0x7FFFFFFF
+        if now >= deadline:
+            break
+    return acc
 
 
 def main() -> int:

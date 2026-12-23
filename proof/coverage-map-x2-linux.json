@@ -1,0 +1,1121 @@
+{
+  "schema_version": "1.0",
+  "coverage": {
+    "F1": {
+      "by_os_lang": {},
+      "covered": false
+    },
+    "F2": {
+      "by_os_lang": {},
+      "covered": false
+    },
+    "F3": {
+      "by_os_lang": {},
+      "covered": false
+    },
+    "F4": {
+      "by_os_lang": {},
+      "covered": false
+    },
+    "F5": {
+      "by_os_lang": {},
+      "covered": false
+    },
+    "F6": {
+      "by_os_lang": {},
+      "covered": false
+    },
+    "F7": {
+      "by_os_lang": {
+        "linux": {
+          "cpp": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step01_02_init_inspect_readonly_and_s1_canary[cpp]"
+          ],
+          "csharp": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step01_02_init_inspect_readonly_and_s1_canary[csharp]"
+          ],
+          "go": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step01_02_init_inspect_readonly_and_s1_canary[go]"
+          ],
+          "java": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step01_02_init_inspect_readonly_and_s1_canary[java]"
+          ],
+          "javascript": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step01_02_init_inspect_readonly_and_s1_canary[javascript]"
+          ],
+          "python": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step01_02_init_inspect_readonly_and_s1_canary[python]"
+          ],
+          "rust": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step01_02_init_inspect_readonly_and_s1_canary[rust]"
+          ],
+          "typescript": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step01_02_init_inspect_readonly_and_s1_canary[typescript]"
+          ]
+        }
+      },
+      "covered": true
+    },
+    "F8": {
+      "by_os_lang": {
+        "linux": {
+          "cpp": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step01_02_init_inspect_readonly_and_s1_canary[cpp]"
+          ],
+          "csharp": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step01_02_init_inspect_readonly_and_s1_canary[csharp]"
+          ],
+          "go": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step01_02_init_inspect_readonly_and_s1_canary[go]"
+          ],
+          "java": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step01_02_init_inspect_readonly_and_s1_canary[java]"
+          ],
+          "javascript": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step01_02_init_inspect_readonly_and_s1_canary[javascript]"
+          ],
+          "python": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step01_02_init_inspect_readonly_and_s1_canary[python]"
+          ],
+          "rust": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step01_02_init_inspect_readonly_and_s1_canary[rust]"
+          ],
+          "typescript": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step01_02_init_inspect_readonly_and_s1_canary[typescript]"
+          ]
+        }
+      },
+      "covered": true
+    },
+    "F9": {
+      "by_os_lang": {},
+      "covered": false
+    },
+    "F10": {
+      "by_os_lang": {},
+      "covered": false
+    },
+    "F11": {
+      "by_os_lang": {
+        "linux": {
+          "cpp": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step11_timeout_kills_process_tree_no_orphans[cpp]"
+          ],
+          "csharp": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step11_timeout_kills_process_tree_no_orphans[csharp]"
+          ],
+          "go": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step11_timeout_kills_process_tree_no_orphans[go]"
+          ],
+          "java": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step11_timeout_kills_process_tree_no_orphans[java]"
+          ],
+          "javascript": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step11_timeout_kills_process_tree_no_orphans[javascript]"
+          ],
+          "python": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step11_timeout_kills_process_tree_no_orphans[python]"
+          ],
+          "rust": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step11_timeout_kills_process_tree_no_orphans[rust]"
+          ],
+          "typescript": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step11_timeout_kills_process_tree_no_orphans[typescript]"
+          ]
+        }
+      },
+      "covered": true
+    },
+    "F12": {
+      "by_os_lang": {},
+      "covered": false
+    },
+    "F13": {
+      "by_os_lang": {},
+      "covered": false
+    },
+    "F14": {
+      "by_os_lang": {},
+      "covered": false
+    },
+    "F15": {
+      "by_os_lang": {},
+      "covered": false
+    },
+    "F16": {
+      "by_os_lang": {},
+      "covered": false
+    },
+    "S1": {
+      "by_os_lang": {
+        "linux": {
+          "cpp": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step01_02_init_inspect_readonly_and_s1_canary[cpp]"
+          ],
+          "csharp": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step01_02_init_inspect_readonly_and_s1_canary[csharp]"
+          ],
+          "go": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step01_02_init_inspect_readonly_and_s1_canary[go]"
+          ],
+          "java": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step01_02_init_inspect_readonly_and_s1_canary[java]"
+          ],
+          "javascript": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step01_02_init_inspect_readonly_and_s1_canary[javascript]"
+          ],
+          "python": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step01_02_init_inspect_readonly_and_s1_canary[python]"
+          ],
+          "rust": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step01_02_init_inspect_readonly_and_s1_canary[rust]"
+          ],
+          "typescript": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step01_02_init_inspect_readonly_and_s1_canary[typescript]"
+          ]
+        }
+      },
+      "covered": true
+    },
+    "S2": {
+      "by_os_lang": {},
+      "covered": false
+    },
+    "S3": {
+      "by_os_lang": {},
+      "covered": false
+    },
+    "S4": {
+      "by_os_lang": {},
+      "covered": false
+    },
+    "S5": {
+      "by_os_lang": {},
+      "covered": false
+    },
+    "S6": {
+      "by_os_lang": {},
+      "covered": false
+    },
+    "S7": {
+      "by_os_lang": {},
+      "covered": false
+    },
+    "S8": {
+      "by_os_lang": {},
+      "covered": false
+    },
+    "S9": {
+      "by_os_lang": {
+        "linux": {
+          "cpp": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step11_timeout_kills_process_tree_no_orphans[cpp]"
+          ],
+          "csharp": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step11_timeout_kills_process_tree_no_orphans[csharp]"
+          ],
+          "go": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step11_timeout_kills_process_tree_no_orphans[go]"
+          ],
+          "java": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step11_timeout_kills_process_tree_no_orphans[java]"
+          ],
+          "javascript": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step11_timeout_kills_process_tree_no_orphans[javascript]"
+          ],
+          "python": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step11_timeout_kills_process_tree_no_orphans[python]"
+          ],
+          "rust": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step11_timeout_kills_process_tree_no_orphans[rust]"
+          ],
+          "typescript": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step11_timeout_kills_process_tree_no_orphans[typescript]"
+          ]
+        }
+      },
+      "covered": true
+    },
+    "S10": {
+      "by_os_lang": {},
+      "covered": false
+    },
+    "B1": {
+      "by_os_lang": {},
+      "covered": false
+    },
+    "B2": {
+      "by_os_lang": {
+        "linux": {
+          "cpp": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step04_run_counter_raw_validate_and_oracle[cpp]"
+          ],
+          "csharp": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step04_run_counter_raw_validate_and_oracle[csharp]"
+          ],
+          "go": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step04_run_counter_raw_validate_and_oracle[go]"
+          ],
+          "java": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step04_run_counter_raw_validate_and_oracle[java]"
+          ],
+          "javascript": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step04_run_counter_raw_validate_and_oracle[javascript]"
+          ],
+          "python": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step04_run_counter_raw_validate_and_oracle[python]"
+          ],
+          "rust": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step04_run_counter_raw_validate_and_oracle[rust]"
+          ],
+          "typescript": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step04_run_counter_raw_validate_and_oracle[typescript]"
+          ]
+        }
+      },
+      "covered": true
+    },
+    "B3": {
+      "by_os_lang": {
+        "linux": {
+          "javascript": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step15_native_adapter_status_check[javascript]"
+          ]
+        }
+      },
+      "covered": true
+    },
+    "B4": {
+      "by_os_lang": {
+        "linux": {
+          "javascript": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step15_native_adapter_status_check[javascript]"
+          ]
+        }
+      },
+      "covered": true
+    },
+    "B5": {
+      "by_os_lang": {
+        "linux": {
+          "javascript": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step15_native_adapter_status_check[javascript]"
+          ]
+        }
+      },
+      "covered": true
+    },
+    "B6": {
+      "by_os_lang": {
+        "linux": {
+          "cpp": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step04_run_counter_raw_validate_and_oracle[cpp]"
+          ],
+          "csharp": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step04_run_counter_raw_validate_and_oracle[csharp]"
+          ],
+          "go": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step04_run_counter_raw_validate_and_oracle[go]"
+          ],
+          "java": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step04_run_counter_raw_validate_and_oracle[java]"
+          ],
+          "javascript": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step04_run_counter_raw_validate_and_oracle[javascript]"
+          ],
+          "python": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step04_run_counter_raw_validate_and_oracle[python]"
+          ],
+          "rust": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step04_run_counter_raw_validate_and_oracle[rust]"
+          ],
+          "typescript": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step04_run_counter_raw_validate_and_oracle[typescript]"
+          ]
+        }
+      },
+      "covered": true
+    },
+    "B7": {
+      "by_os_lang": {
+        "linux": {
+          "cpp": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step04_run_counter_raw_validate_and_oracle[cpp]"
+          ],
+          "csharp": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step04_run_counter_raw_validate_and_oracle[csharp]"
+          ],
+          "go": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step04_run_counter_raw_validate_and_oracle[go]"
+          ],
+          "java": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step04_run_counter_raw_validate_and_oracle[java]"
+          ],
+          "javascript": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step04_run_counter_raw_validate_and_oracle[javascript]"
+          ],
+          "python": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step04_run_counter_raw_validate_and_oracle[python]"
+          ],
+          "rust": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step04_run_counter_raw_validate_and_oracle[rust]"
+          ],
+          "typescript": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step04_run_counter_raw_validate_and_oracle[typescript]"
+          ]
+        }
+      },
+      "covered": true
+    },
+    "B8": {
+      "by_os_lang": {},
+      "covered": false
+    },
+    "B9": {
+      "by_os_lang": {},
+      "covered": false
+    },
+    "B10": {
+      "by_os_lang": {
+        "linux": {
+          "cpp": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step05_baseline_create_list_and_refuse_replace[cpp]"
+          ],
+          "csharp": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step05_baseline_create_list_and_refuse_replace[csharp]"
+          ],
+          "go": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step05_baseline_create_list_and_refuse_replace[go]"
+          ],
+          "java": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step05_baseline_create_list_and_refuse_replace[java]"
+          ],
+          "javascript": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step05_baseline_create_list_and_refuse_replace[javascript]"
+          ],
+          "python": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step05_baseline_create_list_and_refuse_replace[python]"
+          ],
+          "rust": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step05_baseline_create_list_and_refuse_replace[rust]"
+          ],
+          "typescript": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step05_baseline_create_list_and_refuse_replace[typescript]"
+          ]
+        }
+      },
+      "covered": true
+    },
+    "B11": {
+      "by_os_lang": {
+        "linux": {
+          "cpp": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step09_correctness_gate_blocks_measurement[cpp]",
+            "tests/proof/scenario/test_language_scenarios.py::test_step10_crash_never_completed[cpp]",
+            "tests/proof/scenario/test_language_scenarios.py::test_step11_timeout_kills_process_tree_no_orphans[cpp]",
+            "tests/proof/scenario/test_language_scenarios.py::test_step12_13_insufficient_samples_and_build_failure[cpp]"
+          ],
+          "csharp": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step09_correctness_gate_blocks_measurement[csharp]",
+            "tests/proof/scenario/test_language_scenarios.py::test_step10_crash_never_completed[csharp]",
+            "tests/proof/scenario/test_language_scenarios.py::test_step11_timeout_kills_process_tree_no_orphans[csharp]",
+            "tests/proof/scenario/test_language_scenarios.py::test_step12_13_insufficient_samples_and_build_failure[csharp]"
+          ],
+          "go": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step09_correctness_gate_blocks_measurement[go]",
+            "tests/proof/scenario/test_language_scenarios.py::test_step10_crash_never_completed[go]",
+            "tests/proof/scenario/test_language_scenarios.py::test_step11_timeout_kills_process_tree_no_orphans[go]",
+            "tests/proof/scenario/test_language_scenarios.py::test_step12_13_insufficient_samples_and_build_failure[go]"
+          ],
+          "java": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step09_correctness_gate_blocks_measurement[java]",
+            "tests/proof/scenario/test_language_scenarios.py::test_step10_crash_never_completed[java]",
+            "tests/proof/scenario/test_language_scenarios.py::test_step11_timeout_kills_process_tree_no_orphans[java]",
+            "tests/proof/scenario/test_language_scenarios.py::test_step12_13_insufficient_samples_and_build_failure[java]"
+          ],
+          "javascript": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step09_correctness_gate_blocks_measurement[javascript]",
+            "tests/proof/scenario/test_language_scenarios.py::test_step10_crash_never_completed[javascript]",
+            "tests/proof/scenario/test_language_scenarios.py::test_step11_timeout_kills_process_tree_no_orphans[javascript]",
+            "tests/proof/scenario/test_language_scenarios.py::test_step12_13_insufficient_samples_and_build_failure[javascript]"
+          ],
+          "python": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step09_correctness_gate_blocks_measurement[python]",
+            "tests/proof/scenario/test_language_scenarios.py::test_step10_crash_never_completed[python]",
+            "tests/proof/scenario/test_language_scenarios.py::test_step11_timeout_kills_process_tree_no_orphans[python]",
+            "tests/proof/scenario/test_language_scenarios.py::test_step12_13_insufficient_samples_and_build_failure[python]"
+          ],
+          "rust": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step09_correctness_gate_blocks_measurement[rust]",
+            "tests/proof/scenario/test_language_scenarios.py::test_step10_crash_never_completed[rust]",
+            "tests/proof/scenario/test_language_scenarios.py::test_step11_timeout_kills_process_tree_no_orphans[rust]",
+            "tests/proof/scenario/test_language_scenarios.py::test_step12_13_insufficient_samples_and_build_failure[rust]"
+          ],
+          "typescript": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step09_correctness_gate_blocks_measurement[typescript]",
+            "tests/proof/scenario/test_language_scenarios.py::test_step10_crash_never_completed[typescript]",
+            "tests/proof/scenario/test_language_scenarios.py::test_step11_timeout_kills_process_tree_no_orphans[typescript]",
+            "tests/proof/scenario/test_language_scenarios.py::test_step12_13_insufficient_samples_and_build_failure[typescript]"
+          ]
+        }
+      },
+      "covered": true
+    },
+    "B12": {
+      "by_os_lang": {},
+      "covered": false
+    },
+    "B13": {
+      "by_os_lang": {
+        "linux": {
+          "cpp": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step04_run_counter_raw_validate_and_oracle[cpp]"
+          ],
+          "csharp": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step04_run_counter_raw_validate_and_oracle[csharp]"
+          ],
+          "go": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step04_run_counter_raw_validate_and_oracle[go]"
+          ],
+          "java": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step04_run_counter_raw_validate_and_oracle[java]"
+          ],
+          "javascript": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step04_run_counter_raw_validate_and_oracle[javascript]"
+          ],
+          "python": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step04_run_counter_raw_validate_and_oracle[python]"
+          ],
+          "rust": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step04_run_counter_raw_validate_and_oracle[rust]"
+          ],
+          "typescript": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step04_run_counter_raw_validate_and_oracle[typescript]"
+          ]
+        }
+      },
+      "covered": true
+    },
+    "B14": {
+      "by_os_lang": {},
+      "covered": false
+    },
+    "B15": {
+      "by_os_lang": {},
+      "covered": false
+    },
+    "B16": {
+      "by_os_lang": {
+        "linux": {
+          "go": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step16_17_reports_and_history[go]"
+          ],
+          "typescript": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step16_17_reports_and_history[typescript]"
+          ]
+        }
+      },
+      "covered": true
+    },
+    "B17": {
+      "by_os_lang": {},
+      "covered": false
+    },
+    "P1": {
+      "by_os_lang": {
+        "linux": {
+          "cpp": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step14_profile_and_expected_unsupported[cpp]"
+          ],
+          "csharp": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step14_profile_and_expected_unsupported[csharp]"
+          ],
+          "go": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step14_profile_and_expected_unsupported[go]"
+          ],
+          "java": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step14_profile_and_expected_unsupported[java]"
+          ],
+          "javascript": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step14_profile_and_expected_unsupported[javascript]"
+          ],
+          "python": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step14_profile_and_expected_unsupported[python]"
+          ],
+          "rust": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step14_profile_and_expected_unsupported[rust]"
+          ],
+          "typescript": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step14_profile_and_expected_unsupported[typescript]"
+          ]
+        }
+      },
+      "covered": true
+    },
+    "P2": {
+      "by_os_lang": {
+        "linux": {
+          "cpp": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step14_profile_and_expected_unsupported[cpp]"
+          ],
+          "csharp": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step14_profile_and_expected_unsupported[csharp]"
+          ],
+          "go": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step14_profile_and_expected_unsupported[go]"
+          ],
+          "java": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step14_profile_and_expected_unsupported[java]"
+          ],
+          "javascript": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step14_profile_and_expected_unsupported[javascript]"
+          ],
+          "python": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step14_profile_and_expected_unsupported[python]"
+          ],
+          "rust": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step14_profile_and_expected_unsupported[rust]"
+          ],
+          "typescript": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step14_profile_and_expected_unsupported[typescript]"
+          ]
+        }
+      },
+      "covered": true
+    },
+    "P3": {
+      "by_os_lang": {
+        "linux": {
+          "cpp": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step14_profile_and_expected_unsupported[cpp]"
+          ],
+          "csharp": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step14_profile_and_expected_unsupported[csharp]"
+          ],
+          "go": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step14_profile_and_expected_unsupported[go]"
+          ],
+          "java": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step14_profile_and_expected_unsupported[java]"
+          ],
+          "javascript": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step14_profile_and_expected_unsupported[javascript]"
+          ],
+          "python": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step14_profile_and_expected_unsupported[python]"
+          ],
+          "rust": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step14_profile_and_expected_unsupported[rust]"
+          ],
+          "typescript": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step14_profile_and_expected_unsupported[typescript]"
+          ]
+        }
+      },
+      "covered": true
+    },
+    "P4": {
+      "by_os_lang": {},
+      "covered": false
+    },
+    "P5": {
+      "by_os_lang": {
+        "linux": {
+          "cpp": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step14_profile_and_expected_unsupported[cpp]"
+          ],
+          "csharp": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step14_profile_and_expected_unsupported[csharp]"
+          ],
+          "go": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step14_profile_and_expected_unsupported[go]"
+          ],
+          "java": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step14_profile_and_expected_unsupported[java]"
+          ],
+          "javascript": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step14_profile_and_expected_unsupported[javascript]"
+          ],
+          "python": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step14_profile_and_expected_unsupported[python]"
+          ],
+          "rust": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step14_profile_and_expected_unsupported[rust]"
+          ],
+          "typescript": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step14_profile_and_expected_unsupported[typescript]"
+          ]
+        }
+      },
+      "covered": true
+    },
+    "P6": {
+      "by_os_lang": {},
+      "covered": false
+    },
+    "P7": {
+      "by_os_lang": {
+        "linux": {
+          "cpp": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step14_profile_and_expected_unsupported[cpp]"
+          ],
+          "csharp": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step14_profile_and_expected_unsupported[csharp]"
+          ],
+          "go": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step14_profile_and_expected_unsupported[go]"
+          ],
+          "java": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step14_profile_and_expected_unsupported[java]"
+          ],
+          "javascript": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step14_profile_and_expected_unsupported[javascript]"
+          ],
+          "python": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step14_profile_and_expected_unsupported[python]"
+          ],
+          "rust": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step14_profile_and_expected_unsupported[rust]"
+          ],
+          "typescript": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step14_profile_and_expected_unsupported[typescript]"
+          ]
+        }
+      },
+      "covered": true
+    },
+    "P8": {
+      "by_os_lang": {
+        "linux": {
+          "cpp": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step14_profile_and_expected_unsupported[cpp]"
+          ],
+          "csharp": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step14_profile_and_expected_unsupported[csharp]"
+          ],
+          "go": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step14_profile_and_expected_unsupported[go]"
+          ],
+          "java": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step14_profile_and_expected_unsupported[java]"
+          ],
+          "javascript": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step14_profile_and_expected_unsupported[javascript]"
+          ],
+          "python": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step14_profile_and_expected_unsupported[python]"
+          ],
+          "rust": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step14_profile_and_expected_unsupported[rust]"
+          ],
+          "typescript": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step14_profile_and_expected_unsupported[typescript]"
+          ]
+        }
+      },
+      "covered": true
+    },
+    "P9": {
+      "by_os_lang": {
+        "linux": {
+          "cpp": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step14_profile_and_expected_unsupported[cpp]"
+          ],
+          "csharp": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step14_profile_and_expected_unsupported[csharp]"
+          ],
+          "go": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step14_profile_and_expected_unsupported[go]"
+          ],
+          "java": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step14_profile_and_expected_unsupported[java]"
+          ],
+          "javascript": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step14_profile_and_expected_unsupported[javascript]"
+          ],
+          "python": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step14_profile_and_expected_unsupported[python]"
+          ],
+          "rust": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step14_profile_and_expected_unsupported[rust]"
+          ],
+          "typescript": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step14_profile_and_expected_unsupported[typescript]"
+          ]
+        }
+      },
+      "covered": true
+    },
+    "A1": {
+      "by_os_lang": {
+        "linux": {
+          "cpp": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step14_profile_and_expected_unsupported[cpp]"
+          ],
+          "csharp": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step14_profile_and_expected_unsupported[csharp]"
+          ],
+          "go": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step14_profile_and_expected_unsupported[go]"
+          ],
+          "java": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step14_profile_and_expected_unsupported[java]"
+          ],
+          "javascript": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step14_profile_and_expected_unsupported[javascript]"
+          ],
+          "python": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step14_profile_and_expected_unsupported[python]"
+          ],
+          "rust": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step14_profile_and_expected_unsupported[rust]"
+          ],
+          "typescript": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step14_profile_and_expected_unsupported[typescript]"
+          ]
+        }
+      },
+      "covered": true
+    },
+    "A2": {
+      "by_os_lang": {
+        "linux": {
+          "cpp": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step14_profile_and_expected_unsupported[cpp]"
+          ],
+          "csharp": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step14_profile_and_expected_unsupported[csharp]"
+          ],
+          "go": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step14_profile_and_expected_unsupported[go]"
+          ],
+          "java": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step14_profile_and_expected_unsupported[java]"
+          ],
+          "javascript": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step14_profile_and_expected_unsupported[javascript]"
+          ],
+          "python": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step14_profile_and_expected_unsupported[python]"
+          ],
+          "rust": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step14_profile_and_expected_unsupported[rust]"
+          ],
+          "typescript": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step14_profile_and_expected_unsupported[typescript]"
+          ]
+        }
+      },
+      "covered": true
+    },
+    "A3": {
+      "by_os_lang": {},
+      "covered": false
+    },
+    "G1": {
+      "by_os_lang": {
+        "linux": {
+          "cpp": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step05_baseline_create_list_and_refuse_replace[cpp]"
+          ],
+          "csharp": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step05_baseline_create_list_and_refuse_replace[csharp]"
+          ],
+          "go": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step05_baseline_create_list_and_refuse_replace[go]"
+          ],
+          "java": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step05_baseline_create_list_and_refuse_replace[java]"
+          ],
+          "javascript": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step05_baseline_create_list_and_refuse_replace[javascript]"
+          ],
+          "python": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step05_baseline_create_list_and_refuse_replace[python]"
+          ],
+          "rust": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step05_baseline_create_list_and_refuse_replace[rust]"
+          ],
+          "typescript": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step05_baseline_create_list_and_refuse_replace[typescript]"
+          ]
+        }
+      },
+      "covered": true
+    },
+    "G2": {
+      "by_os_lang": {
+        "linux": {
+          "cpp": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step06_aa_never_fails[cpp]",
+            "tests/proof/scenario/test_language_scenarios.py::test_step07_08_slowdown_3x_and_improvement[cpp]"
+          ],
+          "csharp": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step06_aa_never_fails[csharp]",
+            "tests/proof/scenario/test_language_scenarios.py::test_step07_08_slowdown_3x_and_improvement[csharp]"
+          ],
+          "go": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step06_aa_never_fails[go]",
+            "tests/proof/scenario/test_language_scenarios.py::test_step07_08_slowdown_3x_and_improvement[go]"
+          ],
+          "java": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step06_aa_never_fails[java]",
+            "tests/proof/scenario/test_language_scenarios.py::test_step07_08_slowdown_3x_and_improvement[java]"
+          ],
+          "javascript": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step06_aa_never_fails[javascript]",
+            "tests/proof/scenario/test_language_scenarios.py::test_step07_08_slowdown_3x_and_improvement[javascript]"
+          ],
+          "python": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step06_aa_never_fails[python]",
+            "tests/proof/scenario/test_language_scenarios.py::test_step07_08_slowdown_3x_and_improvement[python]"
+          ],
+          "rust": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step06_aa_never_fails[rust]",
+            "tests/proof/scenario/test_language_scenarios.py::test_step07_08_slowdown_3x_and_improvement[rust]"
+          ],
+          "typescript": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step06_aa_never_fails[typescript]",
+            "tests/proof/scenario/test_language_scenarios.py::test_step07_08_slowdown_3x_and_improvement[typescript]"
+          ]
+        }
+      },
+      "covered": true
+    },
+    "G3": {
+      "by_os_lang": {
+        "linux": {
+          "cpp": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step06_aa_never_fails[cpp]"
+          ],
+          "csharp": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step06_aa_never_fails[csharp]"
+          ],
+          "go": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step06_aa_never_fails[go]"
+          ],
+          "java": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step06_aa_never_fails[java]"
+          ],
+          "javascript": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step06_aa_never_fails[javascript]"
+          ],
+          "python": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step06_aa_never_fails[python]"
+          ],
+          "rust": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step06_aa_never_fails[rust]"
+          ],
+          "typescript": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step06_aa_never_fails[typescript]"
+          ]
+        }
+      },
+      "covered": true
+    },
+    "G4": {
+      "by_os_lang": {},
+      "covered": false
+    },
+    "G5": {
+      "by_os_lang": {
+        "linux": {
+          "cpp": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step07_08_slowdown_3x_and_improvement[cpp]"
+          ],
+          "csharp": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step07_08_slowdown_3x_and_improvement[csharp]"
+          ],
+          "go": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step07_08_slowdown_3x_and_improvement[go]"
+          ],
+          "java": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step07_08_slowdown_3x_and_improvement[java]"
+          ],
+          "javascript": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step07_08_slowdown_3x_and_improvement[javascript]"
+          ],
+          "python": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step07_08_slowdown_3x_and_improvement[python]"
+          ],
+          "rust": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step07_08_slowdown_3x_and_improvement[rust]"
+          ],
+          "typescript": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step07_08_slowdown_3x_and_improvement[typescript]"
+          ]
+        }
+      },
+      "covered": true
+    },
+    "G6": {
+      "by_os_lang": {
+        "linux": {
+          "cpp": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step07_08_slowdown_3x_and_improvement[cpp]"
+          ],
+          "csharp": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step07_08_slowdown_3x_and_improvement[csharp]"
+          ],
+          "go": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step07_08_slowdown_3x_and_improvement[go]"
+          ],
+          "java": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step07_08_slowdown_3x_and_improvement[java]"
+          ],
+          "javascript": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step07_08_slowdown_3x_and_improvement[javascript]"
+          ],
+          "python": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step07_08_slowdown_3x_and_improvement[python]"
+          ],
+          "rust": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step07_08_slowdown_3x_and_improvement[rust]"
+          ],
+          "typescript": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step07_08_slowdown_3x_and_improvement[typescript]"
+          ]
+        }
+      },
+      "covered": true
+    },
+    "G7": {
+      "by_os_lang": {
+        "linux": {
+          "cpp": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step07_08_slowdown_3x_and_improvement[cpp]"
+          ],
+          "csharp": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step07_08_slowdown_3x_and_improvement[csharp]"
+          ],
+          "go": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step07_08_slowdown_3x_and_improvement[go]"
+          ],
+          "java": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step07_08_slowdown_3x_and_improvement[java]"
+          ],
+          "javascript": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step07_08_slowdown_3x_and_improvement[javascript]"
+          ],
+          "python": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step07_08_slowdown_3x_and_improvement[python]"
+          ],
+          "rust": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step07_08_slowdown_3x_and_improvement[rust]"
+          ],
+          "typescript": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step07_08_slowdown_3x_and_improvement[typescript]"
+          ]
+        }
+      },
+      "covered": true
+    },
+    "G8": {
+      "by_os_lang": {
+        "linux": {
+          "go": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step16_17_reports_and_history[go]"
+          ],
+          "typescript": [
+            "tests/proof/scenario/test_language_scenarios.py::test_step16_17_reports_and_history[typescript]"
+          ]
+        }
+      },
+      "covered": true
+    },
+    "G9": {
+      "by_os_lang": {},
+      "covered": false
+    },
+    "G10": {
+      "by_os_lang": {},
+      "covered": false
+    },
+    "G11": {
+      "by_os_lang": {},
+      "covered": false
+    },
+    "Q1": {
+      "by_os_lang": {},
+      "covered": false
+    },
+    "Q2": {
+      "by_os_lang": {},
+      "covered": false
+    },
+    "Q3": {
+      "by_os_lang": {},
+      "covered": false
+    },
+    "Q4": {
+      "by_os_lang": {},
+      "covered": false
+    },
+    "Q5": {
+      "by_os_lang": {},
+      "covered": false
+    },
+    "Q6": {
+      "by_os_lang": {},
+      "covered": false
+    },
+    "Q7": {
+      "by_os_lang": {},
+      "covered": false
+    },
+    "Q8": {
+      "by_os_lang": {},
+      "covered": false
+    },
+    "Q9": {
+      "by_os_lang": {},
+      "covered": false
+    }
+  },
+  "holes": [
+    "F1",
+    "F2",
+    "F3",
+    "F4",
+    "F5",
+    "F6",
+    "F9",
+    "F10",
+    "F12",
+    "F13",
+    "F14",
+    "F15",
+    "F16",
+    "S2",
+    "S3",
+    "S4",
+    "S5",
+    "S6",
+    "S7",
+    "S8",
+    "S10",
+    "B1",
+    "B8",
+    "B9",
+    "B12",
+    "B14",
+    "B15",
+    "B17",
+    "P4",
+    "P6",
+    "A3",
+    "G4",
+    "G9",
+    "G10",
+    "G11",
+    "Q1",
+    "Q2",
+    "Q3",
+    "Q4",
+    "Q5",
+    "Q6",
+    "Q7",
+    "Q8",
+    "Q9"
+  ]
+}

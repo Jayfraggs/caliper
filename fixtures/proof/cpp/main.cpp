@@ -78,11 +78,35 @@ static uint64_t spin_ms(double duration_ms) {
 }
 
 CALIPER_NOINLINE uint64_t proof_hot(double duration_ms) {
-    return spin_ms(duration_ms);
+    auto start = std::chrono::steady_clock::now();
+    auto target_ns = static_cast<int64_t>(std::max(0.0, duration_ms) * 1e6);
+    uint64_t acc = 0;
+    for (;;) {
+        auto elapsed = std::chrono::duration_cast<std::chrono::nanoseconds>(
+            std::chrono::steady_clock::now() - start
+        ).count();
+        acc = (acc + (static_cast<uint64_t>(elapsed) & 0xffffULL)) & 0x7fffffffULL;
+        if (elapsed >= target_ns) {
+            break;
+        }
+    }
+    return acc;
 }
 
 CALIPER_NOINLINE uint64_t proof_cold(double duration_ms) {
-    return spin_ms(duration_ms);
+    auto start = std::chrono::steady_clock::now();
+    auto target_ns = static_cast<int64_t>(std::max(0.0, duration_ms) * 1e6);
+    uint64_t acc = 0;
+    for (;;) {
+        auto elapsed = std::chrono::duration_cast<std::chrono::nanoseconds>(
+            std::chrono::steady_clock::now() - start
+        ).count();
+        acc = (acc + (static_cast<uint64_t>(elapsed) & 0xffffULL)) & 0x7fffffffULL;
+        if (elapsed >= target_ns) {
+            break;
+        }
+    }
+    return acc;
 }
 
 int main(int argc, char** argv) {

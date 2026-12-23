@@ -57,12 +57,32 @@ func spinMS(durationMS float64) int64 {
 
 //go:noinline
 func proof_hot(durationMS float64) int64 {
-	return spinMS(durationMS)
+	start := time.Now()
+	target := time.Duration(durationMS * float64(time.Millisecond))
+	var acc int64
+	for {
+		elapsed := time.Since(start)
+		acc = (acc + (elapsed.Nanoseconds() & 0xffff)) & 0x7fffffff
+		if elapsed >= target {
+			break
+		}
+	}
+	return acc
 }
 
 //go:noinline
 func proof_cold(durationMS float64) int64 {
-	return spinMS(durationMS)
+	start := time.Now()
+	target := time.Duration(durationMS * float64(time.Millisecond))
+	var acc int64
+	for {
+		elapsed := time.Since(start)
+		acc = (acc + (elapsed.Nanoseconds() & 0xffff)) & 0x7fffffff
+		if elapsed >= target {
+			break
+		}
+	}
+	return acc
 }
 
 func envFloat(key string, fallback float64) float64 {
