@@ -59,11 +59,14 @@ include = [
     "LICENSE",
     "pyproject.toml",
 ]
+exclude = [
+    "tests/proof/**",
+]
 
 [tool.ruff]
 target-version = "py311"
 line-length = 100
-exclude = ["skills", "scripts", "docs", "tests/fixtures", ".venv", "dist", "build"]
+exclude = ["skills", "scripts", "docs", "tests/fixtures", "fixtures", ".venv", "dist", "build"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM"]
@@ -79,9 +82,17 @@ packages = ["caliper"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+addopts = "--strict-markers -m 'not proof'"
 norecursedirs = ["fixtures", ".*", "build", "dist", "venv", ".venv"]
 markers = [
     "slow: tests that take longer or spawn multiple processes",
     "platform: platform-specific behavior tests",
     "realtool: tests requiring optional external tools",
+    "proof: black-box proof suite tests (excluded from default pytest -q)",
+    "requirement: proof requirement IDs mapped to proof/requirements.yaml",
+    "language: proof test fixture language scope",
+    "os_scope: proof test operating system scope",
+    "expect_unsupported: proof test actively asserting expected unsupported capability",
+    "not_implemented: proof test tracking documented unimplemented feature",
+    "timing_sensitive: proof test eligible for --proof-retry-timing=1",
 ]
