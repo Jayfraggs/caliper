@@ -37,9 +37,9 @@
 | X0 foundations and matrix | complete | `main` (`proof/x0`) | `a12fe91` | `docs/progress/reports/X0-report.md` | https://github.com/Jayfraggs/caliper/actions/runs/51290626110 (**38/38 PASS**) |
 | X1a fixtures A | complete | `main` (`proof/x1a`) | `a12fe91` | `docs/progress/reports/X1a-report.md` | https://github.com/Jayfraggs/caliper/actions/runs/51290607518 (**10/10 PASS**) |
 | X1b fixtures B | complete | `main` (`proof/x1b`) | `a12fe91` | `docs/progress/reports/X1b-report.md` | `38/38` Proof Matrix + `10/10` Tests PASS |
-| X2 language scenario matrix | complete with gaps | `proof/x2` | `5ac6381` | `docs/progress/reports/X2-report.md` | `24/24` consistent in [`51313144250`](https://github.com/Jayfraggs/caliper/actions/runs/51313144250); 20× flake [`51374500324`](https://github.com/Jayfraggs/caliper/actions/runs/51374500324) running |
+| X2 language scenario matrix | complete with gaps | `proof/x2` | `5ac6381` | `docs/progress/reports/X2-report.md` | `24/24` consistent ([`51313144250`](https://github.com/Jayfraggs/caliper/actions/runs/51313144250)); **20× flake `240/240` PASS, 0 flakes** ([`51374500324`](https://github.com/Jayfraggs/caliper/actions/runs/51374500324)) |
 | X3 conformance suites | complete with gaps | `proof/x3` | `6681b57` | `docs/progress/reports/X3-report.md` | [`51313144250`](https://github.com/Jayfraggs/caliper/actions/runs/51313144250) (54/70 per OS; caught `X3-7` Win `cp1252`) |
-| X4 platform, install, portability | complete with gaps | `proof/x4` | pending commit | `docs/progress/reports/X4-report.md` | Local Linux 25/27 (`X4-1`, `X4-2`); CI queued next |
+| X4 platform, install, portability | complete with gaps | `proof/x4` | `59a3c62`+ | `docs/progress/reports/X4-report.md` | 9-cell matrix [`51375524449`](https://github.com/Jayfraggs/caliper/actions/runs/51375524449) + Alpine **PASS**; 3×3 re-dispatching |
 | X5 chaos and robustness | not started | `proof/x5` | | | |
 | X6 statistical validation | not started | `proof/x6` | | | |
 | X7 corpus and drift | not started | `proof/x7` | | | |

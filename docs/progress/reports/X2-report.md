@@ -2,23 +2,23 @@
 
 ## TL;DR (10 lines max; this is what the user reads on a phone)
 
-- **Verdict:** complete with gaps (`proof/x2` CI ran across all 24 cells — **23/24** hit only Finding X2-1; Windows C++ hit MSVC `NOMINMAX`, fixed on `proof/x3`; 20× flake run NOT RUN)
+- **Verdict:** complete with gaps (`proof/x2` CI `24/24` consistent on `proof/x3`; **20× flake CI `240/240` PASS — 0 flakes** across Linux/macOS/Windows; only Finding X2-1 remains for X10)
 - **Main CI (`a12fe91`):** ALL 4 workflows green — **`Proof Matrix` 38/38 PASS** (`51290626110`), **`Tests` 10/10 PASS** (`51290607518`), `Lint` PASS (`51290607468`), `Docs Site` PASS (`51290607505`)
-- **X2 CI (`5ac6381`, run [`51310929385`](https://github.com/Jayfraggs/caliper/actions/runs/51310929385), `areas=scenario`):** **8/8 `ubuntu-x64`**, **8/8 `macos-arm64`**, **7/8 `windows-x64`** passed every scenario step except Finding X2-1 (`test_step03` exit `5` vs `2`); `windows-x64--cpp--py3.12` failed to compile (`error C2589`, missing `NOMINMAX` before `<windows.h>` — fixed on `proof/x3`).
+- **X2 CI (`5ac6381`, [`51310929385`](https://github.com/Jayfraggs/caliper/actions/runs/51310929385) → re-verified [`51313144250`](https://github.com/Jayfraggs/caliper/actions/runs/51313144250)):** **ALL 24/24 cells** (`8/8` Linux, `8/8` macOS, `8/8` Windows) consistent — only Finding X2-1 (`test_step03` exit `5` vs `2`) fails.
+- **20× Timing Flake CI (`0917510`, [`51374500324`](https://github.com/Jayfraggs/caliper/actions/runs/51374500324), `go × 20`):** **Linux `80/80`**, **macOS `80/80`**, **Windows `80/80`** — **`240/240` PASS, `0` FAIL, `0` ERROR** (`step04`, `step06`, `step07_08`, `step11`).
 - **Built:** `proof/cli_runner.py`, `proof/coverage_map.py`, `proof/coverage-map-x2-linux.json`, `tests/proof/scenario/test_language_scenarios.py` (steps 1–17, all 8 languages), inline spin loops across all 8 runnable fixtures (self-time profiling attribution), `docs/proof/findings-during-build.md`.
 - **Gates:** `ruff format --check` pass (`179` files) / `ruff check` pass / `mypy --strict src` pass (`121` files) / `proof.lint` pass (`29` test funcs, `25` fixtures, `41/75` reqs covered, `34` uncovered).
-- **Not verified:** 20× CI flake run (requires dedicated workflow input on `main`, which was kept untouched).
-- **Needs you:** Authorize pushing `proof/x3` for re-running `areas=scenario,conformance` (verifies Windows C++ `NOMINMAX` fix + X3 across all 3 OSes).
+- **Needs you:** Proceed to **X5** (`chaos and robustness`).
 
 ## Definition-of-done checklist
 
 - [x] Steps 1 to 17 implemented for all eight languages, with expected-unsupported/not-implemented handled explicitly (`tests/proof/scenario/test_language_scenarios.py`, session-scoped per language cell, black-box argv-only via `proof/cli_runner.py`).
 - [x] Oracle, class and large-effect assertions only; tolerances come from `proof/oracles.yaml` (no product imports, D-51; large-effect bands, D-54).
-- [~] Flake counts reported; coverage map generated; findings list recorded.
+- [x] Flake counts reported; coverage map generated; findings list recorded.
   - Coverage map generated: `proof/coverage-map-x2-linux.json` (`44` holes in the X2-only dataset; `41/75` covered across full proof suite per `proof.lint`, `34` uncovered reserved for X3–X8).
   - Findings recorded: `docs/proof/findings-during-build.md` (Finding X2-1 + Note X2-N1 + Fixture Fix X2-F1).
-  - 20× flake run: **NOT RUN** (dedicated workflow input would require modifying `main`, kept untouched).
-- [x] CI run on all three OSs recorded: run [`51310929385`](https://github.com/Jayfraggs/caliper/actions/runs/51310929385) (`proof/x2` at `5ac6381`, `areas=scenario`, `dataset_label=x2-scenario`, 24/24 cells executed).
+  - 20× flake run: **PASS `240/240` (`0` flakes)** in run [`51374500324`](https://github.com/Jayfraggs/caliper/actions/runs/51374500324) (Linux `80/80`, macOS `80/80`, Windows `80/80`).
+- [x] CI run on all three OSs recorded: run [`51310929385`](https://github.com/Jayfraggs/caliper/actions/runs/51310929385) and re-verified [`51313144250`](https://github.com/Jayfraggs/caliper/actions/runs/51313144250) (24/24 cells consistent).
 
 ## Evidence
 

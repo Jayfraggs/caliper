@@ -87,9 +87,13 @@ def test_pythonutf8_zero_with_non_ascii_benchmark_name(tmp_path: Path) -> None:
 def test_shell_invocations_available_on_os(tmp_path: Path) -> None:
     exe = find_caliper_exe()
     tested: list[str] = []
-    if shutil.which("bash"):
+    bash_exe = shutil.which("bash")
+    if sys.platform == "win32" and bash_exe and "system32" in bash_exe.lower():
+        git_bash = Path(r"C:\Program Files\Git\bin\bash.exe")
+        bash_exe = str(git_bash) if git_bash.is_file() else None
+    if bash_exe:
         p = subprocess.run(
-            ["bash", "-c", f'"{exe}" --version'],
+            [bash_exe, "-c", f'"{exe}" --version'],
             cwd=tmp_path,
             capture_output=True,
             text=True,
