@@ -9,7 +9,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from caliper.storage.locking import FileLock
+from caliper.storage.locking import FileLock, _is_pid_alive
 
 SUPPORTED_RECORD_SCHEMA = (1, 0)
 
@@ -90,9 +90,21 @@ class JsonStorage:
         if self._cleaned_orphans or not self.root.exists():
             self._cleaned_orphans = True
             return
+        cutoff = time.time() - 60.0
         for orphan in self.root.rglob("*.tmp.*"):
-            if orphan.is_file():
+            try:
+                if not orphan.is_file():
+                    continue
+                parts = orphan.name.split(".tmp.")
+                pid_str = parts[-1].split(".")[0] if len(parts) >= 2 else ""
+                if pid_str.isdigit():
+                    if _is_pid_alive(int(pid_str)):
+                        continue
+                elif orphan.stat().st_mtime >= cutoff:
+                    continue
                 orphan.unlink(missing_ok=True)
+            except OSError:
+                continue
         self._cleaned_orphans = True
 
     def ensure_layout(self) -> list[Path]:

@@ -42,7 +42,7 @@ def _try_lock_fd(fd: int) -> bool:
         import msvcrt
 
         try:
-            os.lseek(fd, 1024, os.SEEK_SET)
+            os.lseek(fd, 0, os.SEEK_SET)
             msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
             return True
         except OSError:
@@ -61,7 +61,7 @@ def _unlock_fd(fd: int) -> None:
         import msvcrt
 
         with contextlib.suppress(OSError):
-            os.lseek(fd, 1024, os.SEEK_SET)
+            os.lseek(fd, 0, os.SEEK_SET)
             msvcrt.locking(fd, msvcrt.LK_UNLCK, 1)
         return
     import fcntl
