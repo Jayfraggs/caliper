@@ -1,0 +1,13 @@
+schema: caliper.proof.fixture/1
+id: javascript-native
+language: javascript
+kind: native_framework
+requires:
+  - tool: node
+    min: "20.0"
+adapters: ["node-protocol", "benchmarkjs"]
+detect:
+  ecosystems: [javascript]
+  roots: ["."]
+canary_files: []
+notes: "node-protocol uses stdlib only; benchmarkjs_spin.mjs requires optional npm package 'benchmark'."

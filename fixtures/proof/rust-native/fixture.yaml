@@ -1,0 +1,13 @@
+schema: caliper.proof.fixture/1
+id: rust-native
+language: rust
+kind: native_framework
+requires:
+  - tool: cargo
+    min: "1.75"
+adapters: ["criterion"]
+detect:
+  ecosystems: [rust]
+  roots: ["."]
+canary_files: []
+notes: "Minimal Criterion benchmark fixture (fetches criterion from crates.io when executed)."

@@ -1,0 +1,13 @@
+schema: caliper.proof.fixture/1
+id: go-native
+language: go
+kind: native_framework
+requires:
+  - tool: go
+    min: "1.21"
+adapters: ["go-test-bench"]
+detect:
+  ecosystems: [go]
+  roots: ["."]
+canary_files: []
+notes: "Minimal Go testing.B benchmark fixture for go-test-bench adapter."

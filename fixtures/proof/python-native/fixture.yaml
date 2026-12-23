@@ -1,0 +1,13 @@
+schema: caliper.proof.fixture/1
+id: python-native
+language: python
+kind: native_framework
+requires:
+  - tool: python
+    min: "3.11"
+adapters: ["pytest-benchmark", "pyperf"]
+detect:
+  ecosystems: [python]
+  roots: ["."]
+canary_files: []
+notes: "Minimal native fixtures for pytest-benchmark and pyperf adapters (both exist in Caliper)."
