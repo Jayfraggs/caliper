@@ -14,7 +14,7 @@ def materialize_monorepo_with_dynamic_traps(
     deep_depth: int = 40,
     many_files_count: int = 1200,
 ) -> dict[str, str]:
-    """Copy `source_monorepo` to `dest_dir` and add dynamic traps safely (skips symlinks if denied)."""
+    """Copy `source_monorepo` to `dest_dir` and add dynamic traps (skip symlinks if denied)."""
     shutil.copytree(source_monorepo, dest_dir, dirs_exist_ok=True)
     info: dict[str, str] = {"symlinks": "created"}
 
