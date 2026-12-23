@@ -1,0 +1,6 @@
+{
+  "name": "mono-js",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": ["../ts-app"]
+}

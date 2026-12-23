@@ -1,0 +1,17 @@
+schema: caliper.proof.fixture/1
+id: monorepo-edge
+language: python
+kind: detection_only
+detect:
+  ecosystems: [python, javascript, typescript, java, dotnet, cpp, go, rust]
+  roots:
+    - packages/py-app
+    - packages/js-app
+    - packages/ts-app
+    - packages/java-app
+    - packages/cs-app
+    - packages/cpp-app
+    - packages/go-app
+    - packages/rust-app
+canary_files: [Makefile]
+notes: "8-ecosystem monorepo with workspace declarations and static malformed/binary/DTD traps. Dynamic symlink/deep/many-files traps are materialized by proof/edge_fixtures.py."

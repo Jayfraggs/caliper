@@ -1,0 +1,1 @@
+<project><modelVersion>4.0.0</modelVersion><groupId>dev.caliper</groupId><artifactId>mono-java</artifactId><version>0.1.0</version><packaging>pom</packaging><modules><module>module-a</module></modules></project>
