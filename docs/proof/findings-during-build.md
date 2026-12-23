@@ -16,9 +16,9 @@ Per proof-pack rules (X2 §4), product bugs or contract discrepancies discovered
 - **Observed:** Two consecutive `caliper report --json` calls produce byte-identical output except for the `generated_at` timestamp field.
 - **Test action:** The test strips `generated_at` recursively before checking determinism; recorded here so X3/X10 can decide whether to expose a deterministic-timestamp flag or document `generated_at` explicitly as the only varying field.
 
-### Fixture Fix X2-F1 (resolved on `proof/x3`): Windows MSVC `NOMINMAX` in `fixtures/proof/cpp/main.cpp`
+### Fixture Fix X2-F1 (verified in CI `51313144250`): Windows MSVC `NOMINMAX` in `fixtures/proof/cpp/main.cpp`
 - **Observed in X2 CI (`51310929385`):** `windows-x64--cpp--py3.12` failed to compile with `error C2589: '(': illegal token on right side of '::'` at `std::max(...)` because `<windows.h>` defines `max`/`min` macros.
-- **Action:** Added `#ifndef NOMINMAX / #define NOMINMAX / #endif` before `#include <windows.h>` in `fixtures/proof/cpp/main.cpp` (fixture bug, not a product bug).
+- **Action:** Added `#ifndef NOMINMAX / #define NOMINMAX / #endif` before `#include <windows.h>` in `fixtures/proof/cpp/main.cpp`. Verified on CI run `51313144250`: `windows-x64--cpp--py3.12` now passes `10/13` (+1 expected-unsupported, +1 not-applicable, only X2-1 failing) — ALL `24/24` X2 scenario cells are consistent!
 
 ## X3 Findings
 
@@ -52,8 +52,25 @@ Per proof-pack rules (X2 §4), product bugs or contract discrepancies discovered
 - **Observed:** Passing an unknown profiler name crashes with an unhandled traceback (exit `1`) at `src/caliper/cli/profile.py:372` instead of returning documented exit `8` (`TOOL_UNAVAILABLE`). Also `--target <dir>` prints the directory plan (exit `0`) without validating `--tool`.
 - **Test action:** Assertion kept at `exit_code == 8` (not weakened).
 
+### Finding X3-7 (HIGH, Windows): `caliper history trends` crashes with `UnicodeEncodeError` on cp1252
+- **Test ID:** `tests/proof/conformance/test_sh_docs_executed.py::test_readme_quickstart_executes_verbatim` (`windows-x64--python--py3.12`, CI run `51313144250`)
+- **Observed:** On Windows non-UTF-8 console encoding (`cp1252`), `caliper history trends --benchmark smoke` emits Unicode block sparkline character `\u2584` (`▄`) and crashes with `UnicodeEncodeError: 'charmap' codec can't encode character '\u2584'`.
+- **Test action:** Assertion kept failing honestly for X10 (ASCII sparkline fallback or safe stdout encoding).
+
 ### Note X3-N1 (informational): `docs/schemas.md` lists `change_percent`, CLI emits `worsening_pct`
 - **Observed:** `caliper compare --json` returns `results[0].worsening_pct` (and `interval.point_pct`), while `docs/schemas.md` line 50 documents `change_percent`.
 - **Test action:** Updated S-E determinism test to compare `worsening_pct`; logged here for X10 doc/schema alignment.
+
+## X4 Findings
+
+### Finding X4-1: `caliper init` crashes with unhandled `PermissionError` traceback on read-only directory
+- **Test ID:** `tests/proof/platform/test_x4_paths.py::test_read_only_parent_returns_clear_error_without_traceback`
+- **Observed:** Running `caliper --project <ro_dir> init --json` raises an unhandled `PermissionError` traceback at `src/caliper/cli/__init__.py:275` (exit `1`) instead of printing a clean error message.
+- **Test action:** Assertion (`"Traceback" not in r.combined`) kept failing honestly for X10.
+
+### Finding X4-2: `caliper benchmark new --name <non-ASCII>` crashes with unhandled `ValidationError` traceback
+- **Test ID:** `tests/proof/platform/test_x4_shells_console.py::test_pythonutf8_zero_with_non_ascii_benchmark_name`
+- **Observed:** Passing `--name bench-café` crashes at `src/caliper/cli/benchmark.py:373` with an unhandled Pydantic `ValidationError` (`string_pattern_mismatch` against `^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$`, exit `1`) instead of either supporting UTF-8 names or returning a clean exit `2` validation error.
+- **Test action:** Assertion kept failing honestly for X10.
 
 

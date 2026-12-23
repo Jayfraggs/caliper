@@ -31,18 +31,34 @@ def _documented_top_level_commands() -> set[str]:
     return cmds
 
 
+_HELP_PLAIN_CMD_RE = re.compile(r"^\s{2,}([a-z][a-z0-9-]*)(?:\s{2,}|$)")
+
+
 def _help_commands(stdout: str) -> set[str]:
     cmds: set[str] = set()
-    in_commands = False
+    in_rich = False
+    in_plain = False
     for line in stdout.splitlines():
         if "Commands" in line and ("╭" in line or "─" in line):
-            in_commands = True
+            in_rich = True
+            in_plain = False
             continue
-        if in_commands and ("╰" in line or "───" in line):
-            in_commands = False
+        if in_rich and ("╰" in line or "───" in line):
+            in_rich = False
             continue
-        if in_commands:
+        if line.strip() == "Commands:":
+            in_plain = True
+            in_rich = False
+            continue
+        if in_plain and line and not line.startswith(" "):
+            in_plain = False
+            continue
+        if in_rich:
             m = _HELP_CMD_RE.match(line)
+            if m:
+                cmds.add(m.group(1))
+        elif in_plain:
+            m = _HELP_PLAIN_CMD_RE.match(line)
             if m:
                 cmds.add(m.group(1))
     return cmds

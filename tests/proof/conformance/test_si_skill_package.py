@@ -51,6 +51,18 @@ def test_skill_quoted_commands_exist_and_manual_fallback_present(tmp_path: Path)
     h = run_caliper(["--help"], cwd=tmp_path, parse_json=False)
     assert h.exit_code == 0
     known = set(re.findall(r"^[│|]\s+([a-z][a-z0-9-]*)\s{2,}", h.stdout, re.MULTILINE))
+    in_plain = False
+    for line in h.stdout.splitlines():
+        if line.strip() == "Commands:":
+            in_plain = True
+            continue
+        if in_plain and line and not line.startswith(" "):
+            in_plain = False
+            continue
+        if in_plain:
+            m = re.match(r"^\s{2,}([a-z][a-z0-9-]*)(?:\s{2,}|$)", line)
+            if m:
+                known.add(m.group(1))
     assert known
 
     workflow_files = sorted((SKILL_DIR / "workflows").glob("*.md"))

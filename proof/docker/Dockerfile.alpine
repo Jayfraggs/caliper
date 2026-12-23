@@ -1,0 +1,13 @@
+# X4 Group G-8: Alpine (musl) container smoke test Dockerfile.
+# Run: docker build -f proof/docker/Dockerfile.alpine -t caliper-proof-alpine .
+FROM python:3.12-alpine
+RUN apk add --no-cache git bash gcc musl-dev
+WORKDIR /app
+COPY pyproject.toml LICENSE README.md ./
+COPY src ./src
+COPY skills ./skills
+RUN pip install --no-cache-dir . pytest pyyaml
+COPY proof ./proof
+COPY tests/proof/conftest.py ./tests/proof/conftest.py
+COPY tests/proof/conformance/test_sa_cli_surface.py ./tests/proof/conformance/test_sa_cli_surface.py
+CMD ["sh", "-c", "caliper --version && caliper init && caliper validate && caliper doctor --json"]
