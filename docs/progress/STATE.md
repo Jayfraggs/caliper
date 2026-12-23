@@ -44,8 +44,8 @@
 | X6 statistical validation | complete with gaps | `proof/x6` | `383102b` | `docs/progress/reports/X6-report.md` | [`51402106779`](https://github.com/Jayfraggs/caliper/actions/runs/51402106779) (macOS/Win **PASS**; Ubuntu `X6-1` runner noise) |
 | X7 corpus and drift | complete | `proof/x7` | `5b65235` | `docs/progress/reports/X7-report.md` | **PASS** ([`51406736295`](https://github.com/Jayfraggs/caliper/actions/runs/51406736295) + canary [`51406741137`](https://github.com/Jayfraggs/caliper/actions/runs/51406741137)) |
 | X8 suite sabotage | complete with gaps | `proof/x8` | `609559b` | `docs/progress/reports/X8-report.md` | **`75/75` reqs covered**; sabotage [`51407431568`](https://github.com/Jayfraggs/caliper/actions/runs/51407431568) (`5/10` Linux caught) |
-| X9 BEFORE run | complete | `proof/x9` | pending commit | `docs/progress/reports/X9-report.md` | **30-cell BEFORE** [`51432478884`](https://github.com/Jayfraggs/caliper/actions/runs/51432478884) (`1,297` records, SHA-256 verified, `0` unclassified) |
-| X10 fix loop | not started | (product branches) | | | |
+| X9 BEFORE run | complete | `proof/x9` | `fd3ae11` | `docs/progress/reports/X9-report.md` | **30-cell BEFORE** [`51432478884`](https://github.com/Jayfraggs/caliper/actions/runs/51432478884) (`1,297` records, SHA-256 verified, `0` unclassified) |
+| X10 fix loop | complete (local) | `proof/x10` | pending commit | `docs/progress/reports/X10-report.md` | Dispatching `after-1` against `proof/suite-frozen` |
 | X11 AFTER runs and showcase | not started | `proof/x11` | | | |
 | X12 site and publish gate | not started | `proof/x12` | | | |
 

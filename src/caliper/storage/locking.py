@@ -131,16 +131,17 @@ class FileLock:
                 return
             os.close(fd)
 
-            holder_pid = self._read_lock_pid()
-            if (
-                holder_pid is not None
-                and holder_pid != os.getpid()
-                and not _is_pid_alive(holder_pid)
-            ):
-                # Stale lock left by a dead process; remove and retry immediately.
-                with contextlib.suppress(PermissionError):
-                    self.lock_path.unlink(missing_ok=True)
-                continue
+            if sys.platform == "win32":
+                holder_pid = self._read_lock_pid()
+                if (
+                    holder_pid is not None
+                    and holder_pid != os.getpid()
+                    and not _is_pid_alive(holder_pid)
+                ):
+                    # Stale lock left by a dead process; remove and retry immediately.
+                    with contextlib.suppress(PermissionError):
+                        self.lock_path.unlink(missing_ok=True)
+                    continue
 
             if time.monotonic() >= deadline:
                 raise LockTimeoutError(

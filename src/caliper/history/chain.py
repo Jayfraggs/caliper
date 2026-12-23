@@ -65,101 +65,119 @@ def verify_history_chain(
             "breaks": breaks,
         }
 
-    with history_path.open("r", encoding="utf-8") as fh:
-        for line_no, raw_line in enumerate(fh, start=1):
-            stripped = raw_line.strip()
-            if not stripped:
-                continue
-            try:
-                rec = json.loads(stripped)
-            except json.JSONDecodeError as exc:
+    try:
+        raw_lines = history_path.read_text(encoding="utf-8").splitlines()
+    except (OSError, UnicodeDecodeError) as exc:
+        breaks.append(
+            {
+                "line": 0,
+                "kind": "invalid_encoding",
+                "message": f"Cannot decode history file as UTF-8: {exc}",
+            }
+        )
+        return {
+            "ok": False,
+            "legacy_count": 0,
+            "chained_count": 0,
+            "tip_seq": None,
+            "tip_hash": None,
+            "breaks": breaks,
+        }
+
+    for line_no, raw_line in enumerate(raw_lines, start=1):
+        stripped = raw_line.strip()
+        if not stripped:
+            continue
+        try:
+            rec = json.loads(stripped)
+        except json.JSONDecodeError as exc:
+            breaks.append(
+                {
+                    "line": line_no,
+                    "kind": "invalid_json",
+                    "message": f"Malformed or truncated JSONL line: {exc.msg}",
+                }
+            )
+            continue
+
+        chain = rec.get("chain") if isinstance(rec, dict) else None
+        if not isinstance(chain, dict):
+            if saw_chained:
                 breaks.append(
                     {
                         "line": line_no,
-                        "kind": "invalid_json",
-                        "message": f"Malformed or truncated JSONL line: {exc.msg}",
+                        "kind": "unchained_after_chain_start",
+                        "message": "Unchained event appeared after hash chain started.",
                     }
                 )
-                continue
+            else:
+                legacy_count += 1
+            continue
 
-            chain = rec.get("chain") if isinstance(rec, dict) else None
-            if not isinstance(chain, dict):
-                if saw_chained:
+        saw_chained = True
+        chained_count += 1
+        seq = chain.get("seq")
+        prev_h = chain.get("prev_hash")
+        got_h = chain.get("hash")
+
+        if seq != expected_seq:
+            breaks.append(
+                {
+                    "line": line_no,
+                    "kind": "seq_mismatch",
+                    "message": f"Expected seq={expected_seq}, got seq={seq!r}.",
+                }
+            )
+        if expected_prev is not None and prev_h != expected_prev:
+            breaks.append(
+                {
+                    "line": line_no,
+                    "kind": "prev_hash_mismatch",
+                    "message": f"prev_hash mismatch at seq={seq}.",
+                }
+            )
+        calc_h = canonical_event_hash(rec)
+        if got_h != calc_h:
+            breaks.append(
+                {
+                    "line": line_no,
+                    "kind": "hash_mismatch",
+                    "message": f"Event hash mismatch at line {line_no} (seq={seq}).",
+                }
+            )
+
+        if (
+            project_root is not None
+            and isinstance(rec.get("record_sha256"), str)
+            and isinstance(rec.get("record_rel_path"), str)
+        ):
+            target = project_root / rec["record_rel_path"]
+            if not target.is_file():
+                breaks.append(
+                    {
+                        "line": line_no,
+                        "kind": "record_missing",
+                        "message": f"Referenced record missing: {rec['record_rel_path']}",
+                    }
+                )
+            else:
+                actual_sha = _sha256_file(target)
+                if actual_sha != rec["record_sha256"]:
                     breaks.append(
                         {
                             "line": line_no,
-                            "kind": "unchained_after_chain_start",
-                            "message": "Unchained event appeared after hash chain started.",
+                            "kind": "record_hash_mismatch",
+                            "message": (
+                                f"Record {rec['record_rel_path']} modified "
+                                f"(expected {rec['record_sha256']}, got {actual_sha})."
+                            ),
                         }
                     )
-                else:
-                    legacy_count += 1
-                continue
 
-            saw_chained = True
-            chained_count += 1
-            seq = chain.get("seq")
-            prev_h = chain.get("prev_hash")
-            got_h = chain.get("hash")
-
-            if seq != expected_seq:
-                breaks.append(
-                    {
-                        "line": line_no,
-                        "kind": "seq_mismatch",
-                        "message": f"Expected seq={expected_seq}, got seq={seq!r}.",
-                    }
-                )
-            if expected_prev is not None and prev_h != expected_prev:
-                breaks.append(
-                    {
-                        "line": line_no,
-                        "kind": "prev_hash_mismatch",
-                        "message": f"prev_hash mismatch at seq={seq}.",
-                    }
-                )
-            calc_h = canonical_event_hash(rec)
-            if got_h != calc_h:
-                breaks.append(
-                    {
-                        "line": line_no,
-                        "kind": "hash_mismatch",
-                        "message": f"Event hash mismatch at line {line_no} (seq={seq}).",
-                    }
-                )
-
-            if (
-                project_root is not None
-                and isinstance(rec.get("record_sha256"), str)
-                and isinstance(rec.get("record_rel_path"), str)
-            ):
-                target = project_root / rec["record_rel_path"]
-                if not target.is_file():
-                    breaks.append(
-                        {
-                            "line": line_no,
-                            "kind": "record_missing",
-                            "message": f"Referenced record missing: {rec['record_rel_path']}",
-                        }
-                    )
-                else:
-                    actual_sha = _sha256_file(target)
-                    if actual_sha != rec["record_sha256"]:
-                        breaks.append(
-                            {
-                                "line": line_no,
-                                "kind": "record_hash_mismatch",
-                                "message": (
-                                    f"Record {rec['record_rel_path']} modified "
-                                    f"(expected {rec['record_sha256']}, got {actual_sha})."
-                                ),
-                            }
-                        )
-
-            expected_seq = (int(seq) + 1) if isinstance(seq, int) else (expected_seq + 1)
-            expected_prev = str(got_h)
-            tip_seq = int(seq) if isinstance(seq, int) else tip_seq
-            tip_hash = str(got_h)
+        expected_seq = (int(seq) + 1) if isinstance(seq, int) else (expected_seq + 1)
+        expected_prev = str(got_h)
+        tip_seq = int(seq) if isinstance(seq, int) else tip_seq
+        tip_hash = str(got_h)
 
     if checkpoint is not None:
         cp_seq = checkpoint.get("seq")

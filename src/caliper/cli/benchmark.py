@@ -7,6 +7,7 @@ from typing import Annotated
 
 import typer
 import yaml
+from pydantic import ValidationError
 
 from caliper.benchmarking import (
     AdapterRegistry,
@@ -370,20 +371,50 @@ def benchmark_new_cmd(
                     elif f.name in {"google-benchmark", "benchmark"}:
                         chosen_adapter = BenchmarkAdapterName.GOOGLE_BENCHMARK
 
-    defn = BenchmarkDefinition(
-        name=name,
-        adapter=chosen_adapter,
-        command=command or ["python3", "-c", "pass"],
-        suite=suite or ["core"],
-    )
+    try:
+        defn = BenchmarkDefinition(
+            name=name,
+            adapter=chosen_adapter,
+            command=command or ["python3", "-c", "pass"],
+            suite=suite or ["core"],
+        )
+    except ValidationError as exc:
+        msg = f"Invalid benchmark definition: {exc}"
+        if json_out:
+            emit_json(
+                {
+                    "schema": BENCHMARK_JSON_SCHEMA,
+                    "command": "benchmark.new",
+                    "ok": False,
+                    "error": msg,
+                }
+            )
+        else:
+            typer.echo(msg, err=True)
+        raise typer.Exit(code=int(ExitCode.INVALID_ARGS_OR_CONFIG)) from exc
     defs_dir = state.project_root / cfg.storage.directory / "benchmarks" / "definitions"
-    defs_dir.mkdir(parents=True, exist_ok=True)
     out_path = defs_dir / f"{name}.yaml"
-    out_path.write_text(
-        yaml.safe_dump(defn.model_dump(mode="json"), sort_keys=False),
-        encoding="utf-8",
-        newline="\n",
-    )
+    try:
+        defs_dir.mkdir(parents=True, exist_ok=True)
+        out_path.write_text(
+            yaml.safe_dump(defn.model_dump(mode="json"), sort_keys=False),
+            encoding="utf-8",
+            newline="\n",
+        )
+    except OSError as exc:
+        msg = f"Cannot write benchmark definition {out_path}: {exc}"
+        if json_out:
+            emit_json(
+                {
+                    "schema": BENCHMARK_JSON_SCHEMA,
+                    "command": "benchmark.new",
+                    "ok": False,
+                    "error": msg,
+                }
+            )
+        else:
+            typer.echo(msg, err=True)
+        raise typer.Exit(code=1) from exc
     if json_out:
         emit_json(
             {"schema": BENCHMARK_JSON_SCHEMA, "command": "benchmark.new", "path": str(out_path)}
@@ -404,13 +435,14 @@ def benchmark_validate_cmd(
     """Validate benchmark definitions and stored runs."""
     state = get_ctx(ctx)
     cfg = load_project_config_or_exit(state.project_root, json_out=json_out)
-    errors: list[str] = []
+    config_errors: list[str] = []
+    data_errors: list[str] = []
     if file:
         for p in file:
             try:
                 load_definition(p)
             except DefinitionError as exc:
-                errors.append(str(exc))
+                config_errors.append(str(exc))
     else:
         defs_dir = state.project_root / cfg.storage.directory / "benchmarks" / "definitions"
         if defs_dir.is_dir():
@@ -418,10 +450,11 @@ def benchmark_validate_cmd(
                 try:
                     load_definition(p)
                 except DefinitionError as exc:
-                    errors.append(str(exc))
+                    config_errors.append(str(exc))
 
     store = BenchmarkStore(JsonStorage(state.project_root / cfg.storage.directory))
-    errors.extend(store.validate_runs_and_baselines())
+    data_errors.extend(store.validate_runs_and_baselines())
+    errors = config_errors + data_errors
     ok = not errors
     if json_out:
         emit_json(
@@ -437,7 +470,9 @@ def benchmark_validate_cmd(
     else:
         for e in errors:
             typer.echo(e, err=True)
-    if not ok:
+    if config_errors:
+        raise typer.Exit(code=int(ExitCode.INVALID_ARGS_OR_CONFIG))
+    if data_errors:
         raise typer.Exit(code=int(ExitCode.VALIDATION_OR_CORRECTNESS_FAILURE))
 
 

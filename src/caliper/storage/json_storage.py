@@ -159,6 +159,8 @@ class JsonStorage:
         self._cleanup_orphans()
         try:
             text = path.read_text(encoding="utf-8")
+        except UnicodeDecodeError as exc:
+            raise StorageCorruptError(f"Invalid UTF-8 in {path}: {exc}") from exc
         except OSError as exc:
             raise StorageError(f"Cannot read {path}: {exc}") from exc
         try:
@@ -207,6 +209,8 @@ class JsonStorage:
             return [], []
         try:
             raw_lines = path.read_text(encoding="utf-8").splitlines(keepends=True)
+        except UnicodeDecodeError as exc:
+            raise StorageCorruptError(f"Invalid UTF-8 in {path}: {exc}") from exc
         except OSError as exc:
             raise StorageError(f"Cannot read {path}: {exc}") from exc
 
