@@ -95,4 +95,9 @@ Per proof-pack rules (X2 §4), product bugs or contract discrepancies discovered
 - **Observed:** Same unhandled Pydantic `ValidationError` at `src/caliper/cli/benchmark.py:373` as X4-2.
 - **Test action:** Assertion kept failing honestly for X10.
 
+### Finding X5-5 (Windows): concurrent `caliper baseline create` crashes with `PermissionError` on `current.json`
+- **Test ID:** `tests/proof/chaos/test_c3_concurrency.py::test_c3_concurrent_baseline_create_and_jsonl_integrity` (`windows-x64--python--py3.12`, CI run `51385857166`)
+- **Observed:** Under 5-way concurrent `baseline create --label race` on Windows, atomic replace of `.caliper/baselines/conc/current.json` hits `PermissionError` without retry/backoff.
+- **Test action:** Assertion kept failing honestly for X10.
+
 

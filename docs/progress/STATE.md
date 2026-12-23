@@ -40,8 +40,8 @@
 | X2 language scenario matrix | complete with gaps | `proof/x2` | `5ac6381` | `docs/progress/reports/X2-report.md` | `24/24` consistent ([`51313144250`](https://github.com/Jayfraggs/caliper/actions/runs/51313144250)); **20× flake `240/240` PASS, 0 flakes** ([`51374500324`](https://github.com/Jayfraggs/caliper/actions/runs/51374500324)) |
 | X3 conformance suites | complete with gaps | `proof/x3` | `6681b57` | `docs/progress/reports/X3-report.md` | [`51313144250`](https://github.com/Jayfraggs/caliper/actions/runs/51313144250) (54/70 per OS; caught `X3-7` Win `cp1252`) |
 | X4 platform, install, portability | complete with gaps | `proof/x4` | `1862064`+ | `docs/progress/reports/X4-report.md` | **3×3 + Alpine `7/7` PASS** ([`51378812226`](https://github.com/Jayfraggs/caliper/actions/runs/51378812226)); 9-cell matrix [`51375524449`](https://github.com/Jayfraggs/caliper/actions/runs/51375524449) |
-| X5 chaos and robustness | complete with gaps | `proof/x5` | pending commit | `docs/progress/reports/X5-report.md` | Local Linux 20/26 (`X5-1`..`X5-4`); CI queued next |
-| X6 statistical validation | not started | `proof/x6` | | | |
+| X5 chaos and robustness | complete with gaps | `proof/x5` | `1966ca8` | `docs/progress/reports/X5-report.md` | [`51385857166`](https://github.com/Jayfraggs/caliper/actions/runs/51385857166) (Linux/macOS `21/25`, Win `18/24`; caught `X5-5`) |
+| X6 statistical validation | complete with gaps | `proof/x6` | `951b262`+ | `docs/progress/reports/X6-report.md` | Local pilot `3/3` PASS; CI queued next (full `n=100/80` nightly) |
 | X7 corpus and drift | not started | `proof/x7` | | | |
 | X8 suite sabotage | not started | `proof/x8` | | | |
 | X9 BEFORE run | not started | `proof/x9` | | | |
@@ -51,5 +51,5 @@
 
 - **Product baseline commit (before X0):** `8153fe3` (`v2/cleanup`, `2.0.0rc1`)
 - **Repository visibility:** `Jayfraggs/caliper` is `PUBLIC` (verified `2026-12-23`)
-- **Pre-registered statistics file (`proof/stat-criteria.yaml`):** not yet created (due in X6)
+- **Pre-registered statistics file (`proof/stat-criteria.yaml`):** committed alone at `951b262` (`"pre-register statistical criteria"`)
 - **Toolchains unavailable / allowed absent:** `samply` (`perf_event_paranoid=2` on Linux / not provisioned), `perf` (non-Linux & restricted on Linux hosted runners), `valgrind` (Windows / Apple Silicon macOS), `py-spy` (macOS/Windows)
