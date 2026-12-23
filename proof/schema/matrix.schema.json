@@ -1,0 +1,99 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Caliper Proof Matrix",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "default_python", "python_versions", "runners", "languages", "areas"],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "default_python": { "type": "string", "minLength": 3 },
+    "python_versions": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "minLength": 3 }
+    },
+    "canary_python_versions": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 3 }
+    },
+    "runners": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "label", "os", "arch", "role"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "label": { "type": "string", "minLength": 1 },
+          "os": { "enum": ["linux", "windows", "macos"] },
+          "arch": { "enum": ["x64", "arm64"] },
+          "role": { "enum": ["gating", "canary"] },
+          "notes": { "type": "string" }
+        }
+      }
+    },
+    "languages": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["display_name", "provision", "tools"],
+        "properties": {
+          "display_name": { "type": "string", "minLength": 1 },
+          "provision": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["linux", "windows", "macos"],
+            "properties": {
+              "linux": { "type": "string", "minLength": 1 },
+              "windows": { "type": "string", "minLength": 1 },
+              "macos": { "type": "string", "minLength": 1 }
+            }
+          },
+          "tools": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["name", "command", "version_regex", "min_version"],
+              "properties": {
+                "name": { "type": "string", "minLength": 1 },
+                "command": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+                "version_regex": { "type": "string", "minLength": 1 },
+                "min_version": { "type": "string", "minLength": 1 },
+                "os": { "type": "array", "items": { "enum": ["linux", "windows", "macos"] } }
+              }
+            }
+          },
+          "allowed_absent": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["tool", "runners", "reason"],
+              "properties": {
+                "tool": { "type": "string", "minLength": 1 },
+                "runners": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+                "reason": { "type": "string", "minLength": 1 }
+              }
+            }
+          }
+        }
+      }
+    },
+    "areas": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["scope", "description"],
+        "properties": {
+          "scope": { "enum": ["per_cell", "per_os", "once", "canary_only"] },
+          "description": { "type": "string", "minLength": 1 },
+          "gating": { "type": "boolean" }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,92 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Caliper Proof Test Record",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "test_id",
+    "cell_id",
+    "area",
+    "requirements",
+    "os",
+    "arch",
+    "runner_label",
+    "runner_image_version",
+    "language",
+    "python",
+    "tool_versions",
+    "status",
+    "attempts",
+    "duration_seconds",
+    "evidence",
+    "run",
+    "job",
+    "attempt",
+    "product_sha",
+    "suite_sha",
+    "product_version"
+  ],
+  "properties": {
+    "test_id": { "type": "string", "minLength": 1 },
+    "cell_id": { "type": "string", "minLength": 1 },
+    "area": {
+      "enum": ["scenario", "conformance", "platform", "chaos", "stats", "corpus", "canary", "sabotage"]
+    },
+    "requirements": { "type": "array", "items": { "type": "string", "minLength": 2 } },
+    "os": { "enum": ["linux", "windows", "macos"] },
+    "arch": { "enum": ["x64", "arm64"] },
+    "runner_label": { "type": "string", "minLength": 1 },
+    "runner_image_version": { "type": "string", "minLength": 1 },
+    "language": { "type": "string", "minLength": 1 },
+    "python": { "type": "string", "minLength": 3 },
+    "tool_versions": { "type": "object", "additionalProperties": { "type": "string" } },
+    "status": {
+      "enum": [
+        "pass",
+        "fail",
+        "error",
+        "expected-unsupported",
+        "not-implemented",
+        "skipped",
+        "not-applicable"
+      ]
+    },
+    "status_reason": { "type": ["string", "null"] },
+    "attempts": { "type": "integer", "minimum": 1 },
+    "duration_seconds": { "type": "number", "minimum": 0 },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["command", "exit_code", "output_excerpt"],
+        "properties": {
+          "command": { "type": "string" },
+          "exit_code": { "type": ["integer", "null"] },
+          "output_excerpt": { "type": "string" }
+        }
+      }
+    },
+    "run": { "type": ["string", "null"] },
+    "job": { "type": ["string", "null"] },
+    "attempt": { "type": "integer", "minimum": 1 },
+    "product_sha": { "type": "string", "minLength": 1 },
+    "suite_sha": { "type": "string", "minLength": 1 },
+    "product_version": { "type": "string", "minLength": 1 }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "status": { "enum": ["expected-unsupported", "not-implemented", "skipped", "not-applicable"] }
+        }
+      },
+      "then": {
+        "required": ["status_reason"],
+        "properties": {
+          "status_reason": { "type": "string", "minLength": 1 }
+        }
+      }
+    }
+  ]
+}

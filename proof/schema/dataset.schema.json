@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Caliper Proof Dataset",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "label", "product_sha", "suite_sha", "records"],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "label": { "type": "string", "minLength": 1 },
+    "product_sha": { "type": "string", "minLength": 1 },
+    "suite_sha": { "type": "string", "minLength": 1 },
+    "records": { "type": "array" }
+  }
+}

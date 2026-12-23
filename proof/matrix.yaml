@@ -1,0 +1,230 @@
+schema_version: "1.0"
+default_python: "3.12"
+python_versions:
+  - "3.11"
+  - "3.12"
+  - "3.13"
+canary_python_versions:
+  - "3.14"
+
+runners:
+  - id: ubuntu-x64
+    label: ubuntu-24.04
+    os: linux
+    arch: x64
+    role: gating
+    notes: "Pinned Ubuntu 24.04 x64 standard hosted runner (free on public repos)."
+  - id: windows-x64
+    label: windows-2025
+    os: windows
+    arch: x64
+    role: gating
+    notes: "Pinned Windows Server 2025 x64 standard hosted runner."
+  - id: macos-arm64
+    label: macos-15
+    os: macos
+    arch: arm64
+    role: gating
+    notes: "Pinned macOS 15 Apple Silicon M1 standard hosted runner (max 5 concurrent on Free plan)."
+  - id: ubuntu-arm64
+    label: ubuntu-24.04-arm
+    os: linux
+    arch: arm64
+    role: canary
+    notes: "Non-gating Linux ARM64 canary."
+  - id: ubuntu-latest-canary
+    label: ubuntu-latest
+    os: linux
+    arch: x64
+    role: canary
+    notes: "Non-gating floating Ubuntu label canary (D-62)."
+  - id: macos-intel
+    label: macos-15-intel
+    os: macos
+    arch: x64
+    role: canary
+    notes: "Non-gating Intel macOS canary."
+  - id: windows-arm64
+    label: windows-11-arm
+    os: windows
+    arch: arm64
+    role: canary
+    notes: "Non-gating Windows 11 ARM64 canary."
+  - id: windows-latest-canary
+    label: windows-latest
+    os: windows
+    arch: x64
+    role: canary
+    notes: "Non-gating floating Windows label canary (D-62)."
+
+languages:
+  python:
+    display_name: Python
+    provision:
+      linux: "actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 (v7.1.0)"
+      windows: "actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 (v7.1.0)"
+      macos: "actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 (v7.1.0)"
+    tools:
+      - name: python
+        command: ["python", "--version"]
+        version_regex: "Python\\s+([0-9]+\\.[0-9]+(?:\\.[0-9]+)?)"
+        min_version: "3.11"
+    allowed_absent:
+      - tool: py-spy
+        runners: [macos-arm64, macos-intel, windows-x64, windows-arm64, windows-latest-canary]
+        reason: "py-spy attach requires root/SIP disable on macOS and is optional; Linux runner permissions may restrict ptrace."
+
+  javascript:
+    display_name: JavaScript
+    provision:
+      linux: "actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce (v7.2.0, node 22)"
+      windows: "actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce (v7.2.0, node 22)"
+      macos: "actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce (v7.2.0, node 22)"
+    tools:
+      - name: node
+        command: ["node", "--version"]
+        version_regex: "v?([0-9]+\\.[0-9]+(?:\\.[0-9]+)?)"
+        min_version: "20.0"
+      - name: npm
+        command: ["npm", "--version"]
+        version_regex: "([0-9]+\\.[0-9]+(?:\\.[0-9]+)?)"
+        min_version: "9.0"
+
+  typescript:
+    display_name: TypeScript
+    provision:
+      linux: "actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce (v7.2.0, node 22)"
+      windows: "actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce (v7.2.0, node 22)"
+      macos: "actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce (v7.2.0, node 22)"
+    tools:
+      - name: node
+        command: ["node", "--version"]
+        version_regex: "v?([0-9]+\\.[0-9]+(?:\\.[0-9]+)?)"
+        min_version: "22.6"
+      - name: npm
+        command: ["npm", "--version"]
+        version_regex: "([0-9]+\\.[0-9]+(?:\\.[0-9]+)?)"
+        min_version: "9.0"
+
+  java:
+    display_name: Java
+    provision:
+      linux: "actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 (v6.3.0, temurin 21)"
+      windows: "actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 (v6.3.0, temurin 21)"
+      macos: "actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 (v6.3.0, temurin 21)"
+    tools:
+      - name: java
+        command: ["java", "-version"]
+        version_regex: "version\\s+\"([0-9]+(?:\\.[0-9]+){0,2})"
+        min_version: "17.0"
+      - name: javac
+        command: ["javac", "-version"]
+        version_regex: "javac\\s+([0-9]+(?:\\.[0-9]+){0,2})"
+        min_version: "17.0"
+
+  csharp:
+    display_name: "C#"
+    provision:
+      linux: "actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 (v6.1.0, dotnet 10.0.x)"
+      windows: "actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 (v6.1.0, dotnet 10.0.x)"
+      macos: "actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 (v6.1.0, dotnet 10.0.x)"
+    tools:
+      - name: dotnet
+        command: ["dotnet", "--version"]
+        version_regex: "([0-9]+\\.[0-9]+(?:\\.[0-9]+)?)"
+        min_version: "8.0"
+
+  cpp:
+    display_name: "C/C++"
+    provision:
+      linux: "Preinstalled build-essential + cmake (verified by canary)"
+      windows: "Preinstalled cmake + MSVC toolchain on windows-2025 (verified by canary)"
+      macos: "Preinstalled clang + cmake via Xcode CLT on macos-15 (verified by canary)"
+    tools:
+      - name: cmake
+        command: ["cmake", "--version"]
+        version_regex: "cmake version\\s+([0-9]+\\.[0-9]+(?:\\.[0-9]+)?)"
+        min_version: "3.20"
+      - name: gcc
+        command: ["gcc", "--version"]
+        version_regex: "([0-9]+\\.[0-9]+(?:\\.[0-9]+)?)"
+        min_version: "11.0"
+        os: [linux]
+      - name: clang
+        command: ["clang", "--version"]
+        version_regex: "version\\s+([0-9]+\\.[0-9]+(?:\\.[0-9]+)?)"
+        min_version: "14.0"
+        os: [macos]
+    allowed_absent:
+      - tool: valgrind
+        runners: [windows-x64, windows-arm64, windows-latest-canary, macos-arm64, macos-intel]
+        reason: "Valgrind does not support Windows or modern Apple Silicon macOS."
+      - tool: perf
+        runners: [ubuntu-x64, ubuntu-arm64, ubuntu-latest-canary, windows-x64, windows-arm64, windows-latest-canary, macos-arm64, macos-intel]
+        reason: "Linux perf is unavailable on non-Linux OSes and restricted by perf_event_paranoid on standard hosted Ubuntu runners."
+
+  go:
+    display_name: Go
+    provision:
+      linux: "actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 (v7.1.0, go 1.24)"
+      windows: "actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 (v7.1.0, go 1.24)"
+      macos: "actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 (v7.1.0, go 1.24)"
+    tools:
+      - name: go
+        command: ["go", "version"]
+        version_regex: "go([0-9]+\\.[0-9]+(?:\\.[0-9]+)?)"
+        min_version: "1.21"
+
+  rust:
+    display_name: Rust
+    provision:
+      linux: "dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 (stable)"
+      windows: "dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 (stable)"
+      macos: "dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 (stable)"
+    tools:
+      - name: cargo
+        command: ["cargo", "--version"]
+        version_regex: "cargo\\s+([0-9]+\\.[0-9]+(?:\\.[0-9]+)?)"
+        min_version: "1.75"
+      - name: rustc
+        command: ["rustc", "--version"]
+        version_regex: "rustc\\s+([0-9]+\\.[0-9]+(?:\\.[0-9]+)?)"
+        min_version: "1.75"
+    allowed_absent:
+      - tool: samply
+        runners: [ubuntu-x64, ubuntu-arm64, ubuntu-latest-canary, windows-x64, windows-arm64, windows-latest-canary, macos-arm64, macos-intel]
+        reason: "samply requires perf_event_paranoid<=1 on Linux or non-sandboxed sampling permissions; not provisioned by default."
+
+areas:
+  canary:
+    scope: per_cell
+    description: "Provisioning canary: OS, arch, Python version, installed wheel identity, and declared tool versions."
+    gating: true
+  scenario:
+    scope: per_cell
+    description: "End-to-end language workflow: init -> inspect -> benchmark -> baseline -> compare -> profile (X2)."
+    gating: true
+  conformance:
+    scope: per_os
+    description: "CLI, config, migrations, records, verdicts, exit codes, safety rules, docs, privacy, offline (X3)."
+    gating: true
+  platform:
+    scope: per_os
+    description: "Install methods, Python versions, shells, paths, locales, git states, portability (X4)."
+    gating: true
+  chaos:
+    scope: per_os
+    description: "Kills, Ctrl-C, timeouts, locks, corruption, disk/permission faults, fuzzing (X5)."
+    gating: true
+  stats:
+    scope: per_os
+    description: "Pre-registered false-alarm and detection-rate validation on real runners (X6)."
+    gating: true
+  corpus:
+    scope: once
+    description: "Pinned real-world open-source projects and upstream-drift checks (X7)."
+    gating: false
+  sabotage:
+    scope: once
+    description: "Defect injection proving the proof suite catches broken products (X8)."
+    gating: true

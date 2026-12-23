@@ -1,0 +1,4 @@
+schema_version: "1.0"
+# Approved skips (D-53). Every entry MUST include test_id, reason, and approver.
+# Empty by default: any unapproved skip blocks publication.
+skips: []

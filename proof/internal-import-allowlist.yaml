@@ -1,0 +1,7 @@
+schema_version: "1.0"
+# Allow-list for importing caliper.* internals inside tests/proof/ (D-51).
+# Every entry MUST include file, module, and reason.
+allowlist:
+  - file: "tests/proof/canary/test_provisioning_canary.py"
+    module: "caliper"
+    reason: "Canary inspects caliper.__file__ to prove the installed built wheel is imported rather than the source tree."

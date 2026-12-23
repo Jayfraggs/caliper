@@ -1,0 +1,77 @@
+schema_version: "1.0"
+requirements:
+  - { id: F1, section: foundation, description: "Repository audit documents exist and contain the required sections", proof_method: "docs structure test", scope: DOC }
+  - { id: F2, section: foundation, description: "Package installs: editable, built wheel, sdist, pipx/uv tool", proof_method: "clean-environment install tests", scope: "OS × Python 3.11–3.13" }
+  - { id: F3, section: foundation, description: "caliper --help, --version work; only implemented commands are exposed", proof_method: "CLI black-box tests; help vs docs", scope: OS }
+  - { id: F4, section: foundation, description: "init creates the project safely; existing config is not overwritten without explicit force (backup made)", proof_method: "black-box", scope: OS }
+  - { id: F5, section: foundation, description: "Config validated: invalid values, unknown keys, missing file, wrong schema version give clear errors (exit 2), never silent defaults", proof_method: "table-driven black-box", scope: OS }
+  - { id: F6, section: foundation, description: "JSON and JSONL persistence: atomic writes, locking, corruption errors, duplicate IDs refused, history never silently overwritten", proof_method: "storage tests, chaos kills", scope: OS }
+  - { id: F7, section: foundation, description: "inspect and inspect --deep work, are read-only, support --json", proof_method: "black-box + filesystem snapshot diff before/after", scope: "OS × LANG" }
+  - { id: F8, section: foundation, description: "Detection for Python, Rust, JavaScript, TypeScript, Java, C/C++, Go, .NET, plus generic fallback, with confidence and evidence", proof_method: "fixtures", scope: LANG }
+  - { id: F9, section: foundation, description: "Monorepo: multiple nested roots found, each inspectable individually, no false roots", proof_method: "fixtures with traps", scope: OS }
+  - { id: F10, section: foundation, description: "Environment metadata collected (OS, arch, CPU count, memory, tool versions); unavailable values marked, never guessed", proof_method: "black-box + platform assertions", scope: OS }
+  - { id: F11, section: foundation, description: "Central execution service: argv only, cwd handling, timeout with whole-tree kill, output capture, not-found vs timeout vs failure distinguished", proof_method: "process tests", scope: OS }
+  - { id: F12, section: foundation, description: "The existing unit suite passes", proof_method: "CI", scope: "OS × Python" }
+  - { id: F13, section: foundation, description: "Cross-platform behaviour validated by real runs", proof_method: "the matrix itself", scope: OS }
+  - { id: F14, section: foundation, description: "Documentation matches the implementation (commands, options, keys, exit codes, schemas)", proof_method: "docs-consistency + executed examples", scope: "DOC / OS" }
+  - { id: F15, section: foundation, description: "Useful V1 functionality preserved: the skill package validates", proof_method: "validators", scope: OS }
+  - { id: F16, section: foundation, description: "Capability registry reports the seven states and distinguishes not installed from failed", proof_method: "black-box with real and absent tools", scope: "OS × LANG" }
+  - { id: S1, section: safety, description: "Inspection never executes project code (canary in setup.py, package.json scripts, Makefile, build scripts)", proof_method: "canary fixtures per ecosystem", scope: LANG }
+  - { id: S2, section: safety, description: "No production-target execution by default", proof_method: "policy tests", scope: OS }
+  - { id: S3, section: safety, description: "No destructive filesystem operations; history, baselines and experiments never deleted or overwritten implicitly", proof_method: "storage/chaos tests", scope: OS }
+  - { id: S4, section: safety, description: "No automatic dependency installation", proof_method: "process-spawn audit during runs", scope: OS }
+  - { id: S5, section: safety, description: "No network access by core commands", proof_method: "network-blocked runs", scope: OS }
+  - { id: S6, section: safety, description: "No automatic Git commit or push", proof_method: "repo state before/after", scope: OS }
+  - { id: S7, section: safety, description: "Non-interactive default is deny when approval is required (exit 7); no blanket approval", proof_method: "approval matrix", scope: OS }
+  - { id: S8, section: safety, description: "All 12 spec safety rules each have a test", proof_method: "conformance suite", scope: OS }
+  - { id: S9, section: safety, description: "Timeouts never leave orphan processes", proof_method: "child-tree audit", scope: "OS × LANG" }
+  - { id: S10, section: safety, description: "Records and reports contain no home path, user name, secrets", proof_method: "scan with unique marker home dir", scope: OS }
+  - { id: B1, section: benchmark, description: "Benchmark definitions can be created and validated; invalid ones give useful errors", proof_method: "black-box", scope: OS }
+  - { id: B2, section: benchmark, description: "Generic command benchmarking works for any language", proof_method: "scenario matrix", scope: "OS × LANG" }
+  - { id: B3, section: benchmark, description: "Python benchmarking works with at least one real framework", proof_method: "real pytest-benchmark and pyperf", scope: OS }
+  - { id: B4, section: benchmark, description: "Rust benchmarking works with at least one real framework", proof_method: "real Criterion", scope: OS }
+  - { id: B5, section: benchmark, description: "JavaScript/TypeScript benchmarking works with at least one real mechanism", proof_method: "real benchmark.js / Node protocol", scope: OS }
+  - { id: B6, section: benchmark, description: "Warmup and repeated measurements: counts match the plan or declared mapping; warmup samples never in measurements", proof_method: "iteration-count oracle", scope: "OS × LANG" }
+  - { id: B7, section: benchmark, description: "Raw samples retained and statistics recomputable from them", proof_method: "recompute test", scope: OS }
+  - { id: B8, section: benchmark, description: "Statistics correct against independent references; percentiles/intervals withheld when samples are inadequate", proof_method: "reference tests", scope: OS }
+  - { id: B9, section: benchmark, description: "Environment metadata captured per run and comparability classified", proof_method: "black-box", scope: OS }
+  - { id: B10, section: benchmark, description: "Baselines: create, list, retrieve, labelled, never silently replaced", proof_method: "black-box", scope: OS }
+  - { id: B11, section: benchmark, description: "Failed, timed-out, interrupted, insufficient-sample and correctness-failed runs identified and never reported as successful", proof_method: "fixtures: fail, crash, timeout, interrupt", scope: "OS × LANG" }
+  - { id: B12, section: benchmark, description: "Safety limits enforced: timeouts, cleanup, single run lock, cancellation, partial preservation", proof_method: "chaos", scope: OS }
+  - { id: B13, section: benchmark, description: "Measurement oracles: a workload of known duration measures within tolerance; units correct", proof_method: "known-duration oracle", scope: "OS × LANG" }
+  - { id: B14, section: benchmark, description: "Metric direction respected (including higher-is-better)", proof_method: "table-driven", scope: OS }
+  - { id: B15, section: benchmark, description: "Reliability flags raised for high variance, outliers, trend, warmup instability, insufficient samples, runtime change", proof_method: "controlled synthetic workloads", scope: OS }
+  - { id: B16, section: benchmark, description: "Markdown and JSON reports produced and consistent with stored data", proof_method: "black-box", scope: OS }
+  - { id: B17, section: benchmark, description: "Documentation examples for Python, Rust, JavaScript and generic commands execute successfully", proof_method: "executed docs", scope: OS }
+  - { id: P1, section: profiling, description: "Profiler adapter architecture and capability reporting (modes, platforms, permissions)", proof_method: "black-box", scope: OS }
+  - { id: P2, section: profiling, description: "Python CPU profiling (cProfile) ranks a known hot function first", proof_method: "hotspot oracle", scope: OS }
+  - { id: P3, section: profiling, description: "Python memory profiling (tracemalloc) finds a known allocation site", proof_method: "memory oracle", scope: OS }
+  - { id: P4, section: profiling, description: "At least one Rust profiler works where supported; unsupported platforms report it accurately", proof_method: "real tool where possible, else expected-unsupported", scope: LINUX }
+  - { id: P5, section: profiling, description: "At least one JavaScript/Node profiler works", proof_method: "real --cpu-prof", scope: OS }
+  - { id: P6, section: profiling, description: "Generic profiler command works", proof_method: "fixture tool", scope: OS }
+  - { id: P7, section: profiling, description: "Original profiler output preserved byte-for-byte (hash) and normalised result stored", proof_method: "hash check", scope: OS }
+  - { id: P8, section: profiling, description: "Profiling reports generated; overhead and limitations disclosed", proof_method: "black-box + text assertions", scope: OS }
+  - { id: P9, section: profiling, description: "Unavailable profilers and unsupported modes reported with the right capability status, not crashes", proof_method: "expected-unsupported tests", scope: "OS × LANG" }
+  - { id: A1, section: analysis, description: "Findings are evidence-backed and link to profile records", proof_method: "black-box", scope: OS }
+  - { id: A2, section: analysis, description: "Findings separate observed facts, inferences, hypotheses, recommendations", proof_method: "schema + text assertions", scope: OS }
+  - { id: A3, section: analysis, description: "Bottleneck ranking prefers a frequent measured hotspot over a rare expensive call; unassessed factors not zero-filled", proof_method: "table-driven", scope: OS }
+  - { id: G1, section: regression, description: "Baselines retrievable by ID and label; latest resolves", proof_method: "black-box", scope: OS }
+  - { id: G2, section: regression, description: "Candidate comparison works across all ecosystems", proof_method: "scenario matrix", scope: "OS × LANG" }
+  - { id: G3, section: regression, description: "Environment comparability checked; a different environment never yields FAIL", proof_method: "synthetic + cross-OS portability", scope: OS }
+  - { id: G4, section: regression, description: "Statistical comparison implemented and tested; INCONCLUSIVE for thin or noisy evidence", proof_method: "simulation", scope: OS }
+  - { id: G5, section: regression, description: "Performance budgets work (percent, thresholds, minimum samples)", proof_method: "black-box", scope: OS }
+  - { id: G6, section: regression, description: "All five verdicts reachable; deterministic for identical inputs", proof_method: "decision-table tests", scope: OS }
+  - { id: G7, section: regression, description: "No budget means evidence-only verdicts, never FAIL", proof_method: "black-box", scope: OS }
+  - { id: G8, section: regression, description: "Regression results persisted and queryable", proof_method: "black-box", scope: OS }
+  - { id: G9, section: regression, description: "CI consumption: --json output and exit codes for every policy", proof_method: "policy × verdict matrix", scope: OS }
+  - { id: G10, section: regression, description: "Regression injection (5, 10, 20% slowdowns, improvements, noise, environment change) with measured true and false positive rates", proof_method: "real-runner statistics", scope: OS }
+  - { id: G11, section: regression, description: "A profile record can never be used as a benchmark comparison input", proof_method: "black-box", scope: OS }
+  - { id: Q1, section: quality, description: "Core suite passes with no optional tools installed", proof_method: "clean job", scope: "OS × Python" }
+  - { id: Q2, section: quality, description: "Optional-tool tests skip only with an approved reason and never mask failures", proof_method: "no-silent-skip canary", scope: OS }
+  - { id: Q3, section: quality, description: "No fake or placeholder integrations: every adapter labelled Verified only with a real tool run in this matrix", proof_method: "adapter status audit", scope: OS }
+  - { id: Q4, section: quality, description: "Interrupted runs and corrupted storage recover or report cleanly", proof_method: "chaos", scope: OS }
+  - { id: Q5, section: quality, description: "Configuration migrations from every historical schema version work with backup", proof_method: "archived configs", scope: OS }
+  - { id: Q6, section: quality, description: "Package metadata, console script, wheel and sdist contents are correct", proof_method: "build checks", scope: OS }
+  - { id: Q7, section: quality, description: "Skill/toolkit compatibility detection works, pre-release versions ordered correctly", proof_method: "black-box", scope: OS }
+  - { id: Q8, section: quality, description: "Agent adapters: discovery and invocation inside real coding agents", proof_method: "cannot run in CI", scope: NOT-CI }
+  - { id: Q9, section: quality, description: "Windows ARM, GPU workloads, production environments, real-world long-term stability", proof_method: "not available on hosted runners", scope: NOT-CI }
