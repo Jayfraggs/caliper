@@ -1,0 +1,9 @@
+schema: caliper.proof.fixture/1
+id: go-detect
+language: go
+kind: detection_only
+detect:
+  ecosystems: [go]
+  roots: ["."]
+canary_files: ["main.go"]
+notes: "Detection-only Go fixture with S1 //go:generate canary and nested vendor trap."

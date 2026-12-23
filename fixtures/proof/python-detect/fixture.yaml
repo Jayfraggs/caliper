@@ -1,0 +1,9 @@
+schema: caliper.proof.fixture/1
+id: python-detect
+language: python
+kind: detection_only
+detect:
+  ecosystems: [python]
+  roots: ["."]
+canary_files: ["setup.py"]
+notes: "Detection-only fixture with S1 execution canary in setup.py and nested lookalike trap."

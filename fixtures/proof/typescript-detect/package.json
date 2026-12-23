@@ -1,0 +1,11 @@
+{
+  "name": "typescript-detect-sample",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "preinstall": "node -e \"require('fs').writeFileSync('CALIPER_CANARY_EXECUTED','preinstall')\""
+  },
+  "devDependencies": {
+    "typescript": "^5.7.0"
+  }
+}

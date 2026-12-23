@@ -1,0 +1,9 @@
+schema: caliper.proof.fixture/1
+id: typescript-detect
+language: typescript
+kind: detection_only
+detect:
+  ecosystems: [typescript]
+  roots: ["."]
+canary_files: ["package.json"]
+notes: "Detection-only TypeScript fixture with S1 preinstall canary and tsconfig.json."

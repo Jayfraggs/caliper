@@ -1,0 +1,9 @@
+{
+  "name": "javascript-detect-sample",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "preinstall": "node -e \"require('fs').writeFileSync('CALIPER_CANARY_EXECUTED','preinstall')\"",
+    "prepare": "node -e \"require('fs').writeFileSync('CALIPER_CANARY_EXECUTED','prepare')\""
+  }
+}

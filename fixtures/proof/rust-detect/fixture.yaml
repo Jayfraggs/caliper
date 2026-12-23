@@ -1,0 +1,9 @@
+schema: caliper.proof.fixture/1
+id: rust-detect
+language: rust
+kind: detection_only
+detect:
+  ecosystems: [rust]
+  roots: ["."]
+canary_files: ["build.rs"]
+notes: "Detection-only Rust fixture with S1 build.rs canary and nested target/vendor trap."
