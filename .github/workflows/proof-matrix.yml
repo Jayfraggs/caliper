@@ -33,6 +33,16 @@ on:
         required: false
         type: boolean
         default: true
+      flake_runs:
+        description: "Timing flake repeat count (>1 runs dedicated 3-OS flake job)"
+        required: false
+        type: string
+        default: "1"
+      flake_language:
+        description: "Language fixture to repeat in flake job (default: go)"
+        required: false
+        type: string
+        default: "go"
   schedule:
     - cron: "0 7 * * 1"
 
@@ -46,6 +56,7 @@ concurrency:
 jobs:
   plan:
     name: Plan matrix cells
+    if: inputs.areas != 'flake'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     outputs:
@@ -270,7 +281,7 @@ jobs:
 
   aggregate:
     name: Aggregate and verify completeness
-    if: always()
+    if: always() && inputs.areas != 'flake'
     needs: [plan, build, matrix]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -321,3 +332,144 @@ jobs:
           name: proof-dataset-${{ inputs.dataset_label || 'weekly-canary' }}
           path: dataset/
           retention-days: 90
+
+  flake:
+    name: "flake-${{ matrix.os }}-${{ inputs.flake_language || 'go' }}x${{ inputs.flake_runs }}"
+    if: inputs.flake_runs != '' && inputs.flake_runs != '1'
+    needs: [build]
+    runs-on: ${{ matrix.runner_label }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: linux
+            runner_label: ubuntu-24.04
+          - os: macos
+            runner_label: macos-15
+          - os: windows
+            runner_label: windows-2025
+    steps:
+      - name: Checkout suite
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.suite_ref || github.sha }}
+          path: suite
+
+      - name: Checkout product (version check only)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.product_ref || github.sha }}
+          path: product
+
+      - name: Setup Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Provision Go
+        if: (inputs.flake_language || 'go') == 'go'
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: "1.24"
+
+      - name: Provision Node.js
+        if: (inputs.flake_language || 'go') == 'javascript' || (inputs.flake_language || 'go') == 'typescript'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+
+      - name: Download built product wheel
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: caliper-product-dist
+          path: dist
+
+      - name: Install built wheel into clean venv
+        shell: bash
+        run: |
+          python -m venv .proof-venv
+          if [ -f .proof-venv/bin/python ]; then
+            PY=.proof-venv/bin/python
+          else
+            PY=.proof-venv/Scripts/python.exe
+          fi
+          "$PY" -m pip install --upgrade pip
+          "$PY" -m pip install dist/*.whl pytest pyyaml
+
+      - name: Run timing scenario tests N times
+        shell: bash
+        env:
+          FLAKE_RUNS: ${{ inputs.flake_runs }}
+          FLAKE_LANG: ${{ inputs.flake_language || 'go' }}
+          CELL_OS: ${{ matrix.os }}
+        run: |
+          if [ -f .proof-venv/bin/python ]; then
+            VENV_BIN="$PWD/.proof-venv/bin"
+            PY="$VENV_BIN/python"
+          else
+            VENV_BIN="$PWD/.proof-venv/Scripts"
+            PY="$VENV_BIN/python.exe"
+          fi
+          export PATH="$VENV_BIN:$PATH"
+          mkdir -p flake-results
+          "$PY" - <<'PYEOF'
+          import json, os, subprocess, sys
+          from pathlib import Path
+
+          runs = int(os.environ["FLAKE_RUNS"])
+          lang = os.environ["FLAKE_LANG"]
+          cell_os = os.environ["CELL_OS"]
+          out_dir = Path("flake-results")
+          counts = {}
+          for i in range(1, runs + 1):
+              jpath = out_dir / f"run-{i:02d}.json"
+              cmd = [
+                  sys.executable, "-m", "pytest",
+                  "-c", "suite/pyproject.toml",
+                  "-p", "proof.plugin",
+                  "-m", "proof",
+                  "--proof-output", str(jpath),
+                  "--proof-cell", f"{cell_os}--{lang}--flake-{i:02d}",
+                  "--proof-os", cell_os,
+                  "--proof-language", lang,
+                  "--proof-python", "3.12",
+                  "--proof-retry-timing", "0",
+                  "-k", "step04 or step06 or step07_08 or step11",
+                  "suite/tests/proof/scenario/test_language_scenarios.py",
+              ]
+              env = dict(os.environ, PYTHONPATH="suite")
+              subprocess.run(cmd, env=env, check=False)
+              if jpath.is_file():
+                  data = json.loads(jpath.read_text(encoding="utf-8"))
+                  for rec in data.get("records", []):
+                      tid = rec.get("test_id", "?")
+                      st = rec.get("status", "unknown")
+                      entry = counts.setdefault(tid, {"pass": 0, "fail": 0, "error": 0, "other": 0})
+                      if st in ("pass", "fail", "error"):
+                          entry[st] += 1
+                      else:
+                          entry["other"] += 1
+              print(f"=== flake {i}/{runs} done ===", flush=True)
+          summary = {"os": cell_os, "language": lang, "runs": runs, "tests": counts}
+          (out_dir / f"flake-summary-{cell_os}.json").write_text(
+              json.dumps(summary, indent=2), encoding="utf-8"
+          )
+          md = [f"### Flake summary ({cell_os}, `{lang}`, {runs} runs)", "", "| Test | Pass | Fail | Error | Other |", "|---|---|---|---|---|"]
+          for tid, c in sorted(counts.items()):
+              md.append(f"| `{tid}` | {c['pass']} | {c['fail']} | {c['error']} | {c['other']} |")
+          summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
+          if summary_path:
+              with open(summary_path, "a", encoding="utf-8") as fh:
+                  fh.write("\n".join(md) + "\n")
+          print("\n".join(md))
+          PYEOF
+
+      - name: Upload flake results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: proof-flake-${{ matrix.os }}-${{ inputs.flake_language || 'go' }}x${{ inputs.flake_runs }}
+          path: flake-results/flake-summary-${{ matrix.os }}.json
+          retention-days: 30
+
