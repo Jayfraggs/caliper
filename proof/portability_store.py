@@ -90,6 +90,8 @@ def produce(out_dir: Path, label: str) -> None:
 
 def consume(store_dir: Path, other_dir: Path | None = None) -> dict[str, object]:
     """Validate, query history, generate report, and optionally compare across OS stores."""
+    store_dir = store_dir.resolve()
+    other_dir = other_dir.resolve() if other_dir is not None else None
     r_val = run_caliper(["--project", str(store_dir), "validate", "--json"], cwd=store_dir)
     if r_val.exit_code != 0:
         raise RuntimeError(f"validate failed on {store_dir}: {r_val.combined}")
