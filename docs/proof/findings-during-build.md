@@ -100,4 +100,11 @@ Per proof-pack rules (X2 §4), product bugs or contract discrepancies discovered
 - **Observed:** Under 5-way concurrent `baseline create --label race` on Windows, atomic replace of `.caliper/baselines/conc/current.json` hits `PermissionError` without retry/backoff.
 - **Test action:** Assertion kept failing honestly for X10.
 
+## X6 Findings
+
+### Finding X6-1 (Ubuntu shared CI): pilot A/A generous budget (`10%/25%`) emitted false `FAIL`
+- **Test ID:** `tests/proof/stats/test_criteria.py::test_real_runner_statistical_validation_pilot` (`ubuntu-x64--python--py3.12`, CI run `51402106779`)
+- **Observed:** On shared `ubuntu-24.04` runner with a 25ms workload, one A/A candidate under generous budget (`10% warn / 25% fail`) hit `FAIL`, whereas macOS and Windows passed 100%.
+- **Test action:** Assertion kept failing honestly; illustrates why `docs/regression-detection.md` recommends `policy: warning` on shared CI runners and longer spin workloads / full `n=100` trials for statistical power.
+
 
