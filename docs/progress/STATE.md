@@ -34,8 +34,8 @@
 
 | Prompt | Status | Branch | Last commit | Report | CI run (URL) |
 |---|---|---|---|---|---|
-| X0 foundations and matrix | complete with gaps | `proof/x0` | pending final X0 commit (prior: `4761ec2`) | `docs/progress/reports/X0-report.md` | NOT RUN (push not authorized) |
-| X1a fixtures A | not started | `proof/x1a` | | | |
+| X0 foundations and matrix | complete with gaps | `proof/x0` | `96ec6df` (pushed) | `docs/progress/reports/X0-report.md` | NOT RUN (`HTTP 404`: workflow not yet on `main`) |
+| X1a fixtures A | complete with gaps | `proof/x1a` | pending final X1a commit | `docs/progress/reports/X1a-report.md` | NOT RUN (`proof-matrix.yml` not yet on `main`) |
 | X1b fixtures B | not started | `proof/x1b` | | | |
 | X2 language scenario matrix | not started | `proof/x2` | | | |
 | X3 conformance suites | not started | `proof/x3` | | | |

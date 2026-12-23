@@ -1,0 +1,72 @@
+schema_version: '1.0'
+derivation:
+  samples_per_cell: 30
+  spin_ms_fast_formula: max(100, ceil(10 * p95_overhead_ms))
+  spin_ms_slow_formula: 3 * spin_ms_fast
+  tolerance_lower_formula: spin_ms
+  tolerance_upper_formula: spin_ms + p99_overhead_ms + 0.25 * spin_ms
+  justification: Derived from raw 30-run startup measurements with no Caliper involved
+    (D-54). Do not tune after observing product runs.
+platforms:
+  linux:
+    measured: true
+    raw_data_file: proof/data/x1a-calibration-linux.json
+    fixtures:
+      go:
+        fixture_id: go-basic
+        startup_overhead_ms:
+          median: 2.494
+          p95: 4.716
+          p99: 6.188
+        spin_ms_fast: 100
+        spin_ms_slow: 300
+        derived_fast_upper_ms: 131.188
+        derived_slow_upper_ms: 381.188
+      javascript:
+        fixture_id: javascript-basic
+        startup_overhead_ms:
+          median: 71.129
+          p95: 100.253
+          p99: 120.431
+        spin_ms_fast: 1003
+        spin_ms_slow: 3009
+        derived_fast_upper_ms: 1374.181
+        derived_slow_upper_ms: 3881.681
+      python:
+        fixture_id: python-basic
+        startup_overhead_ms:
+          median: 66.2
+          p95: 76.159
+          p99: 78.566
+        spin_ms_fast: 762
+        spin_ms_slow: 2286
+        derived_fast_upper_ms: 1031.066
+        derived_slow_upper_ms: 2936.066
+      rust:
+        fixture_id: rust-basic
+        startup_overhead_ms:
+          median: 3.312
+          p95: 5.08
+          p99: 5.79
+        spin_ms_fast: 100
+        spin_ms_slow: 300
+        derived_fast_upper_ms: 130.79
+        derived_slow_upper_ms: 380.79
+      typescript:
+        fixture_id: typescript-basic
+        startup_overhead_ms:
+          median: 139.757
+          p95: 154.785
+          p99: 168.128
+        spin_ms_fast: 1548
+        spin_ms_slow: 4644
+        derived_fast_upper_ms: 2103.128
+        derived_slow_upper_ms: 5973.128
+  windows:
+    measured: false
+    reason: NOT RUN (CI only per D-50; pending proof-matrix.yml dispatch).
+    fixtures: {}
+  macos:
+    measured: false
+    reason: NOT RUN (CI only per D-50; pending proof-matrix.yml dispatch).
+    fixtures: {}
