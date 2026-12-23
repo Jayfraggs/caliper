@@ -42,8 +42,8 @@
 | X4 platform, install, portability | complete with gaps | `proof/x4` | `1862064`+ | `docs/progress/reports/X4-report.md` | **3×3 + Alpine `7/7` PASS** ([`51378812226`](https://github.com/Jayfraggs/caliper/actions/runs/51378812226)); 9-cell matrix [`51375524449`](https://github.com/Jayfraggs/caliper/actions/runs/51375524449) |
 | X5 chaos and robustness | complete with gaps | `proof/x5` | `1966ca8` | `docs/progress/reports/X5-report.md` | [`51385857166`](https://github.com/Jayfraggs/caliper/actions/runs/51385857166) (Linux/macOS `21/25`, Win `18/24`; caught `X5-5`) |
 | X6 statistical validation | complete with gaps | `proof/x6` | `383102b` | `docs/progress/reports/X6-report.md` | [`51402106779`](https://github.com/Jayfraggs/caliper/actions/runs/51402106779) (macOS/Win **PASS**; Ubuntu `X6-1` runner noise) |
-| X7 corpus and drift | complete | `proof/x7` | pending commit | `docs/progress/reports/X7-report.md` | Local Linux **4/4 PASS** (`70/75` reqs); CI + canary queued |
-| X8 suite sabotage | not started | `proof/x8` | | | |
+| X7 corpus and drift | complete | `proof/x7` | `5b65235` | `docs/progress/reports/X7-report.md` | **PASS** ([`51406736295`](https://github.com/Jayfraggs/caliper/actions/runs/51406736295) + canary [`51406741137`](https://github.com/Jayfraggs/caliper/actions/runs/51406741137)) |
+| X8 suite sabotage | complete with gaps | `proof/x8` | pending commit | `docs/progress/reports/X8-report.md` | **`75/75` reqs covered**; `SAB-001` live-caught; sabotage CI queued |
 | X9 BEFORE run | not started | `proof/x9` | | | |
 | X10 fix loop | not started | (product branches) | | | |
 | X11 AFTER runs and showcase | not started | `proof/x11` | | | |
