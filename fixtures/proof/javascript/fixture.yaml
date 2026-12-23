@@ -1,0 +1,23 @@
+schema: caliper.proof.fixture/1
+id: javascript-basic
+language: javascript
+kind: runnable
+requires:
+  - tool: node
+    min: "20.0"
+build: []
+run:
+  argv: ["node", "proofbin.mjs"]
+env_contract:
+  CALIPER_PROOF_MODE: [spin, fail, crash, hang, alloc, hot, counter]
+  CALIPER_PROOF_SPIN_MS: int
+  CALIPER_PROOF_ALLOC_MB: int
+  CALIPER_PROOF_COUNTER_FILE: path
+  CALIPER_PROOF_CRASH_AFTER: int
+oracles:
+  startup_overhead_ms: { measured: true }
+  spin_ms_fast: derived
+detect:
+  ecosystems: [javascript]
+  roots: ["."]
+canary_files: []

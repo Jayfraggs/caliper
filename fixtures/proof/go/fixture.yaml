@@ -1,0 +1,24 @@
+schema: caliper.proof.fixture/1
+id: go-basic
+language: go
+kind: runnable
+requires:
+  - tool: go
+    min: "1.21"
+build:
+  - ["go", "build", "-o", "proofbin{exe}", "."]
+run:
+  argv: ["proofbin{exe}"]
+env_contract:
+  CALIPER_PROOF_MODE: [spin, fail, crash, hang, alloc, hot, counter]
+  CALIPER_PROOF_SPIN_MS: int
+  CALIPER_PROOF_ALLOC_MB: int
+  CALIPER_PROOF_COUNTER_FILE: path
+  CALIPER_PROOF_CRASH_AFTER: int
+oracles:
+  startup_overhead_ms: { measured: true }
+  spin_ms_fast: derived
+detect:
+  ecosystems: [go]
+  roots: ["."]
+canary_files: []

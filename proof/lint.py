@@ -133,9 +133,29 @@ def lint_proof_suite(
                 )
 
     uncovered = sorted(valid_reqs - covered_reqs)
+
+    # Validate fixture manifests under fixtures/proof/
+    fixtures_dir = root / "fixtures" / "proof"
+    fixture_count = 0
+    if fixtures_dir.is_dir():
+        from proof.schema_validate import SchemaValidationError, load_schema, validate_instance
+
+        fixture_schema_path = root / "proof" / "schema" / "fixture.schema.json"
+        if fixture_schema_path.is_file():
+            fixture_schema = load_schema(fixture_schema_path)
+            for manifest in sorted(fixtures_dir.glob("*/fixture.yaml")):
+                fixture_count += 1
+                try:
+                    raw_fx = yaml.safe_load(manifest.read_text(encoding="utf-8"))
+                    validate_instance(raw_fx, fixture_schema, manifest.as_posix())
+                except (SchemaValidationError, yaml.YAMLError) as exc:
+                    rel_m = manifest.resolve().relative_to(root.resolve()).as_posix()
+                    errors.append(f"{rel_m}: invalid fixture manifest: {exc}")
+
     return {
         "errors": errors,
         "test_count": test_count,
+        "fixture_count": fixture_count,
         "covered_requirements": sorted(covered_reqs),
         "uncovered_requirements": uncovered,
     }
@@ -155,6 +175,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     sys.stdout.write(
         f"Proof tests checked: {result['test_count']} | "
+        f"Fixtures validated: {result['fixture_count']} | "
         f"Covered requirements: {len(result['covered_requirements'])} | "
         f"Uncovered: {len(result['uncovered_requirements'])}\n"
     )

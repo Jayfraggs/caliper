@@ -20,6 +20,9 @@ node_modules/
 
 # Rust fixtures
 tests/fixtures/**/target/
+fixtures/proof/**/target/
+fixtures/proof/go/proofbin
+fixtures/proof/go/proofbin.exe
 
 # OS junk
 .DS_Store

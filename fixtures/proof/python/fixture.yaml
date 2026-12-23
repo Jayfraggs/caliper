@@ -1,0 +1,23 @@
+schema: caliper.proof.fixture/1
+id: python-basic
+language: python
+kind: runnable
+requires:
+  - tool: python
+    min: "3.11"
+build: []
+run:
+  argv: ["{python}", "proofbin.py"]
+env_contract:
+  CALIPER_PROOF_MODE: [spin, fail, crash, hang, alloc, hot, counter]
+  CALIPER_PROOF_SPIN_MS: int
+  CALIPER_PROOF_ALLOC_MB: int
+  CALIPER_PROOF_COUNTER_FILE: path
+  CALIPER_PROOF_CRASH_AFTER: int
+oracles:
+  startup_overhead_ms: { measured: true }
+  spin_ms_fast: derived
+detect:
+  ecosystems: [python]
+  roots: ["."]
+canary_files: []
