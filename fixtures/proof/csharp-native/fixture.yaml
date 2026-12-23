@@ -1,0 +1,13 @@
+schema: caliper.proof.fixture/1
+id: csharp-native
+language: csharp
+kind: native_framework
+requires:
+  - tool: dotnet
+    min: "8.0"
+adapters: ["benchmarkdotnet"]
+detect:
+  ecosystems: [dotnet]
+  roots: ["."]
+canary_files: []
+notes: "Minimal BenchmarkDotNet 0.15.8 project (requires NuGet restore when built)."

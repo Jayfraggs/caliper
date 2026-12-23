@@ -1,0 +1,13 @@
+schema: caliper.proof.fixture/1
+id: cpp-native
+language: cpp
+kind: native_framework
+requires:
+  - tool: cmake
+    min: "3.20"
+adapters: ["google-benchmark"]
+detect:
+  ecosystems: [cpp]
+  roots: ["."]
+canary_files: []
+notes: "Minimal Google Benchmark CMake project (uses installed libbenchmark-dev or FetchContent)."

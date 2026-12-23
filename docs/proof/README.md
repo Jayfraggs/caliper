@@ -31,7 +31,7 @@ python -m proof.run --local --areas canary --languages python
 
 ## Rules for New Features
 
-Per D-63, every new documented command, option, key, exit code, or adapter ships with requirement rows in `proof/requirements.yaml`, proof tests under `tests/proof/`, fixtures under `fixtures/proof/`, and sabotage defects under `proof/sabotage/` (X8).
+Per D-63, every new documented command, option, key, exit code, or adapter ships with requirement rows in `proof/requirements.yaml`, proof tests under `tests/proof/`, fixtures under `fixtures/proof/` (including a `native_framework` fixture for any new benchmark adapter), and sabotage defects under `proof/sabotage/` (X8).
 
 ## Key Docs
 

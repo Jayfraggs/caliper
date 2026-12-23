@@ -1,0 +1,6 @@
+cmake_minimum_required(VERSION 3.20)
+project(proof_gbench LANGUAGES CXX)
+set(CMAKE_CXX_STANDARD 17)
+find_package(benchmark REQUIRED)
+add_executable(proof_gbench bench_spin.cpp)
+target_link_libraries(proof_gbench PRIVATE benchmark::benchmark)

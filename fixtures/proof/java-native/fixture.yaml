@@ -1,0 +1,13 @@
+schema: caliper.proof.fixture/1
+id: java-native
+language: java
+kind: native_framework
+requires:
+  - tool: java
+    min: "17.0"
+adapters: ["jmh"]
+detect:
+  ecosystems: [java]
+  roots: ["."]
+canary_files: []
+notes: "Minimal JMH 1.37 Maven project (requires Maven Central access when built)."
