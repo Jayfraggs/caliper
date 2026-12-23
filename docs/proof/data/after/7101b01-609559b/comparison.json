@@ -1,0 +1,633 @@
+{
+  "schema_version": "1.0",
+  "before_dataset": "docs/proof/data/before/609559b-609559b",
+  "after_dataset": "docs/proof/data/after/7101b01-609559b/run-1",
+  "before_run_url": "https://github.com/Jayfraggs/caliper/actions/runs/51432478884",
+  "after_run_url": "https://github.com/Jayfraggs/caliper/actions/runs/51446298375",
+  "product_sha_before": "609559b76d08ea40a756ee6d1769cd64c95097cf",
+  "product_sha_after": "7101b01a4db017e01de68a1884b46d390d1115ce",
+  "suite_sha": "609559b76d08ea40a756ee6d1769cd64c95097cf",
+  "suite_sha_identical": true,
+  "counts": {
+    "expected-unsupported->expected-unsupported": 30,
+    "green->green": 1056,
+    "green->red": 1,
+    "new->green": 15,
+    "not-applicable->not-applicable": 61,
+    "red->green": 60,
+    "red->red": 83
+  },
+  "changed_count": 76,
+  "green_to_red_count": 1,
+  "red_to_green_count": 60,
+  "changed_records": [
+    {
+      "cell_id": "macos-arm64--cpp--py3.12",
+      "area": "scenario",
+      "test_id": "tests/proof/scenario/test_language_scenarios.py::test_step03_define_validate_and_reject_invalid[cpp]",
+      "before": "red",
+      "after": "green",
+      "transition": "red->green"
+    },
+    {
+      "cell_id": "macos-arm64--csharp--py3.12",
+      "area": "scenario",
+      "test_id": "tests/proof/scenario/test_language_scenarios.py::test_step03_define_validate_and_reject_invalid[csharp]",
+      "before": "red",
+      "after": "green",
+      "transition": "red->green"
+    },
+    {
+      "cell_id": "macos-arm64--go--py3.12",
+      "area": "scenario",
+      "test_id": "tests/proof/scenario/test_language_scenarios.py::test_step03_define_validate_and_reject_invalid[go]",
+      "before": "red",
+      "after": "green",
+      "transition": "red->green"
+    },
+    {
+      "cell_id": "macos-arm64--java--py3.12",
+      "area": "scenario",
+      "test_id": "tests/proof/scenario/test_language_scenarios.py::test_step03_define_validate_and_reject_invalid[java]",
+      "before": "red",
+      "after": "green",
+      "transition": "red->green"
+    },
+    {
+      "cell_id": "macos-arm64--javascript--py3.12",
+      "area": "scenario",
+      "test_id": "tests/proof/scenario/test_language_scenarios.py::test_step03_define_validate_and_reject_invalid[javascript]",
+      "before": "red",
+      "after": "green",
+      "transition": "red->green"
+    },
+    {
+      "cell_id": "macos-arm64--python--py3.11",
+      "area": "platform",
+      "test_id": "tests/proof/platform/test_x4_paths.py::test_read_only_parent_returns_clear_error_without_traceback",
+      "before": "red",
+      "after": "green",
+      "transition": "red->green"
+    },
+    {
+      "cell_id": "macos-arm64--python--py3.12",
+      "area": "chaos",
+      "test_id": "tests/proof/chaos/test_c4_corruption.py::test_c4_validate_reports_corruption_without_traceback[bad_utf8_config]",
+      "before": "red",
+      "after": "green",
+      "transition": "red->green"
+    },
+    {
+      "cell_id": "macos-arm64--python--py3.12",
+      "area": "chaos",
+      "test_id": "tests/proof/chaos/test_c4_corruption.py::test_c4_validate_reports_corruption_without_traceback[bad_utf8_events]",
+      "before": "red",
+      "after": "green",
+      "transition": "red->green"
+    },
+    {
+      "cell_id": "macos-arm64--python--py3.12",
+      "area": "chaos",
+      "test_id": "tests/proof/chaos/test_c4_corruption.py::test_c4_validate_reports_corruption_without_traceback[bad_utf8_summary]",
+      "before": "red",
+      "after": "green",
+      "transition": "red->green"
+    },
+    {
+      "cell_id": "macos-arm64--python--py3.12",
+      "area": "chaos",
+      "test_id": "tests/proof/chaos/test_c4_corruption.py::test_c4_validate_reports_corruption_without_traceback[missing_raw]",
+      "before": "red",
+      "after": "green",
+      "transition": "red->green"
+    },
+    {
+      "cell_id": "macos-arm64--python--py3.12",
+      "area": "conformance",
+      "test_id": "tests/proof/conformance/test_sb_exit_codes.py::test_exit_codes_4_7_8_9",
+      "before": "red",
+      "after": "green",
+      "transition": "red->green"
+    },
+    {
+      "cell_id": "macos-arm64--python--py3.12",
+      "area": "conformance",
+      "test_id": "tests/proof/conformance/test_sc_configuration.py::test_invalid_config_values_rejected_exit_2[analysis-minimum_samples-1]",
+      "before": "red",
+      "after": "green",
+      "transition": "red->green"
+    },
+    {
+      "cell_id": "macos-arm64--python--py3.12",
+      "area": "conformance",
+      "test_id": "tests/proof/conformance/test_sd_records_storage.py::test_corrupt_record_and_truncated_jsonl_detected",
+      "before": "red",
+      "after": "green",
+      "transition": "red->green"
+    },
+    {
+      "cell_id": "macos-arm64--python--py3.12",
+      "area": "conformance",
+      "test_id": "tests/proof/conformance/test_sf_safety_rules.py::test_safety_rules_3_4_12_timeout_and_run_lock",
+      "before": "red",
+      "after": "green",
+      "transition": "red->green"
+    },
+    {
+      "cell_id": "macos-arm64--python--py3.12",
+      "area": "platform",
+      "test_id": "tests/proof/platform/test_x4_paths.py::test_read_only_parent_returns_clear_error_without_traceback",
+      "before": "red",
+      "after": "green",
+      "transition": "red->green"
+    },
+    {
+      "cell_id": "macos-arm64--python--py3.12",
+      "area": "scenario",
+      "test_id": "tests/proof/scenario/test_language_scenarios.py::test_step03_define_validate_and_reject_invalid[python]",
+      "before": "red",
+      "after": "green",
+      "transition": "red->green"
+    },
+    {
+      "cell_id": "macos-arm64--python--py3.12",
+      "area": "stats",
+      "test_id": "tests/proof/stats/test_criteria.py::test_real_runner_statistical_validation_pilot",
+      "before": "red",
+      "after": "green",
+      "transition": "red->green"
+    },
+    {
+      "cell_id": "macos-arm64--python--py3.13",
+      "area": "platform",
+      "test_id": "tests/proof/platform/test_x1a_fixture_oracles.py::test_fixture_spin_within_oracle_tolerance[typescript]",
+      "before": "red",
+      "after": "green",
+      "transition": "red->green"
+    },
+    {
+      "cell_id": "macos-arm64--python--py3.13",
+      "area": "platform",
+      "test_id": "tests/proof/platform/test_x4_paths.py::test_read_only_parent_returns_clear_error_without_traceback",
+      "before": "red",
+      "after": "green",
+      "transition": "red->green"
+    },
+    {
+      "cell_id": "macos-arm64--rust--py3.12",
+      "area": "scenario",
+      "test_id": "tests/proof/scenario/test_language_scenarios.py::test_step03_define_validate_and_reject_invalid[rust]",
+      "before": "red",
+      "after": "green",
+      "transition": "red->green"
+    },
+    {
+      "cell_id": "macos-arm64--typescript--py3.12",
+      "area": "scenario",
+      "test_id": "tests/proof/scenario/test_language_scenarios.py::test_step03_define_validate_and_reject_invalid[typescript]",
+      "before": "red",
+      "after": "green",
+      "transition": "red->green"
+    },
+    {
+      "cell_id": "macos-intel--python--py3.12",
+      "area": "canary",
+      "test_id": "tests/proof/canary/test_provisioning_canary.py::test_caliper_resolves_to_installed_wheel",
+      "before": "new",
+      "after": "green",
+      "transition": "new->green"
+    },
+    {
+      "cell_id": "macos-intel--python--py3.12",
+      "area": "canary",
+      "test_id": "tests/proof/canary/test_provisioning_canary.py::test_cell_tools_present_and_meet_minimum_versions",
+      "before": "new",
+      "after": "green",
+      "transition": "new->green"
+    },
+    {
+      "cell_id": "macos-intel--python--py3.12",
+      "area": "canary",
+      "test_id": "tests/proof/canary/test_provisioning_canary.py::test_runner_os_arch_and_python",
+      "before": "new",
+      "after": "green",
+      "transition": "new->green"
+    },
+    {
+      "cell_id": "ubuntu-arm64--python--py3.12",
+      "area": "canary",
+      "test_id": "tests/proof/canary/test_provisioning_canary.py::test_caliper_resolves_to_installed_wheel",
+      "before": "new",
+      "after": "green",
+      "transition": "new->green"
+    },
+    {
+      "cell_id": "ubuntu-arm64--python--py3.12",
+      "area": "canary",
+      "test_id": "tests/proof/canary/test_provisioning_canary.py::test_cell_tools_present_and_meet_minimum_versions",
+      "before": "new",
+      "after": "green",
+      "transition": "new->green"
+    },
+    {
+      "cell_id": "ubuntu-arm64--python--py3.12",
+      "area": "canary",
+      "test_id": "tests/proof/canary/test_provisioning_canary.py::test_runner_os_arch_and_python",
+      "before": "new",
+      "after": "green",
+      "transition": "new->green"
+    },
+    {
+      "cell_id": "ubuntu-latest-canary--python--py3.12",
+      "area": "canary",
+      "test_id": "tests/proof/canary/test_provisioning_canary.py::test_caliper_resolves_to_installed_wheel",
+      "before": "new",
+      "after": "green",
+      "transition": "new->green"
+    },
+    {
+      "cell_id": "ubuntu-latest-canary--python--py3.12",
+      "area": "canary",
+      "test_id": "tests/proof/canary/test_provisioning_canary.py::test_cell_tools_present_and_meet_minimum_versions",
+      "before": "new",
+      "after": "green",
+      "transition": "new->green"
+    },
+    {
+      "cell_id": "ubuntu-latest-canary--python--py3.12",
+      "area": "canary",
+      "test_id": "tests/proof/canary/test_provisioning_canary.py::test_runner_os_arch_and_python",
+      "before": "new",
+      "after": "green",
+      "transition": "new->green"
+    },
+    {
+      "cell_id": "ubuntu-x64--cpp--py3.12",
+      "area": "scenario",
+      "test_id": "tests/proof/scenario/test_language_scenarios.py::test_step03_define_validate_and_reject_invalid[cpp]",
+      "before": "red",
+      "after": "green",
+      "transition": "red->green"
+    },
+    {
+      "cell_id": "ubuntu-x64--csharp--py3.12",
+      "area": "scenario",
+      "test_id": "tests/proof/scenario/test_language_scenarios.py::test_step03_define_validate_and_reject_invalid[csharp]",
+      "before": "red",
+      "after": "green",
+      "transition": "red->green"
+    },
+    {
+      "cell_id": "ubuntu-x64--go--py3.12",
+      "area": "scenario",
+      "test_id": "tests/proof/scenario/test_language_scenarios.py::test_step03_define_validate_and_reject_invalid[go]",
+      "before": "red",
+      "after": "green",
+      "transition": "red->green"
+    },
+    {
+      "cell_id": "ubuntu-x64--java--py3.12",
+      "area": "scenario",
+      "test_id": "tests/proof/scenario/test_language_scenarios.py::test_step03_define_validate_and_reject_invalid[java]",
+      "before": "red",
+      "after": "green",
+      "transition": "red->green"
+    },
+    {
+      "cell_id": "ubuntu-x64--javascript--py3.12",
+      "area": "scenario",
+      "test_id": "tests/proof/scenario/test_language_scenarios.py::test_step03_define_validate_and_reject_invalid[javascript]",
+      "before": "red",
+      "after": "green",
+      "transition": "red->green"
+    },
+    {
+      "cell_id": "ubuntu-x64--python--py3.11",
+      "area": "platform",
+      "test_id": "tests/proof/platform/test_x4_paths.py::test_read_only_parent_returns_clear_error_without_traceback",
+      "before": "red",
+      "after": "green",
+      "transition": "red->green"
+    },
+    {
+      "cell_id": "ubuntu-x64--python--py3.12",
+      "area": "chaos",
+      "test_id": "tests/proof/chaos/test_c3_concurrency.py::test_c3_concurrent_baseline_create_and_jsonl_integrity",
+      "before": "red",
+      "after": "green",
+      "transition": "red->green"
+    },
+    {
+      "cell_id": "ubuntu-x64--python--py3.12",
+      "area": "chaos",
+      "test_id": "tests/proof/chaos/test_c4_corruption.py::test_c4_validate_reports_corruption_without_traceback[bad_utf8_config]",
+      "before": "red",
+      "after": "green",
+      "transition": "red->green"
+    },
+    {
+      "cell_id": "ubuntu-x64--python--py3.12",
+      "area": "chaos",
+      "test_id": "tests/proof/chaos/test_c4_corruption.py::test_c4_validate_reports_corruption_without_traceback[bad_utf8_events]",
+      "before": "red",
+      "after": "green",
+      "transition": "red->green"
+    },
+    {
+      "cell_id": "ubuntu-x64--python--py3.12",
+      "area": "chaos",
+      "test_id": "tests/proof/chaos/test_c4_corruption.py::test_c4_validate_reports_corruption_without_traceback[bad_utf8_summary]",
+      "before": "red",
+      "after": "green",
+      "transition": "red->green"
+    },
+    {
+      "cell_id": "ubuntu-x64--python--py3.12",
+      "area": "chaos",
+      "test_id": "tests/proof/chaos/test_c4_corruption.py::test_c4_validate_reports_corruption_without_traceback[missing_raw]",
+      "before": "red",
+      "after": "green",
+      "transition": "red->green"
+    },
+    {
+      "cell_id": "ubuntu-x64--python--py3.12",
+      "area": "conformance",
+      "test_id": "tests/proof/conformance/test_sb_exit_codes.py::test_exit_codes_4_7_8_9",
+      "before": "red",
+      "after": "green",
+      "transition": "red->green"
+    },
+    {
+      "cell_id": "ubuntu-x64--python--py3.12",
+      "area": "conformance",
+      "test_id": "tests/proof/conformance/test_sc_configuration.py::test_invalid_config_values_rejected_exit_2[analysis-minimum_samples-1]",
+      "before": "red",
+      "after": "green",
+      "transition": "red->green"
+    },
+    {
+      "cell_id": "ubuntu-x64--python--py3.12",
+      "area": "conformance",
+      "test_id": "tests/proof/conformance/test_sd_records_storage.py::test_corrupt_record_and_truncated_jsonl_detected",
+      "before": "red",
+      "after": "green",
+      "transition": "red->green"
+    },
+    {
+      "cell_id": "ubuntu-x64--python--py3.12",
+      "area": "conformance",
+      "test_id": "tests/proof/conformance/test_sf_safety_rules.py::test_safety_rules_3_4_12_timeout_and_run_lock",
+      "before": "red",
+      "after": "green",
+      "transition": "red->green"
+    },
+    {
+      "cell_id": "ubuntu-x64--python--py3.12",
+      "area": "platform",
+      "test_id": "tests/proof/platform/test_x1a_fixture_oracles.py::test_fixture_spin_within_oracle_tolerance[javascript]",
+      "before": "green",
+      "after": "red",
+      "transition": "green->red"
+    },
+    {
+      "cell_id": "ubuntu-x64--python--py3.12",
+      "area": "platform",
+      "test_id": "tests/proof/platform/test_x4_paths.py::test_read_only_parent_returns_clear_error_without_traceback",
+      "before": "red",
+      "after": "green",
+      "transition": "red->green"
+    },
+    {
+      "cell_id": "ubuntu-x64--python--py3.12",
+      "area": "scenario",
+      "test_id": "tests/proof/scenario/test_language_scenarios.py::test_step03_define_validate_and_reject_invalid[python]",
+      "before": "red",
+      "after": "green",
+      "transition": "red->green"
+    },
+    {
+      "cell_id": "ubuntu-x64--python--py3.13",
+      "area": "platform",
+      "test_id": "tests/proof/platform/test_x4_paths.py::test_read_only_parent_returns_clear_error_without_traceback",
+      "before": "red",
+      "after": "green",
+      "transition": "red->green"
+    },
+    {
+      "cell_id": "ubuntu-x64--rust--py3.12",
+      "area": "scenario",
+      "test_id": "tests/proof/scenario/test_language_scenarios.py::test_step03_define_validate_and_reject_invalid[rust]",
+      "before": "red",
+      "after": "green",
+      "transition": "red->green"
+    },
+    {
+      "cell_id": "ubuntu-x64--typescript--py3.12",
+      "area": "scenario",
+      "test_id": "tests/proof/scenario/test_language_scenarios.py::test_step03_define_validate_and_reject_invalid[typescript]",
+      "before": "red",
+      "after": "green",
+      "transition": "red->green"
+    },
+    {
+      "cell_id": "windows-arm64--python--py3.12",
+      "area": "canary",
+      "test_id": "tests/proof/canary/test_provisioning_canary.py::test_caliper_resolves_to_installed_wheel",
+      "before": "new",
+      "after": "green",
+      "transition": "new->green"
+    },
+    {
+      "cell_id": "windows-arm64--python--py3.12",
+      "area": "canary",
+      "test_id": "tests/proof/canary/test_provisioning_canary.py::test_cell_tools_present_and_meet_minimum_versions",
+      "before": "new",
+      "after": "green",
+      "transition": "new->green"
+    },
+    {
+      "cell_id": "windows-arm64--python--py3.12",
+      "area": "canary",
+      "test_id": "tests/proof/canary/test_provisioning_canary.py::test_runner_os_arch_and_python",
+      "before": "new",
+      "after": "green",
+      "transition": "new->green"
+    },
+    {
+      "cell_id": "windows-latest-canary--python--py3.12",
+      "area": "canary",
+      "test_id": "tests/proof/canary/test_provisioning_canary.py::test_caliper_resolves_to_installed_wheel",
+      "before": "new",
+      "after": "green",
+      "transition": "new->green"
+    },
+    {
+      "cell_id": "windows-latest-canary--python--py3.12",
+      "area": "canary",
+      "test_id": "tests/proof/canary/test_provisioning_canary.py::test_cell_tools_present_and_meet_minimum_versions",
+      "before": "new",
+      "after": "green",
+      "transition": "new->green"
+    },
+    {
+      "cell_id": "windows-latest-canary--python--py3.12",
+      "area": "canary",
+      "test_id": "tests/proof/canary/test_provisioning_canary.py::test_runner_os_arch_and_python",
+      "before": "new",
+      "after": "green",
+      "transition": "new->green"
+    },
+    {
+      "cell_id": "windows-x64--cpp--py3.12",
+      "area": "scenario",
+      "test_id": "tests/proof/scenario/test_language_scenarios.py::test_step03_define_validate_and_reject_invalid[cpp]",
+      "before": "red",
+      "after": "green",
+      "transition": "red->green"
+    },
+    {
+      "cell_id": "windows-x64--csharp--py3.12",
+      "area": "scenario",
+      "test_id": "tests/proof/scenario/test_language_scenarios.py::test_step03_define_validate_and_reject_invalid[csharp]",
+      "before": "red",
+      "after": "green",
+      "transition": "red->green"
+    },
+    {
+      "cell_id": "windows-x64--go--py3.12",
+      "area": "scenario",
+      "test_id": "tests/proof/scenario/test_language_scenarios.py::test_step03_define_validate_and_reject_invalid[go]",
+      "before": "red",
+      "after": "green",
+      "transition": "red->green"
+    },
+    {
+      "cell_id": "windows-x64--java--py3.12",
+      "area": "scenario",
+      "test_id": "tests/proof/scenario/test_language_scenarios.py::test_step03_define_validate_and_reject_invalid[java]",
+      "before": "red",
+      "after": "green",
+      "transition": "red->green"
+    },
+    {
+      "cell_id": "windows-x64--javascript--py3.12",
+      "area": "scenario",
+      "test_id": "tests/proof/scenario/test_language_scenarios.py::test_step03_define_validate_and_reject_invalid[javascript]",
+      "before": "red",
+      "after": "green",
+      "transition": "red->green"
+    },
+    {
+      "cell_id": "windows-x64--python--py3.11",
+      "area": "platform",
+      "test_id": "tests/proof/platform/test_x4_paths.py::test_awkward_paths_spaces_parens_quotes_non_ascii",
+      "before": "red",
+      "after": "green",
+      "transition": "red->green"
+    },
+    {
+      "cell_id": "windows-x64--python--py3.12",
+      "area": "chaos",
+      "test_id": "tests/proof/chaos/test_c4_corruption.py::test_c4_validate_reports_corruption_without_traceback[bad_utf8_config]",
+      "before": "red",
+      "after": "green",
+      "transition": "red->green"
+    },
+    {
+      "cell_id": "windows-x64--python--py3.12",
+      "area": "chaos",
+      "test_id": "tests/proof/chaos/test_c4_corruption.py::test_c4_validate_reports_corruption_without_traceback[bad_utf8_events]",
+      "before": "red",
+      "after": "green",
+      "transition": "red->green"
+    },
+    {
+      "cell_id": "windows-x64--python--py3.12",
+      "area": "chaos",
+      "test_id": "tests/proof/chaos/test_c4_corruption.py::test_c4_validate_reports_corruption_without_traceback[bad_utf8_summary]",
+      "before": "red",
+      "after": "green",
+      "transition": "red->green"
+    },
+    {
+      "cell_id": "windows-x64--python--py3.12",
+      "area": "chaos",
+      "test_id": "tests/proof/chaos/test_c4_corruption.py::test_c4_validate_reports_corruption_without_traceback[missing_raw]",
+      "before": "red",
+      "after": "green",
+      "transition": "red->green"
+    },
+    {
+      "cell_id": "windows-x64--python--py3.12",
+      "area": "chaos",
+      "test_id": "tests/proof/chaos/test_c5_hostile_input.py::test_c5_hostile_cli_args_and_large_output_cap",
+      "before": "red",
+      "after": "green",
+      "transition": "red->green"
+    },
+    {
+      "cell_id": "windows-x64--python--py3.12",
+      "area": "conformance",
+      "test_id": "tests/proof/conformance/test_sc_configuration.py::test_invalid_config_values_rejected_exit_2[analysis-minimum_samples-1]",
+      "before": "red",
+      "after": "green",
+      "transition": "red->green"
+    },
+    {
+      "cell_id": "windows-x64--python--py3.12",
+      "area": "conformance",
+      "test_id": "tests/proof/conformance/test_sd_records_storage.py::test_corrupt_record_and_truncated_jsonl_detected",
+      "before": "red",
+      "after": "green",
+      "transition": "red->green"
+    },
+    {
+      "cell_id": "windows-x64--python--py3.12",
+      "area": "conformance",
+      "test_id": "tests/proof/conformance/test_sh_docs_executed.py::test_readme_quickstart_executes_verbatim",
+      "before": "red",
+      "after": "green",
+      "transition": "red->green"
+    },
+    {
+      "cell_id": "windows-x64--python--py3.12",
+      "area": "platform",
+      "test_id": "tests/proof/platform/test_x4_paths.py::test_awkward_paths_spaces_parens_quotes_non_ascii",
+      "before": "red",
+      "after": "green",
+      "transition": "red->green"
+    },
+    {
+      "cell_id": "windows-x64--python--py3.12",
+      "area": "scenario",
+      "test_id": "tests/proof/scenario/test_language_scenarios.py::test_step03_define_validate_and_reject_invalid[python]",
+      "before": "red",
+      "after": "green",
+      "transition": "red->green"
+    },
+    {
+      "cell_id": "windows-x64--python--py3.13",
+      "area": "platform",
+      "test_id": "tests/proof/platform/test_x4_paths.py::test_awkward_paths_spaces_parens_quotes_non_ascii",
+      "before": "red",
+      "after": "green",
+      "transition": "red->green"
+    },
+    {
+      "cell_id": "windows-x64--rust--py3.12",
+      "area": "scenario",
+      "test_id": "tests/proof/scenario/test_language_scenarios.py::test_step03_define_validate_and_reject_invalid[rust]",
+      "before": "red",
+      "after": "green",
+      "transition": "red->green"
+    },
+    {
+      "cell_id": "windows-x64--typescript--py3.12",
+      "area": "scenario",
+      "test_id": "tests/proof/scenario/test_language_scenarios.py::test_step03_define_validate_and_reject_invalid[typescript]",
+      "before": "red",
+      "after": "green",
+      "transition": "red->green"
+    }
+  ]
+}

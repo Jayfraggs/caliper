@@ -34,22 +34,22 @@
 
 | Prompt | Status | Branch | Last commit | Report | CI run (URL) |
 |---|---|---|---|---|---|
-| X0 foundations and matrix | complete with gaps | `main` (`proof/x0`) | `5d54f74` | `docs/progress/reports/X0-report.md` | https://github.com/Jayfraggs/caliper/actions/runs/51272374901 (26/38; macOS bash 3.2 fix on `proof/x1b`) |
-| X1a fixtures A | complete | `main` (`proof/x1a`) | `5d54f74` | `docs/progress/reports/X1a-report.md` | `main` merged; Linux/Windows canary green |
-| X1b fixtures B | complete with gaps | `proof/x1b` | pending final X1b commit | `docs/progress/reports/X1b-report.md` | fixes ready on `proof/x1b` (not yet pushed to `main`) |
-| X2 language scenario matrix | not started | `proof/x2` | | | |
-| X3 conformance suites | not started | `proof/x3` | | | |
-| X4 platform, install, portability | not started | `proof/x4` | | | |
-| X5 chaos and robustness | not started | `proof/x5` | | | |
-| X6 statistical validation | not started | `proof/x6` | | | |
-| X7 corpus and drift | not started | `proof/x7` | | | |
-| X8 suite sabotage | not started | `proof/x8` | | | |
-| X9 BEFORE run | not started | `proof/x9` | | | |
-| X10 fix loop | not started | (product branches) | | | |
-| X11 AFTER runs and showcase | not started | `proof/x11` | | | |
-| X12 site and publish gate | not started | `proof/x12` | | | |
+| X0 foundations and matrix | complete | `main` (`proof/x0`) | `a12fe91` | `docs/progress/reports/X0-report.md` | https://github.com/Jayfraggs/caliper/actions/runs/51290626110 (**38/38 PASS**) |
+| X1a fixtures A | complete | `main` (`proof/x1a`) | `a12fe91` | `docs/progress/reports/X1a-report.md` | https://github.com/Jayfraggs/caliper/actions/runs/51290607518 (**10/10 PASS**) |
+| X1b fixtures B | complete | `main` (`proof/x1b`) | `a12fe91` | `docs/progress/reports/X1b-report.md` | `38/38` Proof Matrix + `10/10` Tests PASS |
+| X2 language scenario matrix | complete with gaps | `proof/x2` | `5ac6381` | `docs/progress/reports/X2-report.md` | `24/24` consistent ([`51313144250`](https://github.com/Jayfraggs/caliper/actions/runs/51313144250)); **20× flake `240/240` PASS, 0 flakes** ([`51374500324`](https://github.com/Jayfraggs/caliper/actions/runs/51374500324)) |
+| X3 conformance suites | complete with gaps | `proof/x3` | `6681b57` | `docs/progress/reports/X3-report.md` | [`51313144250`](https://github.com/Jayfraggs/caliper/actions/runs/51313144250) (54/70 per OS; caught `X3-7` Win `cp1252`) |
+| X4 platform, install, portability | complete with gaps | `proof/x4` | `1862064`+ | `docs/progress/reports/X4-report.md` | **3×3 + Alpine `7/7` PASS** ([`51378812226`](https://github.com/Jayfraggs/caliper/actions/runs/51378812226)); 9-cell matrix [`51375524449`](https://github.com/Jayfraggs/caliper/actions/runs/51375524449) |
+| X5 chaos and robustness | complete with gaps | `proof/x5` | `1966ca8` | `docs/progress/reports/X5-report.md` | [`51385857166`](https://github.com/Jayfraggs/caliper/actions/runs/51385857166) (Linux/macOS `21/25`, Win `18/24`; caught `X5-5`) |
+| X6 statistical validation | complete with gaps | `proof/x6` | `383102b` | `docs/progress/reports/X6-report.md` | [`51402106779`](https://github.com/Jayfraggs/caliper/actions/runs/51402106779) (macOS/Win **PASS**; Ubuntu `X6-1` runner noise) |
+| X7 corpus and drift | complete | `proof/x7` | `5b65235` | `docs/progress/reports/X7-report.md` | **PASS** ([`51406736295`](https://github.com/Jayfraggs/caliper/actions/runs/51406736295) + canary [`51406741137`](https://github.com/Jayfraggs/caliper/actions/runs/51406741137)) |
+| X8 suite sabotage | complete with gaps | `proof/x8` | `609559b` | `docs/progress/reports/X8-report.md` | **`75/75` reqs covered**; sabotage [`51407431568`](https://github.com/Jayfraggs/caliper/actions/runs/51407431568) (`5/10` Linux caught) |
+| X9 BEFORE run | complete | `proof/x9` | `fd3ae11` | `docs/progress/reports/X9-report.md` | **30-cell BEFORE** [`51432478884`](https://github.com/Jayfraggs/caliper/actions/runs/51432478884) (`1,297` records, SHA-256 verified, `0` unclassified) |
+| X10 fix loop | complete | `proof/x10` | `7101b01` | `docs/progress/reports/X10-report.md` | **60 `red->green` flips** in `after-1` ([`51446298375`](https://github.com/Jayfraggs/caliper/actions/runs/51446298375)) |
+| X11 AFTER runs and showcase | complete with gaps | `proof/x11` | `3b08058` | `docs/progress/reports/X11-report.md` | `after-1` verified ([`51446298375`](https://github.com/Jayfraggs/caliper/actions/runs/51446298375)); Windows-fix CI [`51453345971`](https://github.com/Jayfraggs/caliper/actions/runs/51453345971) |
+| X12 site and publish gate | complete | `proof/x12` | pending commit | `docs/progress/reports/X12-report.md` | 13-rule `proof/gate.py` + 12-page `proof/site/build.py` + preview/publish workflows (`6/6` tests PASS); nothing deployed |
 
 - **Product baseline commit (before X0):** `8153fe3` (`v2/cleanup`, `2.0.0rc1`)
 - **Repository visibility:** `Jayfraggs/caliper` is `PUBLIC` (verified `2026-12-23`)
-- **Pre-registered statistics file (`proof/stat-criteria.yaml`):** not yet created (due in X6)
+- **Pre-registered statistics file (`proof/stat-criteria.yaml`):** committed alone at `951b262` (`"pre-register statistical criteria"`)
 - **Toolchains unavailable / allowed absent:** `samply` (`perf_event_paranoid=2` on Linux / not provisioned), `perf` (non-Linux & restricted on Linux hosted runners), `valgrind` (Windows / Apple Silicon macOS), `py-spy` (macOS/Windows)

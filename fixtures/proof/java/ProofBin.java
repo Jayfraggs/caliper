@@ -50,11 +50,31 @@ public class ProofBin {
     }
 
     public static long proof_hot(double durationMs) {
-        return spinMs(durationMs);
+        long start = System.nanoTime();
+        long targetNs = (long) (Math.max(0.0, durationMs) * 1_000_000.0);
+        long acc = 0L;
+        while (true) {
+            long elapsed = System.nanoTime() - start;
+            acc = (acc + (elapsed & 0xffffL)) & 0x7fffffffL;
+            if (elapsed >= targetNs) {
+                break;
+            }
+        }
+        return acc;
     }
 
     public static long proof_cold(double durationMs) {
-        return spinMs(durationMs);
+        long start = System.nanoTime();
+        long targetNs = (long) (Math.max(0.0, durationMs) * 1_000_000.0);
+        long acc = 0L;
+        while (true) {
+            long elapsed = System.nanoTime() - start;
+            acc = (acc + (elapsed & 0xffffL)) & 0x7fffffffL;
+            if (elapsed >= targetNs) {
+                break;
+            }
+        }
+        return acc;
     }
 
     private static String envOr(String key, String fallback) {

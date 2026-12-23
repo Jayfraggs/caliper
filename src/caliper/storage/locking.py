@@ -42,7 +42,7 @@ def _try_lock_fd(fd: int) -> bool:
         import msvcrt
 
         try:
-            os.lseek(fd, 1024, os.SEEK_SET)
+            os.lseek(fd, 0, os.SEEK_SET)
             msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
             return True
         except OSError:
@@ -61,7 +61,7 @@ def _unlock_fd(fd: int) -> None:
         import msvcrt
 
         with contextlib.suppress(OSError):
-            os.lseek(fd, 1024, os.SEEK_SET)
+            os.lseek(fd, 0, os.SEEK_SET)
             msvcrt.locking(fd, msvcrt.LK_UNLCK, 1)
         return
     import fcntl
@@ -131,16 +131,17 @@ class FileLock:
                 return
             os.close(fd)
 
-            holder_pid = self._read_lock_pid()
-            if (
-                holder_pid is not None
-                and holder_pid != os.getpid()
-                and not _is_pid_alive(holder_pid)
-            ):
-                # Stale lock left by a dead process; remove and retry immediately.
-                with contextlib.suppress(PermissionError):
-                    self.lock_path.unlink(missing_ok=True)
-                continue
+            if sys.platform == "win32":
+                holder_pid = self._read_lock_pid()
+                if (
+                    holder_pid is not None
+                    and holder_pid != os.getpid()
+                    and not _is_pid_alive(holder_pid)
+                ):
+                    # Stale lock left by a dead process; remove and retry immediately.
+                    with contextlib.suppress(PermissionError):
+                        self.lock_path.unlink(missing_ok=True)
+                    continue
 
             if time.monotonic() >= deadline:
                 raise LockTimeoutError(

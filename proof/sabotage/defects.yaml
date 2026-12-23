@@ -1,0 +1,133 @@
+schema_version: "1.0"
+# Sabotage defect library for Proof Pack X8 (D-64).
+# Every mutation anchor must match EXACTLY ONCE inside src/caliper/.
+defects:
+  - id: SAB-001
+    title: "Exit 0 instead of exit 4 on regression under fail policy"
+    requirements: [G9]
+    why_caught: "S-E policy x verdict matrix asserts exit code 4 on FAIL under fail/strict policies."
+    mutation:
+      file: src/caliper/regression/engine.py
+      variants:
+        - find: "        return ExitCode.REGRESSION_DETECTED"
+          replace: "        return ExitCode.SUCCESS"
+    expect_red:
+      tests:
+        - "tests/proof/conformance/test_se_verdicts_stats.py::test_verdict_decision_table_and_policy_exit_matrix"
+
+  - id: SAB-002
+    title: "Percentile R-7 index off by one"
+    requirements: [B8]
+    why_caught: "S-E reference stats and validate recomputation compare against Hyndman & Fan Type-7."
+    mutation:
+      file: src/caliper/benchmarking/statistics.py
+      variants:
+        - find: "    pos = q * (n - 1)"
+          replace: "    pos = q * n"
+    expect_red:
+      tests:
+        - "tests/proof/conformance/test_se_verdicts_stats.py::test_reference_stats_withholding_reliability_and_profile_rejection"
+
+  - id: SAB-003
+    title: "Boundary > instead of >= on failure_pct threshold"
+    requirements: [G5, G6]
+    why_caught: "S-E verdict decision table checks worsening_pct >= failure_pct yields FAIL."
+    mutation:
+      file: src/caliper/regression/engine.py
+      variants:
+        - find: "if worsening_pct >= budget.failure_pct and interval.lower_pct > 0.0:"
+          replace: "if worsening_pct > budget.failure_pct and interval.lower_pct > 0.0:"
+    expect_red:
+      tests:
+        - "tests/proof/conformance/test_se_verdicts_stats.py::test_verdict_decision_table_and_policy_exit_matrix"
+
+  - id: SAB-004
+    title: "Population instead of sample stddev in _welford_mean_stddev"
+    requirements: [B8]
+    why_caught: "S-E validate recomputation catches stddev mismatch against stored sample variance."
+    mutation:
+      file: src/caliper/benchmarking/statistics.py
+      variants:
+        - find: "    var = max(0.0, sq_diffs / (n - 1))"
+          replace: "    var = max(0.0, sq_diffs / n)"
+    expect_red:
+      tests:
+        - "tests/proof/conformance/test_se_verdicts_stats.py::test_reference_stats_withholding_reliability_and_profile_rejection"
+
+  - id: SAB-005
+    title: "INCONCLUSIVE under strict policy returns exit 0 instead of exit 6"
+    requirements: [G9]
+    why_caught: "S-E policy x verdict matrix asserts exit code 6 on INCONCLUSIVE under strict policy."
+    mutation:
+      file: src/caliper/regression/engine.py
+      variants:
+        - find: "            return ExitCode.INCONCLUSIVE"
+          replace: "            return ExitCode.SUCCESS"
+    expect_red:
+      tests:
+        - "tests/proof/conformance/test_se_verdicts_stats.py::test_verdict_decision_table_and_policy_exit_matrix"
+
+  - id: SAB-006
+    title: "BLOCKED verdict returns exit 0 instead of exit 7"
+    requirements: [G9, S7]
+    why_caught: "S-E policy x verdict matrix asserts exit code 7 on BLOCKED verdict across all policies."
+    mutation:
+      file: src/caliper/regression/engine.py
+      variants:
+        - find: "    if verdict == Verdict.BLOCKED:\n        return ExitCode.SAFETY_BLOCKED"
+          replace: "    if verdict == Verdict.BLOCKED:\n        return ExitCode.SUCCESS"
+    expect_red:
+      tests:
+        - "tests/proof/conformance/test_se_verdicts_stats.py::test_verdict_decision_table_and_policy_exit_matrix"
+
+  - id: SAB-007
+    title: "High-variance CI straddling 0 and warning returns PASS instead of INCONCLUSIVE"
+    requirements: [G4, G6]
+    why_caught: "S-E checks INCONCLUSIVE verdict when CI straddles 0 and warning threshold."
+    mutation:
+      file: src/caliper/regression/engine.py
+      variants:
+        - find: "    elif interval.lower_pct <= 0.0 and interval.upper_pct >= budget.warning_pct:\n        verdict = Verdict.INCONCLUSIVE"
+          replace: "    elif interval.lower_pct <= 0.0 and interval.upper_pct >= budget.warning_pct:\n        verdict = Verdict.PASS"
+    expect_red:
+      tests:
+        - "tests/proof/conformance/test_se_verdicts_stats.py::test_environment_comparability_and_high_variance_never_fail"
+
+  - id: SAB-008
+    title: "Allow production targets check inverted"
+    requirements: [S2, S8]
+    why_caught: "S-F safety rules test enforces default block of production targets."
+    mutation:
+      file: src/caliper/safety/policy.py
+      variants:
+        - find: "if not self.config.allow_production_targets:"
+          replace: "if False and not self.config.allow_production_targets:"
+    expect_red:
+      tests:
+        - "tests/proof/conformance/test_sf_safety_rules.py::test_safety_rules_1_2_8_11_non_interactive_denies"
+
+  - id: SAB-009
+    title: "Swap baseline and candidate medians in worsening computation"
+    requirements: [B14, G6]
+    why_caught: "S-E higher_is_better and decision table tests immediately flip PASS/FAIL."
+    mutation:
+      file: src/caliper/regression/engine.py
+      variants:
+        - find: "    if baseline_median <= 0.0:"
+          replace: "    if baseline_median < -1e18:"
+    expect_red:
+      tests:
+        - "tests/proof/conformance/test_se_verdicts_stats.py::test_verdict_decision_table_and_policy_exit_matrix"
+
+  - id: SAB-010
+    title: "Stale-PID lock check disabled in FileLock"
+    requirements: [F6, B12]
+    why_caught: "C-2 stale dead-PID lock reclaim test hangs or fails when stale locks are never cleared."
+    mutation:
+      file: src/caliper/storage/locking.py
+      variants:
+        - find: "and not _is_pid_alive(holder_pid)"
+          replace: "and False"
+    expect_red:
+      tests:
+        - "tests/proof/chaos/test_c2_filesystem.py::test_c2_stale_dead_pid_lock_is_reclaimed"

@@ -72,7 +72,7 @@ class AnalysisConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     confidence_level: float = Field(default=0.95, gt=0.5, lt=1.0)
-    minimum_samples: int = Field(default=20, ge=1)
+    minimum_samples: int = Field(default=20, ge=2)
     flag_high_variance: bool = True
 
 

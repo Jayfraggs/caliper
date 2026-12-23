@@ -1,0 +1,87 @@
+schema_version: "1.0"
+# Pre-registered statistical validation criteria for Caliper Proof Pack X6.
+# Committed ALONE before collecting any real-runner statistical trial data.
+# Wilson 95% z-score = 1.959963984540054.
+#
+# Attainable zero-failure bounds:
+# - With n=100, k=0: Wilson 95% upper bound = 0.03699 (3.70% <= 5%).
+# - With n=50,  k=50: Wilson 95% lower bound = 0.92865 (92.87%) — NOTE: to reach
+#   lower bound >= 95% with k=n, n>=74 is required (n=75 gives 95.13%).
+#   We record the exact attainable bound and use n=80 for 2x/4x in full CI runs
+#   and a documented reduced pilot count for fast local sanity checks.
+z_value: 1.959963984540054
+
+budgets:
+  generous:
+    warning_pct: 10.0
+    failure_pct: 25.0
+    min_samples: 20
+  tight:
+    warning_pct: 5.0
+    failure_pct: 10.0
+    min_samples: 20
+
+criteria:
+  aa_generous:
+    description: "Unchanged code with generous budget (10% warn / 25% fail)"
+    metric: false_fail_rate
+    wilson_upper_max: 0.05
+    point_estimate_target: 0.0
+    assert: true
+
+  aa_no_budget:
+    description: "Unchanged code with no budget (D-19: never FAIL)"
+    false_warning_point_max: 0.10
+    false_fail_must_be_zero: true
+    assert: true
+
+  aa_tight:
+    description: "Unchanged code with tight budget (5% warn / 10% fail) — report only"
+    assert: false
+
+  slowdown_detection:
+    "4.0":
+      wilson_lower_min: 0.95
+      assert: true
+    "2.0":
+      wilson_lower_min: 0.95
+      assert: true
+    "1.25":
+      point_estimate_min: 0.90
+      assert: true
+    "1.10":
+      assert: false
+    "1.05":
+      assert: false
+
+  dose_response:
+    factors: [1.05, 1.10, 1.25, 2.0, 4.0]
+    monotonic_tolerance: 0.05
+    assert: true
+
+  improvements:
+    factors: [0.90, 0.50]
+    never_fail: true
+    assert: true
+
+  noisy_neighbour:
+    false_fail_wilson_upper_max: 0.05
+    inconclusive_or_flagged_must_exceed_quiet_aa: true
+    assert: true
+
+trial_counts:
+  full_ci:
+    aa_pairs: 100
+    per_slowdown_level: 80
+    per_improvement_level: 30
+    noisy_neighbour_pairs: 30
+  local_pilot:
+    aa_pairs: 12
+    per_slowdown_level: 10
+    per_improvement_level: 6
+    noisy_neighbour_pairs: 6
+    note: "Fast local sanity check only; full Wilson bounds require full_ci counts."
+
+workloads:
+  - python
+  - go

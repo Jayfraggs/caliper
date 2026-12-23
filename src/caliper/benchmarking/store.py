@@ -18,6 +18,7 @@ from caliper.benchmarking.models import (
 from caliper.benchmarking.statistics import summarize_samples
 from caliper.environment import EnvironmentRecord
 from caliper.storage import JsonStorage, StorageError
+from caliper.storage.locking import FileLock
 from caliper.utils import generate_id, utc_now, utc_now_iso
 
 
@@ -179,43 +180,45 @@ class BenchmarkStore:
         bdir = self.baseline_dir(run.definition_name)
         bdir.mkdir(parents=True, exist_ok=True)
         ptr = bdir / "current.json"
-        supersedes: str | None = None
-        if ptr.is_file():
-            cur_data = self.storage.read_json(ptr)
-            cur_id = cur_data.get("baseline_id")
-            if not replace:
-                raise BaselineExistsError(
-                    f"Baseline already exists for {run.definition_name} ({cur_id}); "
-                    "pass replace=True (--replace) to supersede it."
-                )
-            supersedes = str(cur_id) if cur_id else None
+        lock_path = bdir / "current.json.lock"
+        with FileLock(lock_path, timeout_seconds=10.0):
+            supersedes: str | None = None
+            if ptr.is_file():
+                cur_data = self.storage.read_json(ptr)
+                cur_id = cur_data.get("baseline_id")
+                if not replace:
+                    raise BaselineExistsError(
+                        f"Baseline already exists for {run.definition_name} ({cur_id}); "
+                        "pass replace=True (--replace) to supersede it."
+                    )
+                supersedes = str(cur_id) if cur_id else None
 
-        clean_label = label.strip() if (label is not None and label.strip()) else None
-        baseline = BaselineRecord(
-            id=generate_id("base"),
-            project_id=run.project_id,
-            benchmark_name=run.definition_name,
-            benchmark_id=run.id,
-            label=clean_label,
-            created_at=utc_now(),
-            supersedes=supersedes,
-            sampling_plan=run.sampling_plan,
-            environment_id=run.environment_id,
-            raw_hashes=raw_hashes,
-            definition_fingerprint=run.definition_fingerprint,
-        )
-        bpath = bdir / f"{baseline.id}.json"
-        self.storage.create_exclusive_json(bpath, baseline.model_dump(mode="json"))
-        self.storage.write_json_atomic(
-            ptr,
-            {
-                "schema_version": "1.0",
-                "benchmark_name": run.definition_name,
-                "baseline_id": baseline.id,
-                "updated_at": utc_now_iso(),
-            },
-        )
-        return baseline
+            clean_label = label.strip() if (label is not None and label.strip()) else None
+            baseline = BaselineRecord(
+                id=generate_id("base"),
+                project_id=run.project_id,
+                benchmark_name=run.definition_name,
+                benchmark_id=run.id,
+                label=clean_label,
+                created_at=utc_now(),
+                supersedes=supersedes,
+                sampling_plan=run.sampling_plan,
+                environment_id=run.environment_id,
+                raw_hashes=raw_hashes,
+                definition_fingerprint=run.definition_fingerprint,
+            )
+            bpath = bdir / f"{baseline.id}.json"
+            self.storage.create_exclusive_json(bpath, baseline.model_dump(mode="json"))
+            self.storage.write_json_atomic(
+                ptr,
+                {
+                    "schema_version": "1.0",
+                    "benchmark_name": run.definition_name,
+                    "baseline_id": baseline.id,
+                    "updated_at": utc_now_iso(),
+                },
+            )
+            return baseline
 
     def get_current_baseline(self, benchmark_name: str) -> BaselineRecord | None:
         ptr = self.baseline_dir(benchmark_name) / "current.json"
@@ -305,7 +308,7 @@ class BenchmarkStore:
                 for metric, stored_sum in run.summaries.items():
                     rp = self.raw_path(run.id, metric)
                     if not rp.is_file():
-                        # If raw samples exist for this run or baseline references it, report
+                        issues.append(f"{sp}: missing raw samples file {rp} for metric {metric!r}")
                         continue
                     try:
                         raw = RawMetricSamples.model_validate(self.storage.read_json(rp))

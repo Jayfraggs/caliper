@@ -272,17 +272,25 @@ def init_cmd(
         return
 
     storage = JsonStorage(caliper_dir)
-    storage.ensure_layout()
     backup_path: Path | None = None
-    if cfg_path.exists() and force:
-        backup_dir = caliper_dir / "backups"
-        backup_dir.mkdir(parents=True, exist_ok=True)
-        stamp = utc_now().strftime("%Y%m%dT%H%M%SZ")
-        backup_path = backup_dir / f"{stamp}-config.yaml"
-        shutil.copy2(cfg_path, backup_path)
+    try:
+        storage.ensure_layout()
+        if cfg_path.exists() and force:
+            backup_dir = caliper_dir / "backups"
+            backup_dir.mkdir(parents=True, exist_ok=True)
+            stamp = utc_now().strftime("%Y%m%dT%H%M%SZ")
+            backup_path = backup_dir / f"{stamp}-config.yaml"
+            shutil.copy2(cfg_path, backup_path)
 
-    cfg_path.write_text(render_config_yaml(cfg), encoding="utf-8", newline="\n")
-    storage.write_json_atomic(proj_path, project_rec)
+        cfg_path.write_text(render_config_yaml(cfg), encoding="utf-8", newline="\n")
+        storage.write_json_atomic(proj_path, project_rec)
+    except OSError as exc:
+        msg = f"Failed to initialize Caliper in {caliper_dir}: {exc}"
+        if json_out:
+            emit_json({"schema": CLI_JSON_SCHEMA, "command": "init", "ok": False, "error": msg})
+        else:
+            typer.echo(msg, err=True)
+        raise typer.Exit(code=1) from exc
 
     if json_out:
         emit_json(
@@ -397,14 +405,14 @@ def validate_cmd(
     if checkpoint is not None:
         try:
             cp_data = json.loads(checkpoint.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError) as exc:
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
             data_errors.append(f"Invalid checkpoint file {checkpoint}: {exc}")
     elif (caliper_dir / "history" / "checkpoint.json").is_file():
         try:
             cp_data = json.loads(
                 (caliper_dir / "history" / "checkpoint.json").read_text(encoding="utf-8")
             )
-        except (OSError, json.JSONDecodeError) as exc:
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
             data_errors.append(f"Invalid history checkpoint.json: {exc}")
 
     if history_path.is_file() or cp_data is not None:

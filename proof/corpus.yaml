@@ -1,0 +1,91 @@
+schema_version: "1.0"
+# Pinned real-world open-source corpus for Proof Pack X7 (never vendored, D-65).
+# All SHAs and SPDX licenses verified via GitHub API on 2026-12-23.
+projects:
+  - id: click
+    language: python
+    repo: pallets/click
+    url: https://github.com/pallets/click.git
+    commit: 656c391b60c93f2cb052967f7e9c66a8d678900d
+    license: BSD-3-Clause
+    size_kb: 5795
+    expected_ecosystems: [python]
+    mode: inspect-only
+    rationale: "Standard modern Python src-layout with pyproject.toml and pytest tests."
+
+  - id: chalk
+    language: javascript
+    repo: sindresorhus/chalk
+    url: https://github.com/sindresorhus/chalk.git
+    commit: 96a79b9fd859b1d0b9e2d2a6ea53803262f22a7f
+    license: MIT
+    size_kb: 1072
+    expected_ecosystems: [javascript]
+    mode: inspect-only
+    rationale: "Small pure-ESM Node.js package with package.json and benchmarks."
+
+  - id: zod
+    language: typescript
+    repo: colinhacks/zod
+    url: https://github.com/colinhacks/zod.git
+    commit: 03e2223d5bdf5c0ff97d2eeb59ce9aa608d10c4a
+    license: MIT
+    size_kb: 27381
+    expected_ecosystems: [typescript]
+    mode: inspect-only
+    rationale: "Real-world TypeScript monorepo/workspace layout with tsconfig.json."
+
+  - id: gjson
+    language: go
+    repo: tidwall/gjson
+    url: https://github.com/tidwall/gjson.git
+    commit: 3a3364cd0856c1f81f8953ee676d74c58d33d7d1
+    license: MIT
+    size_kb: 662
+    expected_ecosystems: [go]
+    mode: inspect-only
+    rationale: "Tiny single-module Go library with go.mod and Go benchmarks."
+
+  - id: ripgrep
+    language: rust
+    repo: BurntSushi/ripgrep
+    url: https://github.com/BurntSushi/ripgrep.git
+    commit: 496a9db8afade4e21334133af92fabff15f7cf4e
+    license: Unlicense
+    size_kb: 6007
+    expected_ecosystems: [rust]
+    mode: inspect-only
+    rationale: "Real Rust Cargo workspace with multiple crates."
+
+  - id: gson
+    language: java
+    repo: google/gson
+    url: https://github.com/google/gson.git
+    commit: e44a74aa314719656369f5f6773fe0d358f8a8cd
+    license: Apache-2.0
+    size_kb: 23756
+    expected_ecosystems: [java]
+    mode: inspect-only
+    rationale: "Multi-module Java Maven repository."
+
+  - id: newtonsoft-json
+    language: csharp
+    repo: JamesNK/Newtonsoft.Json
+    url: https://github.com/JamesNK/Newtonsoft.Json.git
+    commit: 52fa3aef1f2cadcd3a3f874251eddc98d3efbbaa
+    license: MIT
+    size_kb: 27369
+    expected_ecosystems: [csharp]
+    mode: inspect-only
+    rationale: "Classic .NET solution (.sln + multiple .csproj)."
+
+  - id: cjson
+    language: cpp
+    repo: DaveGamble/cJSON
+    url: https://github.com/DaveGamble/cJSON.git
+    commit: 6d9f2443ab071f86e5d9b43025a40929ec41c46c
+    license: MIT
+    size_kb: 2764
+    expected_ecosystems: ["c/c++"]
+    mode: inspect-only
+    rationale: "Small C/CMake library with CMakeLists.txt and Makefile."

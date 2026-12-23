@@ -170,7 +170,12 @@ def query_events(
             line = raw_line.strip()
             if not line:
                 continue
-            item = json.loads(line)
+            try:
+                item = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            if not isinstance(item, dict):
+                continue
             if event_type is not None and item.get("event") != event_type:
                 continue
             out.append(item)

@@ -350,7 +350,15 @@ def history_trends_cmd(
         return
     typer.echo(f"Trend for {benchmark} ({metric}) — {trend['disclaimer']}")
     if trend["sparkline"]:
-        typer.echo(f"Sparkline: {trend['sparkline']}")
+        import sys
+
+        spark = str(trend["sparkline"])
+        encoding = getattr(sys.stdout, "encoding", None) or "utf-8"
+        try:
+            spark.encode(encoding)
+        except (LookupError, UnicodeEncodeError):
+            spark = spark.translate(str.maketrans("▁▂▃▄▅▆▇█", "._-=+*#%"))
+        typer.echo(f"Sparkline: {spark}")
     typer.echo("| Run ID | Median | CI | N | Env Changed | Flags |")
     typer.echo("|---|---|---|---|---|---|")
     for pt in trend["points"]:

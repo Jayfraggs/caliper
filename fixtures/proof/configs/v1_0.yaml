@@ -1,0 +1,17 @@
+schema_version: "1.0"
+project:
+  name: legacy-10
+  root: "."
+  detection: automatic
+platform:
+  target: auto
+storage:
+  backend: json
+  directory: .caliper
+safety:
+  autonomy: guarded
+  allow_production_targets: false
+  require_approval_for_dependencies: true
+  require_approval_for_destructive_operations: true
+  default_timeout_seconds: 300
+x_custom_legacy_marker: "keep-me-1.0"

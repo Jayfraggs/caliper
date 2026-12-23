@@ -101,4 +101,5 @@ markers = [
     "expect_unsupported: proof test actively asserting expected unsupported capability",
     "not_implemented: proof test tracking documented unimplemented feature",
     "timing_sensitive: proof test eligible for --proof-retry-timing=1",
+    "chaos: proof fault-injection, concurrency, corruption, and fuzz tests (X5)",
 ]

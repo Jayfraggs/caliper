@@ -136,7 +136,10 @@ class ProfilingEngine:
         related_benchmark: str | None = None,
     ) -> tuple[ProfileRecord, Path, Path]:
         self.storage.ensure_layout()
-        adapter = self.registry.get(tool)
+        try:
+            adapter = self.registry.get(tool)
+        except KeyError as exc:
+            raise ProfilerUnavailableError(f"Unknown profiler adapter: {tool!r}") from exc
         cap = adapter.detect()
         if cap.status != CapabilityStatus.AVAILABLE:
             raise ProfilerUnavailableError(f"Profiler {tool!r} is {cap.status.value}: {cap.reason}")

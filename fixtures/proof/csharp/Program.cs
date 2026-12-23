@@ -48,10 +48,40 @@ internal static class Program
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
-    private static long ProofHot(double durationMs) => SpinMs(durationMs);
+    private static long ProofHot(double durationMs)
+    {
+        var sw = Stopwatch.StartNew();
+        var targetTicks = (long)(Math.Max(0.0, durationMs) * Stopwatch.Frequency / 1000.0);
+        long acc = 0;
+        while (true)
+        {
+            var elapsed = sw.ElapsedTicks;
+            acc = (acc + (elapsed & 0xffffL)) & 0x7fffffffL;
+            if (elapsed >= targetTicks)
+            {
+                break;
+            }
+        }
+        return acc;
+    }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
-    private static long ProofCold(double durationMs) => SpinMs(durationMs);
+    private static long ProofCold(double durationMs)
+    {
+        var sw = Stopwatch.StartNew();
+        var targetTicks = (long)(Math.Max(0.0, durationMs) * Stopwatch.Frequency / 1000.0);
+        long acc = 0;
+        while (true)
+        {
+            var elapsed = sw.ElapsedTicks;
+            acc = (acc + (elapsed & 0xffffL)) & 0x7fffffffL;
+            if (elapsed >= targetTicks)
+            {
+                break;
+            }
+        }
+        return acc;
+    }
 
     private static string EnvOr(string key, string fallback)
     {

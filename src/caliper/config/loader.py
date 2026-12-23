@@ -35,7 +35,7 @@ def load_config(path: Path) -> CaliperConfig:
         raise ConfigError(f"Configuration file not found: {path}")
     try:
         raw_text = path.read_text(encoding="utf-8")
-    except OSError as exc:
+    except (OSError, UnicodeDecodeError) as exc:
         raise ConfigError(f"Cannot read configuration file {path}: {exc}") from exc
 
     try:

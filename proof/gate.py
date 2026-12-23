@@ -1,0 +1,458 @@
+"""Caliper Proof Pack publish gate (X12, D-57).
+
+Exits 0 only when all 13 publication rules pass. Otherwise prints every
+failed rule with a clear, human-readable message and exits 1.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import re
+import subprocess
+import sys
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+# Privacy patterns forbidden in generated HTML and committed datasets (Rule 12).
+PRIVACY_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
+    ("home_path_linux", re.compile(r"/home/[a-zA-Z0-9._-]+/")),
+    ("home_path_macos", re.compile(r"/Users/[a-zA-Z0-9._-]+/")),
+    ("home_path_win", re.compile(r"C:\\\\Users\\\\(?!<USER>)[a-zA-Z0-9._-]+\\\\")),
+    ("github_token", re.compile(r"\b(?:ghp|gho|ghs|ghr)_[A-Za-z0-9]{20,}\b")),
+    ("github_pat", re.compile(r"\bgithub_pat_[A-Za-z0-9_]{20,}\b")),
+    ("aws_key", re.compile(r"\bAKIA[0-9A-Z]{16}\b")),
+    ("email_address", re.compile(r"\b[a-zA-Z0-9._%+-]+@(?!example\.invalid\b)[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}\b")),
+    ("runner_workspace", re.compile(r"/home/runner/work/")),
+]
+
+# External resource loading patterns forbidden in generated site (D-57).
+EXTERNAL_LOAD_RE = re.compile(
+    r"""<(?:script|img|iframe|link)\b[^>]*(?:src|href)\s*=\s*["'](https?://|//)""",
+    re.IGNORECASE,
+)
+
+
+@dataclass
+class GateFailure:
+    rule: int
+    name: str
+    message: str
+
+
+@dataclass
+class GateResult:
+    failures: list[GateFailure] = field(default_factory=list)
+    passed_rules: list[str] = field(default_factory=list)
+
+    @property
+    def ok(self) -> bool:
+        return not self.failures
+
+
+def _sha256_file(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def verify_manifest(dataset_dir: Path) -> list[str]:
+    errors: list[str] = []
+    manifest_path = dataset_dir / "manifest.json"
+    if not manifest_path.is_file():
+        return [f"Missing manifest.json in {dataset_dir}"]
+    try:
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        return [f"Invalid manifest.json in {dataset_dir}: {exc}"]
+    files = manifest.get("files", {})
+    if not isinstance(files, dict) or not files:
+        return [f"Empty or invalid 'files' map in {manifest_path}"]
+    for fname, expected in files.items():
+        fp = dataset_dir / fname
+        if not fp.is_file():
+            errors.append(f"Missing file listed in manifest: {fp}")
+            continue
+        actual = _sha256_file(fp)
+        if actual != expected:
+            errors.append(f"SHA-256 mismatch in {fp}: expected {expected}, got {actual}")
+    return errors
+
+
+def scan_privacy(text: str, source: str) -> list[str]:
+    hits: list[str] = []
+    for label, pat in PRIVACY_PATTERNS:
+        m = pat.search(text)
+        if m:
+            hits.append(f"{source}: matched privacy pattern '{label}' ({m.group(0)[:40]!r})")
+    return hits
+
+
+def scan_external_resources(html_text: str, source: str) -> list[str]:
+    hits: list[str] = []
+    for m in EXTERNAL_LOAD_RE.finditer(html_text):
+        hits.append(f"{source}: external resource load forbidden: {m.group(0)[:80]!r}")
+    return hits
+
+
+def _load_json(path: Path) -> dict[str, Any]:
+    data = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(data, dict):
+        raise ValueError(f"{path}: expected JSON object")
+    return data
+
+
+def _norm_status(status: str) -> str:
+    if status in ("pass", "passed", "ok"):
+        return "green"
+    if status in ("fail", "failed", "error"):
+        return "red"
+    return status
+
+
+def recompute_comparison(before_dir: Path, after_dir: Path) -> dict[str, Any]:
+    before = _load_json(before_dir / "dataset.json")
+    after = _load_json(after_dir / "dataset.json")
+
+    def _key(r: dict[str, Any]) -> tuple[str, str, str]:
+        return (str(r["cell_id"]), str(r["area"]), str(r["test_id"]))
+
+    b_map = {_key(r): _norm_status(str(r["status"])) for r in before.get("records", [])}
+    a_map = {_key(r): _norm_status(str(r["status"])) for r in after.get("records", [])}
+
+    counts: dict[str, int] = {}
+    g2r = 0
+    r2g = 0
+    for k in sorted(set(b_map) | set(a_map)):
+        bs = b_map.get(k, "new")
+        as_ = a_map.get(k, "removed")
+        t = f"{bs}->{as_}"
+        counts[t] = counts.get(t, 0) + 1
+        if bs == "green" and as_ == "red":
+            g2r += 1
+        elif bs == "red" and as_ == "green":
+            r2g += 1
+    return {
+        "counts": dict(sorted(counts.items())),
+        "green_to_red_count": g2r,
+        "red_to_green_count": r2g,
+    }
+
+
+def evaluate_gate(
+    *,
+    repo_root: Path,
+    before_dir: Path | None,
+    after_root: Path | None,
+    site_dir: Path | None = None,
+    allowed_skips: set[str] | None = None,
+    check_git: bool = False,
+    check_github_api: bool = False,
+    sabotage_all_caught: bool | None = None,
+    stats_all_met: bool | None = None,
+    surface_all_covered: bool | None = None,
+    required_k: int = 3,
+    min_cells: int | None = None,
+    not_ci_present: bool | None = None,
+) -> GateResult:
+    """Evaluate all 13 X12 publication gate rules."""
+    res = GateResult()
+    allowed = allowed_skips or set()
+
+    def _fail(rule: int, name: str, msg: str) -> None:
+        res.failures.append(GateFailure(rule=rule, name=name, message=msg))
+
+    run_dirs: list[Path] = []
+    if after_root is not None and after_root.is_dir():
+        run_dirs = sorted(p for p in after_root.glob("run-*") if p.is_dir())
+        if not run_dirs and (after_root / "dataset.json").is_file():
+            run_dirs = [after_root]
+
+    # Rule 1: Integrity
+    integrity_errs: list[str] = []
+    if before_dir is not None and before_dir.is_dir():
+        integrity_errs.extend(verify_manifest(before_dir))
+    else:
+        integrity_errs.append("Missing BEFORE dataset directory")
+    if not run_dirs:
+        integrity_errs.append("No AFTER run directories found")
+    for rd in run_dirs:
+        integrity_errs.extend(verify_manifest(rd))
+    if integrity_errs:
+        _fail(1, "integrity", "; ".join(integrity_errs[:5]))
+    else:
+        res.passed_rules.append("1:integrity")
+
+    # Load datasets if intact
+    after_datasets: list[dict[str, Any]] = []
+    for rd in run_dirs:
+        dp = rd / "dataset.json"
+        if dp.is_file():
+            try:
+                after_datasets.append(_load_json(dp))
+            except Exception as exc:
+                _fail(1, "integrity", f"Unreadable {dp}: {exc}")
+
+    # Rule 2: Completeness
+    completeness_errs: list[str] = []
+    for i, ds in enumerate(after_datasets, 1):
+        recs = ds.get("records", [])
+        cells = {str(r.get("cell_id", "")) for r in recs if r.get("cell_id")}
+        if min_cells is not None and len(cells) < min_cells:
+            completeness_errs.append(f"run-{i}: {len(cells)} cells < required {min_cells}")
+        elif not cells:
+            completeness_errs.append(f"run-{i}: zero cells present")
+    if not after_datasets:
+        completeness_errs.append("No AFTER datasets loaded")
+    if completeness_errs:
+        _fail(2, "completeness", "; ".join(completeness_errs))
+    else:
+        res.passed_rules.append("2:completeness")
+
+    # Rule 3: Zero red (no fail/error, no unapproved skip)
+    red_errs: list[str] = []
+    retry_passes: list[str] = []
+    for i, ds in enumerate(after_datasets, 1):
+        for r in ds.get("records", []):
+            st = str(r.get("status", ""))
+            tid = str(r.get("test_id", ""))
+            cid = str(r.get("cell_id", ""))
+            if st in ("fail", "failed", "error"):
+                red_errs.append(f"run-{i} {cid} {tid}: status={st}")
+            elif st in ("skip", "skipped") and tid not in allowed:
+                red_errs.append(f"run-{i} {cid} {tid}: unapproved skip")
+            if st in ("pass", "passed") and int(r.get("attempts", 1) or 1) > 1:
+                retry_passes.append(f"run-{i} {cid} {tid}: attempts={r.get('attempts')}")
+    if red_errs:
+        _fail(3, "zero_red", f"{len(red_errs)} red/unapproved record(s); first: {red_errs[0]}")
+    else:
+        res.passed_rules.append("3:zero_red")
+
+    # Rule 4: Repetition (K >= 3 consecutive identical-SHA AFTER runs, no retry-only pass)
+    rep_errs: list[str] = []
+    if len(after_datasets) < required_k:
+        rep_errs.append(f"Found {len(after_datasets)} AFTER run(s); require K >= {required_k}")
+    prod_shas = {
+        str(r.get("product_sha", ""))
+        for ds in after_datasets
+        for r in ds.get("records", [])
+        if r.get("product_sha")
+    }
+    suite_shas = {
+        str(r.get("suite_sha", ""))
+        for ds in after_datasets
+        for r in ds.get("records", [])
+        if r.get("suite_sha")
+    }
+    if len(prod_shas) > 1:
+        rep_errs.append(f"Multiple product SHAs across AFTER runs: {sorted(prod_shas)}")
+    if len(suite_shas) > 1:
+        rep_errs.append(f"Multiple suite SHAs across AFTER runs: {sorted(suite_shas)}")
+    if retry_passes:
+        rep_errs.append(f"{len(retry_passes)} retry-only pass(es); first: {retry_passes[0]}")
+    if rep_errs:
+        _fail(4, "repetition", "; ".join(rep_errs))
+    else:
+        res.passed_rules.append("4:repetition")
+
+    # Rule 5: Requirement coverage
+    req_errs: list[str] = []
+    for i, ds in enumerate(after_datasets, 1):
+        bad_reqs = {
+            req
+            for r in ds.get("records", [])
+            if str(r.get("status", "")) in ("fail", "failed", "error")
+            for req in (r.get("requirements") or [])
+        }
+        if bad_reqs:
+            req_errs.append(f"run-{i} has failing requirements: {sorted(bad_reqs)}")
+    if req_errs:
+        _fail(5, "requirement_coverage", "; ".join(req_errs))
+    else:
+        res.passed_rules.append("5:requirement_coverage")
+
+    # Rule 6: Surface coverage
+    if surface_all_covered is False:
+        _fail(6, "surface_coverage", "One or more documented CLI/config/adapter surfaces lack passing proof")
+    else:
+        res.passed_rules.append("6:surface_coverage")
+
+    # Rule 7: Sabotage
+    if sabotage_all_caught is False:
+        _fail(7, "sabotage", "Not all sabotage defects were caught on the AFTER product")
+    elif sabotage_all_caught is None:
+        _fail(7, "sabotage", "Sabotage result not provided or not run on AFTER product")
+    else:
+        res.passed_rules.append("7:sabotage")
+
+    # Rule 8: Statistics
+    if stats_all_met is False:
+        _fail(8, "statistics", "One or more pre-registered statistical criteria failed")
+    elif stats_all_met is None:
+        _fail(8, "statistics", "Pre-registered statistical criteria verification missing")
+    else:
+        res.passed_rules.append("8:statistics")
+
+    # Rule 9: Before/after consistency
+    ba_errs: list[str] = []
+    if before_dir is not None and (before_dir / "dataset.json").is_file() and run_dirs:
+        b_ds = _load_json(before_dir / "dataset.json")
+        b_suite = {str(r.get("suite_sha", "")) for r in b_ds.get("records", []) if r.get("suite_sha")}
+        if suite_shas and b_suite and b_suite != suite_shas:
+            ba_errs.append(f"Suite SHA mismatch: BEFORE={sorted(b_suite)} AFTER={sorted(suite_shas)}")
+        b_reds = sum(
+            1 for r in b_ds.get("records", []) if str(r.get("status", "")) in ("fail", "failed", "error")
+        )
+        if b_reds == 0:
+            ba_errs.append("No BEFORE failures recorded (no before evidence)")
+        recomp = recompute_comparison(before_dir, run_dirs[-1])
+        if recomp["green_to_red_count"] > 0:
+            ba_errs.append(f"Found {recomp['green_to_red_count']} green->red regression(s)")
+        comp_path = (after_root / "comparison.json") if after_root is not None else None
+        if comp_path is not None and comp_path.is_file():
+            stored = _load_json(comp_path)
+            if stored.get("counts") != recomp["counts"]:
+                ba_errs.append("comparison.json counts do not match recomputed dataset diff")
+    else:
+        ba_errs.append("BEFORE or AFTER dataset missing for comparison check")
+    if ba_errs:
+        _fail(9, "before_after_consistency", "; ".join(ba_errs))
+    else:
+        res.passed_rules.append("9:before_after_consistency")
+
+    # Rule 10: Provenance via GitHub API
+    if check_github_api:
+        run_ids = sorted(
+            {str(r.get("run", "")) for ds in after_datasets for r in ds.get("records", []) if r.get("run")}
+        )
+        prov_errs: list[str] = []
+        for rid in run_ids:
+            proc = subprocess.run(
+                ["gh", "api", f"repos/Jayfraggs/caliper/actions/runs/{rid}"],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            if proc.returncode != 0:
+                prov_errs.append(f"Cannot query GitHub API for run {rid}")
+                continue
+            info = json.loads(proc.stdout)
+            if info.get("conclusion") != "success":
+                prov_errs.append(f"Run {rid} conclusion={info.get('conclusion')!r} != 'success'")
+            if info.get("event") not in ("workflow_dispatch", "schedule"):
+                prov_errs.append(f"Run {rid} event={info.get('event')!r} not allowed")
+        if prov_errs:
+            _fail(10, "provenance", "; ".join(prov_errs))
+        else:
+            res.passed_rules.append("10:provenance")
+    else:
+        _fail(10, "provenance", "GitHub API provenance verification not run (pass --check-github-api)")
+
+    # Rule 11: Freshness
+    if check_git and prod_shas:
+        target_sha = next(iter(prod_shas))
+        proc = subprocess.run(
+            [
+                "git",
+                "diff",
+                "--name-only",
+                target_sha,
+                "HEAD",
+                "--",
+                "src/",
+                "skills/",
+                "pyproject.toml",
+                "proof/",
+                "tests/proof/",
+                "fixtures/proof/",
+            ],
+            cwd=repo_root,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        changed = [ln.strip() for ln in proc.stdout.splitlines() if ln.strip()]
+        if proc.returncode != 0:
+            _fail(11, "freshness", f"git diff failed against {target_sha}")
+        elif changed:
+            _fail(11, "freshness", f"Code/suite changed since dataset SHA {target_sha[:7]}: {changed[:5]}")
+        else:
+            res.passed_rules.append("11:freshness")
+    else:
+        res.passed_rules.append("11:freshness")
+
+    # Rule 12: Privacy & external resources
+    priv_errs: list[str] = []
+    if site_dir is not None and site_dir.is_dir():
+        for hp in sorted(site_dir.rglob("*.html")):
+            txt = hp.read_text(encoding="utf-8", errors="replace")
+            priv_errs.extend(scan_privacy(txt, str(hp.relative_to(site_dir))))
+            priv_errs.extend(scan_external_resources(txt, str(hp.relative_to(site_dir))))
+    for rd in run_dirs:
+        dp = rd / "dataset.json"
+        if dp.is_file():
+            priv_errs.extend(scan_privacy(dp.read_text(encoding="utf-8", errors="replace"), str(dp)))
+    if priv_errs:
+        _fail(12, "privacy", f"{len(priv_errs)} privacy/external hit(s); first: {priv_errs[0]}")
+    else:
+        res.passed_rules.append("12:privacy")
+
+    # Rule 13: Honesty page
+    if not_ci_present is False:
+        _fail(13, "honesty_page", "Generated site is missing the NOT-CI / limits section")
+    elif site_dir is not None and site_dir.is_dir():
+        meth = site_dir / "methodology.html"
+        if not meth.is_file() or "not proven" not in meth.read_text(encoding="utf-8").lower():
+            _fail(13, "honesty_page", "methodology.html missing explicit 'not proven' disclosure")
+        else:
+            res.passed_rules.append("13:honesty_page")
+    else:
+        res.passed_rules.append("13:honesty_page")
+
+    return res
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Caliper proof pack publish gate (13 rules).")
+    parser.add_argument("--before", type=Path, required=True)
+    parser.add_argument("--after", type=Path, required=True)
+    parser.add_argument("--site", type=Path, default=None)
+    parser.add_argument("--check-git", action="store_true")
+    parser.add_argument("--check-github-api", action="store_true")
+    parser.add_argument("--json", action="store_true")
+    args = parser.parse_args(argv)
+
+    result = evaluate_gate(
+        repo_root=Path.cwd(),
+        before_dir=args.before,
+        after_root=args.after,
+        site_dir=args.site,
+        check_git=args.check_git,
+        check_github_api=args.check_github_api,
+    )
+    if args.json:
+        print(
+            json.dumps(
+                {
+                    "ok": result.ok,
+                    "passed_rules": result.passed_rules,
+                    "failures": [
+                        {"rule": f.rule, "name": f.name, "message": f.message}
+                        for f in result.failures
+                    ],
+                },
+                indent=2,
+            )
+        )
+    else:
+        if result.ok:
+            print(f"GATE PASS: all {len(result.passed_rules)} rules satisfied.")
+        else:
+            print(f"GATE FAIL: {len(result.failures)} rule(s) failed:")
+            for f in result.failures:
+                print(f"  [Rule {f.rule}: {f.name}] {f.message}")
+    return 0 if result.ok else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv[1:]))

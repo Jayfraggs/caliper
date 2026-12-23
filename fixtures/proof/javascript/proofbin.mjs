@@ -24,11 +24,25 @@ function spinMs(durationMs) {
 }
 
 function proof_hot(durationMs) {
-  return spinMs(durationMs);
+  const deadline = process.hrtime.bigint() + BigInt(Math.round(durationMs * 1e6));
+  let acc = 0;
+  for (;;) {
+    const now = process.hrtime.bigint();
+    acc = (acc + Number(now & 0xffffn)) & 0x7fffffff;
+    if (now >= deadline) break;
+  }
+  return acc;
 }
 
 function proof_cold(durationMs) {
-  return spinMs(durationMs);
+  const deadline = process.hrtime.bigint() + BigInt(Math.round(durationMs * 1e6));
+  let acc = 0;
+  for (;;) {
+    const now = process.hrtime.bigint();
+    acc = (acc + Number(now & 0xffffn)) & 0x7fffffff;
+    if (now >= deadline) break;
+  }
+  return acc;
 }
 
 const mode = (process.env.CALIPER_PROOF_MODE || "spin").trim().toLowerCase();
