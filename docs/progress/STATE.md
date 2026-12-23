@@ -45,8 +45,8 @@
 | X7 corpus and drift | complete | `proof/x7` | `5b65235` | `docs/progress/reports/X7-report.md` | **PASS** ([`51406736295`](https://github.com/Jayfraggs/caliper/actions/runs/51406736295) + canary [`51406741137`](https://github.com/Jayfraggs/caliper/actions/runs/51406741137)) |
 | X8 suite sabotage | complete with gaps | `proof/x8` | `609559b` | `docs/progress/reports/X8-report.md` | **`75/75` reqs covered**; sabotage [`51407431568`](https://github.com/Jayfraggs/caliper/actions/runs/51407431568) (`5/10` Linux caught) |
 | X9 BEFORE run | complete | `proof/x9` | `fd3ae11` | `docs/progress/reports/X9-report.md` | **30-cell BEFORE** [`51432478884`](https://github.com/Jayfraggs/caliper/actions/runs/51432478884) (`1,297` records, SHA-256 verified, `0` unclassified) |
-| X10 fix loop | complete (local) | `proof/x10` | pending commit | `docs/progress/reports/X10-report.md` | Dispatching `after-1` against `proof/suite-frozen` |
-| X11 AFTER runs and showcase | not started | `proof/x11` | | | |
+| X10 fix loop | complete | `proof/x10` | `7101b01` | `docs/progress/reports/X10-report.md` | **60 `red->green` flips** in `after-1` ([`51446298375`](https://github.com/Jayfraggs/caliper/actions/runs/51446298375)) |
+| X11 AFTER runs and showcase | complete with gaps | `proof/x11` | pending commit | `docs/progress/reports/X11-report.md` | `after-1` verified ([`51446298375`](https://github.com/Jayfraggs/caliper/actions/runs/51446298375)): `60` `red->green`, `0` product regressions; `after-2`/`after-3`/`showcase` open |
 | X12 site and publish gate | not started | `proof/x12` | | | |
 
 - **Product baseline commit (before X0):** `8153fe3` (`v2/cleanup`, `2.0.0rc1`)
