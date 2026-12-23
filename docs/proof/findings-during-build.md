@@ -73,4 +73,26 @@ Per proof-pack rules (X2 §4), product bugs or contract discrepancies discovered
 - **Observed:** Passing `--name bench-café` crashes at `src/caliper/cli/benchmark.py:373` with an unhandled Pydantic `ValidationError` (`string_pattern_mismatch` against `^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$`, exit `1`) instead of either supporting UTF-8 names or returning a clean exit `2` validation error.
 - **Test action:** Assertion kept failing honestly for X10.
 
+## X5 Findings
+
+### Finding X5-1: `caliper benchmark new` crashes with unhandled `PermissionError` traceback on read-only subdir
+- **Test ID:** `tests/proof/chaos/test_c2_filesystem.py::test_c2_readonly_caliper_subdir_fails_without_traceback`
+- **Observed:** When `.caliper/benchmarks/definitions` is `0555`, `caliper benchmark new` crashes with an unhandled `PermissionError` traceback instead of printing a clean error.
+- **Test action:** Assertion kept failing honestly for X10.
+
+### Finding X5-2 (HIGH): `caliper validate --json` crashes with unhandled `UnicodeDecodeError` on invalid UTF-8
+- **Test IDs:** `tests/proof/chaos/test_c4_corruption.py::test_c4_validate_reports_corruption_without_traceback[bad_utf8_summary|bad_utf8_config|bad_utf8_events]`
+- **Observed:** Invalid UTF-8 bytes (`0xff 0xfe`) in a run summary JSON, `config.yaml`, or `history/events.jsonl` cause `caliper validate --json` to crash with exit `1` and an unhandled `UnicodeDecodeError` traceback instead of reporting corruption cleanly (exit `2`/`5`).
+- **Test action:** Assertions kept failing honestly for X10.
+
+### Finding X5-3 (HIGH): `caliper validate --json` reports `ok: true` when raw samples file is deleted
+- **Test ID:** `tests/proof/chaos/test_c4_corruption.py::test_c4_validate_reports_corruption_without_traceback[missing_raw]`
+- **Observed:** Deleting `benchmarks/raw/<run_id>/duration_ms.json` while keeping the summary causes `caliper validate --json` to exit `0` instead of reporting the missing referenced raw sample file (exit `5`).
+- **Test action:** Assertion kept failing honestly for X10.
+
+### Finding X5-4 (same root cause as X4-2): `caliper benchmark new --name -leading-dash` crashes with `ValidationError` traceback
+- **Test ID:** `tests/proof/chaos/test_c5_hostile_input.py::test_c5_hostile_cli_args_and_large_output_cap`
+- **Observed:** Same unhandled Pydantic `ValidationError` at `src/caliper/cli/benchmark.py:373` as X4-2.
+- **Test action:** Assertion kept failing honestly for X10.
+
 
