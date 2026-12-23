@@ -39,7 +39,7 @@
 | X1b fixtures B | complete | `main` (`proof/x1b`) | `a12fe91` | `docs/progress/reports/X1b-report.md` | `38/38` Proof Matrix + `10/10` Tests PASS |
 | X2 language scenario matrix | complete with gaps | `proof/x2` | `5ac6381` | `docs/progress/reports/X2-report.md` | `24/24` consistent ([`51313144250`](https://github.com/Jayfraggs/caliper/actions/runs/51313144250)); **20× flake `240/240` PASS, 0 flakes** ([`51374500324`](https://github.com/Jayfraggs/caliper/actions/runs/51374500324)) |
 | X3 conformance suites | complete with gaps | `proof/x3` | `6681b57` | `docs/progress/reports/X3-report.md` | [`51313144250`](https://github.com/Jayfraggs/caliper/actions/runs/51313144250) (54/70 per OS; caught `X3-7` Win `cp1252`) |
-| X4 platform, install, portability | complete with gaps | `proof/x4` | `59a3c62`+ | `docs/progress/reports/X4-report.md` | 9-cell matrix [`51375524449`](https://github.com/Jayfraggs/caliper/actions/runs/51375524449) + Alpine **PASS**; 3×3 re-dispatching |
+| X4 platform, install, portability | complete with gaps | `proof/x4` | `1862064`+ | `docs/progress/reports/X4-report.md` | **3×3 + Alpine `7/7` PASS** ([`51378812226`](https://github.com/Jayfraggs/caliper/actions/runs/51378812226)); 9-cell matrix [`51375524449`](https://github.com/Jayfraggs/caliper/actions/runs/51375524449) |
 | X5 chaos and robustness | not started | `proof/x5` | | | |
 | X6 statistical validation | not started | `proof/x6` | | | |
 | X7 corpus and drift | not started | `proof/x7` | | | |

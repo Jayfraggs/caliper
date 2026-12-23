@@ -2,13 +2,13 @@
 
 ## TL;DR (10 lines max; this is what the user reads on a phone)
 
-- **Verdict:** complete with gaps (`proof/x4` built G-1..G-10; **20× flake CI `240/240` PASS — 0 flakes**; **`container-alpine-musl` PASS**; 9-cell `3 OS × Py 3.11/3.12/3.13` CI ran; fixed 3×3 `include-hidden-files: true` + `env_id` + Windows WSL stub)
+- **Verdict:** complete with gaps (`proof/x4` built G-1..G-10; **20× flake CI `240/240` PASS — 0 flakes**; **3×3 Portability + Alpine musl `7/7` PASS**; 9-cell `3 OS × Py 3.11–3.13` CI ran with only X3-7/X4-1/X4-2 product bugs remaining)
 - **20× Timing Flake CI (`0917510`, [`51374500324`](https://github.com/Jayfraggs/caliper/actions/runs/51374500324), `go × 20`):** **Linux `80/80`**, **macOS `80/80`**, **Windows `80/80`** — **`240/240` PASS, `0` flakes**.
-- **3×3 Portability + Alpine CI ([`51376748943`](https://github.com/Jayfraggs/caliper/actions/runs/51376748943)):** `container-alpine-musl` **PASS**, all 3 `produce-*` **PASS**; `consume-*` missed hidden `.caliper/` dir because `upload-artifact` requires `include-hidden-files: true` (fixed & re-dispatching).
+- **3×3 Portability + Alpine CI ([`51378812226`](https://github.com/Jayfraggs/caliper/actions/runs/51378812226)):** **`7/7` PASS** — `produce-{linux,macos,windows}`, `consume-{linux,macos,windows}` (**all `9/9` cross-OS pairs**), and `container-alpine-musl`.
 - **X4 9-Cell CI ([`51375524449`](https://github.com/Jayfraggs/caliper/actions/runs/51375524449), `3 OS × Py 3.11–3.13`):** Confirmed **X3-7** on Windows (`cp1252` `UnicodeEncodeError` on non-ASCII paths `café`/`αβγ`), **X4-1** (`init` `PermissionError` traceback), **X4-2** (`bench-café` `ValidationError` traceback), plus test-side fixes for `env_id` collision and Windows `System32\bash.exe` WSL stub.
 - **Note on `51375524449` `test_x1a_fixture_oracles.py`:** `go`/`node`/`dotnet` failed only because `areas=platform` ran on `language=python` cells (where those compilers aren't provisioned — already verified on their own cells in X2).
 - **Gates:** `ruff format --check` pass (`198` files) / `ruff check` pass / `mypy --strict src` pass (`121` files) / `proof.lint` pass (`81` test funcs, `25` fixtures, **`68/75` reqs covered**, `7` uncovered: `F12, G10, P4, P6, Q3, Q8, Q9`).
-- **Needs you:** Watch re-dispatched 3×3 portability run; then proceed to **X5** (`chaos and robustness`).
+- **Needs you:** Proceed to **X5** (`chaos and robustness`).
 
 ## Definition-of-done checklist
 
