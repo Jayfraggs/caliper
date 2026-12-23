@@ -1,0 +1,63 @@
+name: Proof Upstream-Drift Canary (informational)
+
+on:
+  schedule:
+    - cron: "0 8 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  drift-canary:
+    name: "latest-deps-${{ matrix.os }}"
+    runs-on: ${{ matrix.runner_label }}
+    continue-on-error: true
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: linux
+            runner_label: ubuntu-latest
+          - os: macos
+            runner_label: macos-latest
+          - os: windows
+            runner_label: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+
+      - name: Install package with latest dependencies and run informational smoke
+        shell: bash
+        env:
+          CELL_OS: ${{ matrix.os }}
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --upgrade . pytest pyyaml typer pydantic
+          set +e
+          caliper --version > ver.txt 2>&1
+          caliper integrations --json > integrations.json 2>&1
+          rc=$?
+          set -e
+          python -c "
+          import datetime, json, pathlib
+          out = {
+              'date': datetime.datetime.now(datetime.timezone.utc).isoformat(),
+              'os': '${CELL_OS}',
+              'version_out': pathlib.Path('ver.txt').read_text(encoding='utf-8', errors='replace').strip(),
+              'integrations_rc': ${rc},
+          }
+          pathlib.Path('canary-${CELL_OS}.json').write_text(json.dumps(out, indent=2), encoding='utf-8')
+          print(json.dumps(out, indent=2))
+          "
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: proof-canary-${{ matrix.os }}
+          path: canary-${{ matrix.os }}.json
+          retention-days: 30
