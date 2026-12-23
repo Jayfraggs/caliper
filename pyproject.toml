@@ -60,7 +60,11 @@ include = [
     "pyproject.toml",
 ]
 exclude = [
+    "proof/**",
     "tests/proof/**",
+    "fixtures/proof/**",
+    "docs/proof/**",
+    ".github/workflows/proof-*.yml",
 ]
 
 [tool.ruff]
@@ -82,7 +86,8 @@ packages = ["caliper"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "--strict-markers -m 'not proof'"
+pythonpath = ["."]
+addopts = "--strict-markers --import-mode=importlib -m 'not proof'"
 norecursedirs = ["fixtures", ".*", "build", "dist", "venv", ".venv"]
 markers = [
     "slow: tests that take longer or spawn multiple processes",

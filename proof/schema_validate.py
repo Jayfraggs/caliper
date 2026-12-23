@@ -63,9 +63,13 @@ def validate_instance(instance: Any, schema: dict[str, Any], path: str = "$") ->
                 f"{path}: string {instance!r} does not match pattern {schema['pattern']!r}"
             )
 
-    if isinstance(instance, (int, float)) and not isinstance(instance, bool):
-        if "minimum" in schema and instance < schema["minimum"]:
-            raise SchemaValidationError(f"{path}: value {instance} < minimum {schema['minimum']}")
+    if (
+        isinstance(instance, (int, float))
+        and not isinstance(instance, bool)
+        and "minimum" in schema
+        and instance < schema["minimum"]
+    ):
+        raise SchemaValidationError(f"{path}: value {instance} < minimum {schema['minimum']}")
 
     if isinstance(instance, list):
         if "minItems" in schema and len(instance) < schema["minItems"]:

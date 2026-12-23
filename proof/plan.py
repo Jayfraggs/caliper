@@ -31,7 +31,8 @@ def load_matrix(path: Path = DEFAULT_MATRIX) -> dict[str, Any]:
             unknown = set(entry["runners"]) - runner_ids
             if unknown:
                 raise ValueError(
-                    f"languages.{lang_name}.allowed_absent references unknown runners: {sorted(unknown)}"
+                    f"languages.{lang_name}.allowed_absent references unknown runners: "
+                    f"{sorted(unknown)}"
                 )
     return raw
 
@@ -85,7 +86,11 @@ def generate_cells(
         if role == "gating":
             for lang in selected_langs:
                 cell_areas = _areas_for_cell(
-                    matrix, selected_areas, lang=lang, is_default_py=True, is_first_runner=(runner["id"] == "ubuntu-x64")
+                    matrix,
+                    selected_areas,
+                    lang=lang,
+                    is_default_py=True,
+                    is_first_runner=(runner["id"] == "ubuntu-x64"),
                 )
                 if not cell_areas:
                     continue
@@ -157,13 +162,13 @@ def _areas_for_cell(
     result: list[str] = []
     for area_name in selected_areas:
         scope = matrix["areas"][area_name]["scope"]
-        if scope == "per_cell":
-            result.append(area_name)
-        elif scope == "per_os" and lang == "python" and is_default_py:
-            result.append(area_name)
-        elif scope == "once" and lang == "python" and is_default_py and is_first_runner:
-            result.append(area_name)
-        elif scope == "canary_only" and area_name == "canary":
+        include = (
+            scope == "per_cell"
+            or (scope == "per_os" and lang == "python" and is_default_py)
+            or (scope == "once" and lang == "python" and is_default_py and is_first_runner)
+            or (scope == "canary_only" and area_name == "canary")
+        )
+        if include:
             result.append(area_name)
     return result
 
@@ -191,14 +196,18 @@ def _csv(val: str | None) -> list[str] | None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Validate proof/matrix.yaml and emit planned cells.")
+    parser = argparse.ArgumentParser(
+        description="Validate proof/matrix.yaml and emit planned cells."
+    )
     parser.add_argument("--matrix", type=Path, default=DEFAULT_MATRIX)
     parser.add_argument("--areas", default=None, help="Comma-separated areas (default: all).")
     parser.add_argument("--languages", default=None, help="Comma-separated languages.")
     parser.add_argument("--roles", default=None, help="Comma-separated roles (gating,canary).")
     parser.add_argument("--os", dest="os_filter", default=None, help="Comma-separated OS names.")
     parser.add_argument("--no-canaries", action="store_true")
-    parser.add_argument("--format", choices=("json", "markdown", "github-output"), default="markdown")
+    parser.add_argument(
+        "--format", choices=("json", "markdown", "github-output"), default="markdown"
+    )
     parser.add_argument("--output", type=Path, default=None)
     args = parser.parse_args(argv)
 
@@ -213,7 +222,10 @@ def main(argv: list[str] | None = None) -> int:
     )
 
     if args.format == "json":
-        text = json.dumps({"cells": cells, "matrix_sha256": matrix_sha256(args.matrix)}, indent=2) + "\n"
+        text = (
+            json.dumps({"cells": cells, "matrix_sha256": matrix_sha256(args.matrix)}, indent=2)
+            + "\n"
+        )
     elif args.format == "github-output":
         payload = json.dumps({"include": cells}, separators=(",", ":"))
         text = f"matrix={payload}\ncell_count={len(cells)}\n"
