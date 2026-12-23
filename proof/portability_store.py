@@ -13,6 +13,7 @@ from proof.cli_runner import run_caliper
 
 def produce(out_dir: Path, label: str) -> None:
     """Create a fresh Caliper project with 2 runs, a baseline, and a comparison."""
+    out_dir = out_dir.resolve()
     if out_dir.exists():
         shutil.rmtree(out_dir)
     out_dir.mkdir(parents=True)
