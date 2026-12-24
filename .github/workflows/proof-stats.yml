@@ -1,0 +1,80 @@
+name: Proof Stats Campaign (X6 Full)
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Git ref or SHA to test"
+        required: true
+        type: string
+        default: "proof/suite-frozen-v2"
+      mode:
+        description: "Stats mode (smoke, pilot, full)"
+        required: false
+        type: string
+        default: "full"
+
+permissions:
+  contents: read
+
+jobs:
+  stats:
+    name: "stats-${{ matrix.os }}-${{ inputs.mode || 'full' }}"
+    runs-on: ${{ matrix.runner_label }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: linux
+            runner_label: ubuntu-24.04
+          - os: windows
+            runner_label: windows-2025
+          - os: macos
+            runner_label: macos-15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install package and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install . pytest pyyaml
+
+      - name: Run statistical validation campaign
+        env:
+          PYTHONPATH: .
+          CALIPER_STATS_MODE: ${{ inputs.mode || 'full' }}
+          CALIPER_STATS_OUTPUT: stats.json
+        run: |
+          python -m pytest -p proof.plugin -o addopts="" tests/proof/stats/test_criteria.py -v
+
+      - name: Verify pre-registered criteria failures array
+        if: always()
+        shell: bash
+        run: |
+          if [ -f stats.json ]; then
+            python - <<'EOF'
+          import json
+          from pathlib import Path
+          p = Path("stats.json")
+          d = json.loads(p.read_text(encoding="utf-8"))
+          failures = (d.get("summary") or {}).get("failures", [])
+          d["ok"] = len(failures) == 0
+          p.write_text(json.dumps(d, indent=2), encoding="utf-8")
+          print(f"mode={d.get('mode')} ok={d['ok']} trials={len(d.get('trials', []))} failures={failures}")
+          raise SystemExit(0 if d["ok"] else 1)
+          EOF
+          fi
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: proof-stats-${{ matrix.os }}
+          path: stats.json
+          retention-days: 30
