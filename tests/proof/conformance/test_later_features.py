@@ -367,7 +367,7 @@ def test_extensions_t1_to_t5_cli_contracts(tmp_path: Path) -> None:
     )
     assert r_vc.exit_code == 0, r_vc.combined
 
-    # Tamper chain.hash -> must fail exit 5 (catches SAB-040)
+    # Tamper chain.hash -> must fail exit 5 with hash_mismatch (catches SAB-040)
     lines = orig_events.splitlines()
     obj = json.loads(lines[0])
     bad_hash_obj = json.loads(json.dumps(obj))
@@ -379,9 +379,12 @@ def test_extensions_t1_to_t5_cli_contracts(tmp_path: Path) -> None:
     r_bad_hash = run_caliper(
         ["--project", str(tmp_path), "history", "events", "--verify", "--json"], cwd=tmp_path
     )
-    assert r_bad_hash.exit_code == 5, f"Missed hash tamper: {r_bad_hash.combined}"
+    h_breaks = (r_bad_hash.data or {}).get("breaks", [])
+    assert r_bad_hash.exit_code == 5 and any(b.get("kind") == "hash_mismatch" for b in h_breaks), (
+        f"Missed exact kind=hash_mismatch: {r_bad_hash.combined}"
+    )
 
-    # Tamper chain.seq (keep valid hash impossible, verify seq break reported) (catches SAB-041)
+    # Tamper chain.seq -> must fail exit 5 with kind=seq_mismatch (catches SAB-041)
     bad_seq_obj = json.loads(json.dumps(obj))
     bad_seq_obj["chain"]["seq"] = 999
     events_path.write_text(
@@ -390,7 +393,10 @@ def test_extensions_t1_to_t5_cli_contracts(tmp_path: Path) -> None:
     r_bad_seq = run_caliper(
         ["--project", str(tmp_path), "history", "events", "--verify", "--json"], cwd=tmp_path
     )
-    assert r_bad_seq.exit_code == 5 and "seq" in r_bad_seq.combined.lower(), r_bad_seq.combined
+    s_breaks = (r_bad_seq.data or {}).get("breaks", [])
+    assert r_bad_seq.exit_code == 5 and any(b.get("kind") == "seq_mismatch" for b in s_breaks), (
+        f"Missed exact kind=seq_mismatch: {r_bad_seq.combined}"
+    )
     events_path.write_text(orig_events, encoding="utf-8")
 
 

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -112,6 +113,18 @@ def run_defect(defect: dict[str, Any], *, src_root: Path = ROOT) -> dict[str, An
             result["detail"] = (ins.stderr or ins.stdout)[-400:]
             return result
 
+        # Verify pytest & yaml are available in the isolated venv before running.
+        chk = subprocess.run(
+            [str(py), "-c", "import pytest, yaml"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if chk.returncode != 0:
+            result["status"] = "build_error"
+            result["detail"] = f"{note}; venv missing pytest/pyyaml: {chk.stderr[-200:]}"
+            return result
+
         expect_tests = list((defect.get("expect_red") or {}).get("tests", []))
         extra_args = list(defect.get("extra_pytest_args") or [])
         try:
@@ -137,7 +150,11 @@ def run_defect(defect: dict[str, Any], *, src_root: Path = ROOT) -> dict[str, An
                 timeout=120,
                 check=False,
             )
-            if proc.returncode == 1:
+            combined = proc.stdout + proc.stderr
+            has_real_fail = bool(
+                re.search(r"\b(?:FAILED|ERROR)\b|\d+\s+failed|\d+\s+error", combined)
+            )
+            if proc.returncode == 1 and has_real_fail:
                 result["status"] = "caught"
                 result["detail"] = f"{note}; pytest exit=1 (expected test failure)"
             elif proc.returncode == 0:
@@ -145,9 +162,7 @@ def run_defect(defect: dict[str, Any], *, src_root: Path = ROOT) -> dict[str, An
                 result["detail"] = f"{note}; all selected tests passed (SUITE HOLE)"
             else:
                 result["status"] = "build_error"
-                result["detail"] = (
-                    f"{note}; pytest exit={proc.returncode}: {(proc.stdout + proc.stderr)[-300:]}"
-                )
+                result["detail"] = f"{note}; pytest exit={proc.returncode}: {combined[-300:]}"
         except subprocess.TimeoutExpired:
             result["status"] = "timeout"
             result["detail"] = f"{note}; pytest timed out after 120s"
@@ -174,6 +189,14 @@ def main() -> int:
     args = parser.parse_args()
 
     defects = load_catalog(args.catalog)
+    host_os = (
+        "windows" if sys.platform == "win32" else ("macos" if sys.platform == "darwin" else "linux")
+    )
+    defects = [
+        d
+        for d in defects
+        if not d.get("os_scope") or host_os in [str(x).lower() for x in d["os_scope"]]
+    ]
     if args.ids:
         wanted = set(args.ids)
         defects = [d for d in defects if d["id"] in wanted]

@@ -310,6 +310,26 @@ def test_verdict_decision_table_and_policy_exit_matrix(tmp_path: Path) -> None:
     assert data_fe["results"][0]["verdict"] == "FAIL", data_fe
     assert code_fe == 4
 
+    # Zero baseline median rejected directly (catches SAB-009)
+    import subprocess
+    import sys
+
+    z_code, z_data = _compare(tmp_path, "run-zero-base", "run-fail", policy="fail")
+    assert z_data["results"][0]["verdict"] == "BLOCKED" and z_code == 7, (z_code, z_data)
+    z_sp = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            "from caliper.benchmarking.models import MetricDirection; "
+            "from caliper.regression.engine import compute_worsening_pct; "
+            "compute_worsening_pct(0.0, 100.0, MetricDirection.LOWER_IS_BETTER)",
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert z_sp.returncode != 0 and "baseline_median must be > 0" in z_sp.stderr, z_sp.stderr
+
     # Determinism: repeating compare produces identical verdict and worsening_pct
     _, d1 = _compare(tmp_path, "run-base", "run-fail", policy="warning")
     _, d2 = _compare(tmp_path, "run-base", "run-fail", policy="warning")

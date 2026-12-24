@@ -123,7 +123,9 @@ defects:
     tests:
     - tests/proof/conformance/test_se_verdicts_stats.py::test_verdict_decision_table_and_policy_exit_matrix
 - id: SAB-010
-  title: Stale-PID lock check disabled in FileLock
+  title: Stale-PID lock check disabled in FileLock (Windows branch)
+  os_scope:
+  - windows
   requirements:
   - F6
   - B12

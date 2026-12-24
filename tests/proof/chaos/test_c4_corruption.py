@@ -115,3 +115,7 @@ def test_c4_validate_reports_corruption_without_traceback(tmp_path: Path, mode: 
         assert rv.exit_code in (2, 5), (
             f"{mode}: expected exit 2 or 5, got {rv.exit_code}: {rv.combined}"
         )
+    if mode == "bad_utf8_summary":
+        assert "invalid utf-8" in rv.combined.lower(), (
+            f"bad_utf8_summary missed Invalid UTF-8 diagnostic: {rv.combined}"
+        )

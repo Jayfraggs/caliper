@@ -75,6 +75,17 @@ from caliper.safety.policy import (
 )
 
 pol = SafetyPolicy(SafetyConfig(allow_production_targets=False))
+prod_act = SafetyAction(
+    kind=ActionKind.PRODUCTION_TARGET, target="t", detail="d", is_production=True
+)
+prod_dec = pol.check(prod_act)
+assert prod_dec.outcome == DecisionOutcome.DENY, prod_dec
+try:
+    pol.enforce(prod_act, interactive=True, prompt_fn=lambda _: True)
+except SafetyBlockedError:
+    pass
+else:
+    raise SystemExit("DENY outcome was overridden interactively!")
 for kind, kwargs, exp in (
     (ActionKind.PRODUCTION_TARGET, {"is_production": True}, "blocked"),
     (ActionKind.DESTRUCTIVE_OPERATION, {}, "denied"),

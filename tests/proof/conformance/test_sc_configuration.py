@@ -98,17 +98,21 @@ def test_unknown_key_missing_file_and_future_schema_rejected(tmp_path: Path) -> 
     assert r_unk.exit_code == 2, f"Unknown key exit={r_unk.exit_code}: {r_unk.combined}"
     assert "unexpected_top_level_key" in r_unk.combined
 
-    # Future / downgrade schema_version
+    # Future / downgrade schema_version (catches SAB-035)
     data.pop("unexpected_top_level_key")
     data["schema_version"] = "9.9"
     _write_config(cfg_path, data)
     r_fut = run_caliper(["--project", str(tmp_path), "validate", "--json"], cwd=tmp_path)
-    assert r_fut.exit_code == 2, f"Future schema exit={r_fut.exit_code}: {r_fut.combined}"
+    assert r_fut.exit_code == 2 and "newer than supported" in r_fut.combined, (
+        f"Future schema exit={r_fut.exit_code}: {r_fut.combined}"
+    )
 
     # Empty config file (catches SAB-037)
     cfg_path.write_text("", encoding="utf-8")
     r_empty = run_caliper(["--project", str(tmp_path), "validate", "--json"], cwd=tmp_path)
-    assert r_empty.exit_code == 2, f"Empty config exit={r_empty.exit_code}: {r_empty.combined}"
+    assert r_empty.exit_code == 2 and "empty" in r_empty.combined.lower(), (
+        f"Empty config exit={r_empty.exit_code}: {r_empty.combined}"
+    )
 
     # Missing config file
     cfg_path.unlink()

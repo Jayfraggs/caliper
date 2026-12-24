@@ -135,25 +135,39 @@ def test_corrupt_record_and_truncated_jsonl_detected(tmp_path: Path) -> None:
         f"Expected exit 5 on tampered hash chain: {r_chain.exit_code} {r_chain.combined}"
     )
 
-    # Restore valid summary and events for SAB-031..033 checks
+    # Restore valid summary and events for SAB-029, SAB-031..033 checks
     events_path.write_text(orig_events, encoding="utf-8")
     summary_valid = json.loads(summary_path.read_text(encoding="utf-8"))
     summary_valid["status"] = "completed"
     summary_path.write_text(json.dumps(summary_valid, indent=2), encoding="utf-8")
 
-    # Future record schema_version rejected exit 5 (catches SAB-032)
+    # Corrupt JSON syntax in baseline record rejected with explicit Corrupt JSON error (SAB-029)
+    corrupt_b = tmp_path / ".caliper" / "baselines" / "base-corrupt.json"
+    corrupt_b.parent.mkdir(parents=True, exist_ok=True)
+    corrupt_b.write_text("{not valid json", encoding="utf-8")
+    r_corrupt = run_caliper(["--project", str(tmp_path), "validate", "--json"], cwd=tmp_path)
+    assert r_corrupt.exit_code == 5 and "corrupt json" in r_corrupt.combined.lower(), (
+        f"validate missed Corrupt JSON diagnostic: {r_corrupt.combined}"
+    )
+    corrupt_b.unlink()
+
+    # Future record schema_version rejected exit 5 with explicit message (catches SAB-032)
     fut = tmp_path / ".caliper" / "baselines" / "base-future.json"
     fut.parent.mkdir(parents=True, exist_ok=True)
     fut.write_text(json.dumps({"schema_version": "9.9", "id": "base-future"}), encoding="utf-8")
     r_fut = run_caliper(["--project", str(tmp_path), "validate", "--json"], cwd=tmp_path)
-    assert r_fut.exit_code == 5, f"validate missed future schema_version: {r_fut.combined}"
+    assert r_fut.exit_code == 5 and "newer than supported" in r_fut.combined, (
+        f"validate missed future schema_version message: {r_fut.combined}"
+    )
     fut.unlink()
 
-    # Orphaned raw benchmark directory rejected exit 5 (catches SAB-033)
+    # Orphaned raw benchmark directory rejected exit 5 with explicit message (catches SAB-033)
     orp = tmp_path / ".caliper" / "benchmarks" / "raw" / "run-orphan-000"
     orp.mkdir(parents=True, exist_ok=True)
     r_orp = run_caliper(["--project", str(tmp_path), "validate", "--json"], cwd=tmp_path)
-    assert r_orp.exit_code == 5, f"validate missed orphaned raw dir: {r_orp.combined}"
+    assert r_orp.exit_code == 5 and "orphaned raw sample directory" in r_orp.combined, (
+        f"validate missed orphaned raw dir: {r_orp.combined}"
+    )
     orp.rmdir()
 
     # Exclusive JSON overwrite refused (catches SAB-031)

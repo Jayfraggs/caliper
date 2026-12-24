@@ -47,6 +47,33 @@ def test_c2_stale_dead_pid_lock_is_reclaimed(tmp_path: Path) -> None:
         ],
         cwd=tmp_path,
     )
+    if sys.platform == "win32":
+        import subprocess
+
+        w_script = (
+            "import json, os, tempfile\n"
+            "from pathlib import Path\n"
+            "import caliper.storage.locking as lk\n"
+            "with tempfile.TemporaryDirectory() as td:\n"
+            "    lp = Path(td) / 'run.lock'\n"
+            "    lp.write_text(json.dumps({'pid': 999999}), encoding='utf-8')\n"
+            "    stale_id = (lp.stat().st_dev, lp.stat().st_ino)\n"
+            "    orig = lk._try_lock_fd\n"
+            "    def fake(fd):\n"
+            "        st = os.fstat(fd)\n"
+            "        if (st.st_dev, st.st_ino) == stale_id:\n"
+            "            raise BlockingIOError('stale locked')\n"
+            "        return orig(fd)\n"
+            "    lk._try_lock_fd = fake\n"
+            "    fl = lk.FileLock(lp, timeout_seconds=1.0, poll_interval=0.05)\n"
+            "    with fl:\n"
+            "        pass\n"
+            "    print('WIN_STALE_OK')\n"
+        )
+        sp = subprocess.run(
+            [sys.executable, "-c", w_script], capture_output=True, text=True, check=False
+        )
+        assert sp.returncode == 0 and "WIN_STALE_OK" in sp.stdout, f"{sp.stdout}\n{sp.stderr}"
     r = run_caliper(
         [
             "--project",

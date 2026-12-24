@@ -40,11 +40,11 @@ def _help_commands(stdout: str) -> set[str]:
     in_rich = False
     in_plain = False
     for line in _ANSI_RE.sub("", stdout).splitlines():
-        if "Commands" in line and ("╭" in line or "─" in line):
+        if "Commands" in line and any(ch in line for ch in ("╭", "─", "+", "\ufffd")):
             in_rich = True
             in_plain = False
             continue
-        if in_rich and ("╰" in line or "───" in line):
+        if in_rich and ("╰" in line or "───" in line or line.strip().startswith(("+", "└"))):
             in_rich = False
             continue
         if line.strip() == "Commands:":
