@@ -1,0 +1,662 @@
+{
+  "schema_version": "1.0",
+  "cells": [
+    {
+      "cell_id": "macos-arm64--cpp--py3.12",
+      "os": "macos",
+      "arch": "arm64",
+      "runner_label": "macos-15",
+      "runner_image_version": "20261215.0602.1",
+      "language": "cpp",
+      "python": "3.12.10",
+      "total": 16,
+      "counts": {
+        "expected-unsupported": 1,
+        "not-applicable": 1,
+        "pass": 14
+      },
+      "tool_versions": {
+        "cmake": "4.5.1",
+        "clang": "17.0.0"
+      },
+      "passed": true
+    },
+    {
+      "cell_id": "macos-arm64--csharp--py3.12",
+      "os": "macos",
+      "arch": "arm64",
+      "runner_label": "macos-15",
+      "runner_image_version": "20261215.0602.1",
+      "language": "csharp",
+      "python": "3.12.10",
+      "total": 16,
+      "counts": {
+        "expected-unsupported": 1,
+        "not-applicable": 1,
+        "pass": 14
+      },
+      "tool_versions": {
+        "dotnet": "11.0.101"
+      },
+      "passed": true
+    },
+    {
+      "cell_id": "macos-arm64--go--py3.12",
+      "os": "macos",
+      "arch": "arm64",
+      "runner_label": "macos-15",
+      "runner_image_version": "20261215.0602.1",
+      "language": "go",
+      "python": "3.12.10",
+      "total": 16,
+      "counts": {
+        "expected-unsupported": 1,
+        "not-applicable": 1,
+        "pass": 14
+      },
+      "tool_versions": {
+        "go": "1.24.13"
+      },
+      "passed": true
+    },
+    {
+      "cell_id": "macos-arm64--java--py3.12",
+      "os": "macos",
+      "arch": "arm64",
+      "runner_label": "macos-15",
+      "runner_image_version": "20261215.0602.1",
+      "language": "java",
+      "python": "3.12.10",
+      "total": 16,
+      "counts": {
+        "expected-unsupported": 1,
+        "not-applicable": 1,
+        "pass": 14
+      },
+      "tool_versions": {
+        "java": "21.0.13",
+        "javac": "21.0.13"
+      },
+      "passed": true
+    },
+    {
+      "cell_id": "macos-arm64--javascript--py3.12",
+      "os": "macos",
+      "arch": "arm64",
+      "runner_label": "macos-15",
+      "runner_image_version": "20261215.0602.1",
+      "language": "javascript",
+      "python": "3.12.10",
+      "total": 16,
+      "counts": {
+        "pass": 16
+      },
+      "tool_versions": {
+        "node": "22.24.0",
+        "npm": "10.9.9"
+      },
+      "passed": true
+    },
+    {
+      "cell_id": "macos-arm64--python--py3.11",
+      "os": "macos",
+      "arch": "arm64",
+      "runner_label": "macos-15",
+      "runner_image_version": "20261215.0602.1",
+      "language": "python",
+      "python": "3.11.9",
+      "total": 72,
+      "counts": {
+        "not-applicable": 44,
+        "pass": 28
+      },
+      "tool_versions": {
+        "python": "3.11.9"
+      },
+      "passed": true
+    },
+    {
+      "cell_id": "macos-arm64--python--py3.12",
+      "os": "macos",
+      "arch": "arm64",
+      "runner_label": "macos-15",
+      "runner_image_version": "20261215.0602.1",
+      "language": "python",
+      "python": "3.12.10",
+      "total": 179,
+      "counts": {
+        "expected-unsupported": 1,
+        "not-applicable": 46,
+        "pass": 132
+      },
+      "tool_versions": {
+        "python": "3.12.10"
+      },
+      "passed": true
+    },
+    {
+      "cell_id": "macos-arm64--python--py3.13",
+      "os": "macos",
+      "arch": "arm64",
+      "runner_label": "macos-15",
+      "runner_image_version": "20261215.0602.1",
+      "language": "python",
+      "python": "3.13.17",
+      "total": 72,
+      "counts": {
+        "not-applicable": 44,
+        "pass": 28
+      },
+      "tool_versions": {
+        "python": "3.13.17"
+      },
+      "passed": true
+    },
+    {
+      "cell_id": "macos-arm64--rust--py3.12",
+      "os": "macos",
+      "arch": "arm64",
+      "runner_label": "macos-15",
+      "runner_image_version": "20261215.0602.1",
+      "language": "rust",
+      "python": "3.12.10",
+      "total": 16,
+      "counts": {
+        "expected-unsupported": 1,
+        "not-applicable": 1,
+        "pass": 14
+      },
+      "tool_versions": {
+        "cargo": "1.101.0",
+        "rustc": "1.101.0"
+      },
+      "passed": true
+    },
+    {
+      "cell_id": "macos-arm64--typescript--py3.12",
+      "os": "macos",
+      "arch": "arm64",
+      "runner_label": "macos-15",
+      "runner_image_version": "20261215.0602.1",
+      "language": "typescript",
+      "python": "3.12.10",
+      "total": 16,
+      "counts": {
+        "expected-unsupported": 1,
+        "not-applicable": 1,
+        "pass": 14
+      },
+      "tool_versions": {
+        "node": "22.24.0",
+        "npm": "10.9.9"
+      },
+      "passed": true
+    },
+    {
+      "cell_id": "macos-intel--python--py3.12",
+      "os": "macos",
+      "arch": "x64",
+      "runner_label": "macos-15-intel",
+      "runner_image_version": "20261215.0925.1",
+      "language": "python",
+      "python": "3.12.10",
+      "total": 3,
+      "counts": {
+        "pass": 3
+      },
+      "tool_versions": {
+        "python": "3.12.10"
+      },
+      "passed": true
+    },
+    {
+      "cell_id": "ubuntu-arm64--python--py3.12",
+      "os": "linux",
+      "arch": "arm64",
+      "runner_label": "ubuntu-24.04-arm",
+      "runner_image_version": "20261213.212.1",
+      "language": "python",
+      "python": "3.12.16",
+      "total": 3,
+      "counts": {
+        "pass": 3
+      },
+      "tool_versions": {
+        "python": "3.12.16"
+      },
+      "passed": true
+    },
+    {
+      "cell_id": "ubuntu-latest-canary--python--py3.12",
+      "os": "linux",
+      "arch": "x64",
+      "runner_label": "ubuntu-latest",
+      "runner_image_version": "20261214.36.1",
+      "language": "python",
+      "python": "3.12.16",
+      "total": 3,
+      "counts": {
+        "pass": 3
+      },
+      "tool_versions": {
+        "python": "3.12.16"
+      },
+      "passed": true
+    },
+    {
+      "cell_id": "ubuntu-x64--cpp--py3.12",
+      "os": "linux",
+      "arch": "x64",
+      "runner_label": "ubuntu-24.04",
+      "runner_image_version": "20261129.29.1",
+      "language": "cpp",
+      "python": "3.12.16",
+      "total": 16,
+      "counts": {
+        "expected-unsupported": 1,
+        "not-applicable": 1,
+        "pass": 14
+      },
+      "tool_versions": {
+        "cmake": "3.31.6",
+        "gcc": "13.3.0"
+      },
+      "passed": true
+    },
+    {
+      "cell_id": "ubuntu-x64--csharp--py3.12",
+      "os": "linux",
+      "arch": "x64",
+      "runner_label": "ubuntu-24.04",
+      "runner_image_version": "20261129.29.1",
+      "language": "csharp",
+      "python": "3.12.16",
+      "total": 16,
+      "counts": {
+        "expected-unsupported": 1,
+        "not-applicable": 1,
+        "pass": 14
+      },
+      "tool_versions": {
+        "dotnet": "11.0.100"
+      },
+      "passed": true
+    },
+    {
+      "cell_id": "ubuntu-x64--go--py3.12",
+      "os": "linux",
+      "arch": "x64",
+      "runner_label": "ubuntu-24.04",
+      "runner_image_version": "20261129.29.1",
+      "language": "go",
+      "python": "3.12.16",
+      "total": 16,
+      "counts": {
+        "expected-unsupported": 1,
+        "not-applicable": 1,
+        "pass": 14
+      },
+      "tool_versions": {
+        "go": "1.24.13"
+      },
+      "passed": true
+    },
+    {
+      "cell_id": "ubuntu-x64--java--py3.12",
+      "os": "linux",
+      "arch": "x64",
+      "runner_label": "ubuntu-24.04",
+      "runner_image_version": "20261129.29.1",
+      "language": "java",
+      "python": "3.12.16",
+      "total": 16,
+      "counts": {
+        "expected-unsupported": 1,
+        "not-applicable": 1,
+        "pass": 14
+      },
+      "tool_versions": {
+        "java": "21.0.13",
+        "javac": "21.0.13"
+      },
+      "passed": true
+    },
+    {
+      "cell_id": "ubuntu-x64--javascript--py3.12",
+      "os": "linux",
+      "arch": "x64",
+      "runner_label": "ubuntu-24.04",
+      "runner_image_version": "20261129.29.1",
+      "language": "javascript",
+      "python": "3.12.16",
+      "total": 16,
+      "counts": {
+        "pass": 16
+      },
+      "tool_versions": {
+        "node": "22.23.5",
+        "npm": "10.9.9"
+      },
+      "passed": true
+    },
+    {
+      "cell_id": "ubuntu-x64--python--py3.11",
+      "os": "linux",
+      "arch": "x64",
+      "runner_label": "ubuntu-24.04",
+      "runner_image_version": "20261129.29.1",
+      "language": "python",
+      "python": "3.11.18",
+      "total": 72,
+      "counts": {
+        "not-applicable": 45,
+        "pass": 27
+      },
+      "tool_versions": {
+        "python": "3.11.18"
+      },
+      "passed": true
+    },
+    {
+      "cell_id": "ubuntu-x64--python--py3.12",
+      "os": "linux",
+      "arch": "x64",
+      "runner_label": "ubuntu-24.04",
+      "runner_image_version": "20261129.29.1",
+      "language": "python",
+      "python": "3.12.16",
+      "total": 183,
+      "counts": {
+        "expected-unsupported": 1,
+        "not-applicable": 47,
+        "pass": 135
+      },
+      "tool_versions": {
+        "python": "3.12.16"
+      },
+      "passed": true
+    },
+    {
+      "cell_id": "ubuntu-x64--python--py3.13",
+      "os": "linux",
+      "arch": "x64",
+      "runner_label": "ubuntu-24.04",
+      "runner_image_version": "20261129.29.1",
+      "language": "python",
+      "python": "3.13.18",
+      "total": 72,
+      "counts": {
+        "not-applicable": 45,
+        "pass": 27
+      },
+      "tool_versions": {
+        "python": "3.13.18"
+      },
+      "passed": true
+    },
+    {
+      "cell_id": "ubuntu-x64--rust--py3.12",
+      "os": "linux",
+      "arch": "x64",
+      "runner_label": "ubuntu-24.04",
+      "runner_image_version": "20261129.29.1",
+      "language": "rust",
+      "python": "3.12.16",
+      "total": 16,
+      "counts": {
+        "expected-unsupported": 1,
+        "not-applicable": 1,
+        "pass": 14
+      },
+      "tool_versions": {
+        "cargo": "1.101.0",
+        "rustc": "1.101.0"
+      },
+      "passed": true
+    },
+    {
+      "cell_id": "ubuntu-x64--typescript--py3.12",
+      "os": "linux",
+      "arch": "x64",
+      "runner_label": "ubuntu-24.04",
+      "runner_image_version": "20261129.29.1",
+      "language": "typescript",
+      "python": "3.12.16",
+      "total": 16,
+      "counts": {
+        "expected-unsupported": 1,
+        "not-applicable": 1,
+        "pass": 14
+      },
+      "tool_versions": {
+        "node": "22.23.5",
+        "npm": "10.9.9"
+      },
+      "passed": true
+    },
+    {
+      "cell_id": "windows-arm64--python--py3.12",
+      "os": "windows",
+      "arch": "arm64",
+      "runner_label": "windows-11-arm",
+      "runner_image_version": "20261213.244.1",
+      "language": "python",
+      "python": "3.12.10",
+      "total": 3,
+      "counts": {
+        "pass": 3
+      },
+      "tool_versions": {
+        "python": "3.12.10"
+      },
+      "passed": true
+    },
+    {
+      "cell_id": "windows-latest-canary--python--py3.12",
+      "os": "windows",
+      "arch": "x64",
+      "runner_label": "windows-latest",
+      "runner_image_version": "20261213.340.1",
+      "language": "python",
+      "python": "3.12.10",
+      "total": 3,
+      "counts": {
+        "pass": 3
+      },
+      "tool_versions": {
+        "python": "3.12.10"
+      },
+      "passed": true
+    },
+    {
+      "cell_id": "windows-x64--cpp--py3.12",
+      "os": "windows",
+      "arch": "x64",
+      "runner_label": "windows-2025",
+      "runner_image_version": "20261213.340.1",
+      "language": "cpp",
+      "python": "3.12.10",
+      "total": 16,
+      "counts": {
+        "expected-unsupported": 1,
+        "not-applicable": 1,
+        "pass": 14
+      },
+      "tool_versions": {
+        "cmake": "4.5.0"
+      },
+      "passed": true
+    },
+    {
+      "cell_id": "windows-x64--csharp--py3.12",
+      "os": "windows",
+      "arch": "x64",
+      "runner_label": "windows-2025",
+      "runner_image_version": "20261213.340.1",
+      "language": "csharp",
+      "python": "3.12.10",
+      "total": 16,
+      "counts": {
+        "expected-unsupported": 1,
+        "not-applicable": 1,
+        "pass": 14
+      },
+      "tool_versions": {
+        "dotnet": "11.0.101"
+      },
+      "passed": true
+    },
+    {
+      "cell_id": "windows-x64--go--py3.12",
+      "os": "windows",
+      "arch": "x64",
+      "runner_label": "windows-2025",
+      "runner_image_version": "20261213.340.1",
+      "language": "go",
+      "python": "3.12.10",
+      "total": 16,
+      "counts": {
+        "expected-unsupported": 1,
+        "not-applicable": 1,
+        "pass": 14
+      },
+      "tool_versions": {
+        "go": "1.24.13"
+      },
+      "passed": true
+    },
+    {
+      "cell_id": "windows-x64--java--py3.12",
+      "os": "windows",
+      "arch": "x64",
+      "runner_label": "windows-2025",
+      "runner_image_version": "20261213.340.1",
+      "language": "java",
+      "python": "3.12.10",
+      "total": 16,
+      "counts": {
+        "expected-unsupported": 1,
+        "not-applicable": 1,
+        "pass": 14
+      },
+      "tool_versions": {
+        "java": "21.0.13",
+        "javac": "21.0.13"
+      },
+      "passed": true
+    },
+    {
+      "cell_id": "windows-x64--javascript--py3.12",
+      "os": "windows",
+      "arch": "x64",
+      "runner_label": "windows-2025",
+      "runner_image_version": "20261213.340.1",
+      "language": "javascript",
+      "python": "3.12.10",
+      "total": 16,
+      "counts": {
+        "pass": 16
+      },
+      "tool_versions": {
+        "node": "22.24.0",
+        "npm": "10.9.9"
+      },
+      "passed": true
+    },
+    {
+      "cell_id": "windows-x64--python--py3.11",
+      "os": "windows",
+      "arch": "x64",
+      "runner_label": "windows-2025",
+      "runner_image_version": "20261213.340.1",
+      "language": "python",
+      "python": "3.11.9",
+      "total": 72,
+      "counts": {
+        "not-applicable": 45,
+        "pass": 27
+      },
+      "tool_versions": {
+        "python": "3.11.9"
+      },
+      "passed": true
+    },
+    {
+      "cell_id": "windows-x64--python--py3.12",
+      "os": "windows",
+      "arch": "x64",
+      "runner_label": "windows-2025",
+      "runner_image_version": "20261213.340.1",
+      "language": "python",
+      "python": "3.12.10",
+      "total": 179,
+      "counts": {
+        "expected-unsupported": 1,
+        "not-applicable": 48,
+        "pass": 130
+      },
+      "tool_versions": {
+        "python": "3.12.10"
+      },
+      "passed": true
+    },
+    {
+      "cell_id": "windows-x64--python--py3.13",
+      "os": "windows",
+      "arch": "x64",
+      "runner_label": "windows-2025",
+      "runner_image_version": "20261213.340.1",
+      "language": "python",
+      "python": "3.13.17",
+      "total": 72,
+      "counts": {
+        "not-applicable": 45,
+        "pass": 27
+      },
+      "tool_versions": {
+        "python": "3.13.17"
+      },
+      "passed": true
+    },
+    {
+      "cell_id": "windows-x64--rust--py3.12",
+      "os": "windows",
+      "arch": "x64",
+      "runner_label": "windows-2025",
+      "runner_image_version": "20261213.340.1",
+      "language": "rust",
+      "python": "3.12.10",
+      "total": 16,
+      "counts": {
+        "expected-unsupported": 1,
+        "not-applicable": 1,
+        "pass": 14
+      },
+      "tool_versions": {
+        "cargo": "1.101.0",
+        "rustc": "1.101.0"
+      },
+      "passed": true
+    },
+    {
+      "cell_id": "windows-x64--typescript--py3.12",
+      "os": "windows",
+      "arch": "x64",
+      "runner_label": "windows-2025",
+      "runner_image_version": "20261213.340.1",
+      "language": "typescript",
+      "python": "3.12.10",
+      "total": 16,
+      "counts": {
+        "expected-unsupported": 1,
+        "not-applicable": 1,
+        "pass": 14
+      },
+      "tool_versions": {
+        "node": "22.24.0",
+        "npm": "10.9.9"
+      },
+      "passed": true
+    }
+  ]
+}
