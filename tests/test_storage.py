@@ -117,8 +117,9 @@ def test_lock_timeout_and_stale_lock_cleanup(tmp_path: Path) -> None:
     # Stale lock with impossible/dead PID
     lock_path.write_text(json.dumps({"pid": 99999999}), encoding="utf-8")
     with FileLock(lock_path, timeout_seconds=0.5):
-        data = json.loads(lock_path.read_text(encoding="utf-8"))
-        assert data["pid"] == os.getpid()
+        pass
+    data = json.loads(lock_path.read_text(encoding="utf-8"))
+    assert data["pid"] == os.getpid()
 
     # Active lock held by another process -> timeout
     ctx = multiprocessing.get_context("spawn")

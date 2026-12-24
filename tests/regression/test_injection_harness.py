@@ -197,9 +197,9 @@ def test_real_timing_busy_loop_regression_injection() -> None:
         return samples
 
     # Warmup
-    busy_work(10_000)
-    base = measure(100_000)
-    cand = measure(200_000)
+    busy_work(25_000)
+    base = measure(250_000)
+    cand = measure(500_000)
 
     budget = PerformanceBudget(
         benchmark="harness-bench",

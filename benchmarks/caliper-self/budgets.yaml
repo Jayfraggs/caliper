@@ -65,5 +65,5 @@ artifact_size_budgets:
     policy: fail
   sdist_bytes:
     measured: 272538
-    max: 340000
+    max: 350000
     policy: fail

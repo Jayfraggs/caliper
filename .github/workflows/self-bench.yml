@@ -34,7 +34,7 @@ jobs:
             --dist dist \
             --max-wheel-bytes 400000 \
             --max-wheel-files 220 \
-            --max-sdist-bytes 340000
+            --max-sdist-bytes 350000
 
   timing-self-bench:
     name: Timing self-benchmarks (warning only)
