@@ -24,7 +24,10 @@ PRIVACY_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
     ("github_token", re.compile(r"\b(?:ghp|gho|ghs|ghr)_[A-Za-z0-9]{20,}\b")),
     ("github_pat", re.compile(r"\bgithub_pat_[A-Za-z0-9_]{20,}\b")),
     ("aws_key", re.compile(r"\bAKIA[0-9A-Z]{16}\b")),
-    ("email_address", re.compile(r"\b[a-zA-Z0-9._%+-]+@(?!example\.invalid\b)[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}\b")),
+    (
+        "email_address",
+        re.compile(r"\b[a-zA-Z0-9._%+-]+@(?!example\.invalid\b)[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}\b"),
+    ),
     ("runner_workspace", re.compile(r"/home/runner/work/")),
 ]
 
@@ -273,7 +276,11 @@ def evaluate_gate(
 
     # Rule 6: Surface coverage
     if surface_all_covered is False:
-        _fail(6, "surface_coverage", "One or more documented CLI/config/adapter surfaces lack passing proof")
+        _fail(
+            6,
+            "surface_coverage",
+            "One or more documented CLI/config/adapter surfaces lack passing proof",
+        )
     else:
         res.passed_rules.append("6:surface_coverage")
 
@@ -297,11 +304,17 @@ def evaluate_gate(
     ba_errs: list[str] = []
     if before_dir is not None and (before_dir / "dataset.json").is_file() and run_dirs:
         b_ds = _load_json(before_dir / "dataset.json")
-        b_suite = {str(r.get("suite_sha", "")) for r in b_ds.get("records", []) if r.get("suite_sha")}
+        b_suite = {
+            str(r.get("suite_sha", "")) for r in b_ds.get("records", []) if r.get("suite_sha")
+        }
         if suite_shas and b_suite and b_suite != suite_shas:
-            ba_errs.append(f"Suite SHA mismatch: BEFORE={sorted(b_suite)} AFTER={sorted(suite_shas)}")
+            ba_errs.append(
+                f"Suite SHA mismatch: BEFORE={sorted(b_suite)} AFTER={sorted(suite_shas)}"
+            )
         b_reds = sum(
-            1 for r in b_ds.get("records", []) if str(r.get("status", "")) in ("fail", "failed", "error")
+            1
+            for r in b_ds.get("records", [])
+            if str(r.get("status", "")) in ("fail", "failed", "error")
         )
         if b_reds == 0:
             ba_errs.append("No BEFORE failures recorded (no before evidence)")
@@ -323,7 +336,12 @@ def evaluate_gate(
     # Rule 10: Provenance via GitHub API
     if check_github_api:
         run_ids = sorted(
-            {str(r.get("run", "")) for ds in after_datasets for r in ds.get("records", []) if r.get("run")}
+            {
+                str(r.get("run", ""))
+                for ds in after_datasets
+                for r in ds.get("records", [])
+                if r.get("run")
+            }
         )
         prov_errs: list[str] = []
         for rid in run_ids:
@@ -346,7 +364,9 @@ def evaluate_gate(
         else:
             res.passed_rules.append("10:provenance")
     else:
-        _fail(10, "provenance", "GitHub API provenance verification not run (pass --check-github-api)")
+        _fail(
+            10, "provenance", "GitHub API provenance verification not run (pass --check-github-api)"
+        )
 
     # Rule 11: Freshness
     if check_git and prod_shas:
@@ -375,7 +395,11 @@ def evaluate_gate(
         if proc.returncode != 0:
             _fail(11, "freshness", f"git diff failed against {target_sha}")
         elif changed:
-            _fail(11, "freshness", f"Code/suite changed since dataset SHA {target_sha[:7]}: {changed[:5]}")
+            _fail(
+                11,
+                "freshness",
+                f"Code/suite changed since dataset SHA {target_sha[:7]}: {changed[:5]}",
+            )
         else:
             res.passed_rules.append("11:freshness")
     else:
@@ -391,7 +415,9 @@ def evaluate_gate(
     for rd in run_dirs:
         dp = rd / "dataset.json"
         if dp.is_file():
-            priv_errs.extend(scan_privacy(dp.read_text(encoding="utf-8", errors="replace"), str(dp)))
+            priv_errs.extend(
+                scan_privacy(dp.read_text(encoding="utf-8", errors="replace"), str(dp))
+            )
     if priv_errs:
         _fail(12, "privacy", f"{len(priv_errs)} privacy/external hit(s); first: {priv_errs[0]}")
     else:

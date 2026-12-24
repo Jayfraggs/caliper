@@ -31,7 +31,8 @@ nav a:hover { background: var(--card); }
 .card { background: var(--card); border-radius: 10px; padding: 1rem; margin: 0.75rem 0; }
 .kpi { font-size: 1.8rem; font-weight: 700; }
 .ok { color: var(--green); } .bad { color: var(--red); } .warn { color: var(--amber); }
-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; overflow-x: auto; display: block; }
+table { width: 100%; border-collapse: collapse; font-size: 0.9rem;
+        overflow-x: auto; display: block; }
 th, td { text-align: left; padding: 0.45rem 0.6rem; border-bottom: 1px solid #334155; }
 th { color: var(--muted); }
 code { background: #0b1220; padding: 0.1rem 0.35rem; border-radius: 4px; font-size: 0.85rem; }
@@ -60,9 +61,7 @@ def _page(title: str, body: str, *, preview: bool, footer_hash: str) -> str:
         if preview
         else ""
     )
-    nav_links = "".join(
-        f'<a href="{href}">{html.escape(label)}</a>' for href, label in PAGES
-    )
+    nav_links = "".join(f'<a href="{href}">{html.escape(label)}</a>' for href, label in PAGES)
     return (
         "<!DOCTYPE html>\n"
         '<html lang="en">\n<head>\n<meta charset="utf-8">\n'
@@ -103,7 +102,9 @@ def build_site(
     after_run = after_dir / "run-1" if (after_dir / "run-1").is_dir() else after_dir
     before_ds = json.loads((before_dir / "dataset.json").read_text(encoding="utf-8"))
     after_ds = json.loads((after_run / "dataset.json").read_text(encoding="utf-8"))
-    comp = json.loads(comparison_path.read_text(encoding="utf-8")) if comparison_path.is_file() else {}
+    comp = (
+        json.loads(comparison_path.read_text(encoding="utf-8")) if comparison_path.is_file() else {}
+    )
     manifest = json.loads((after_run / "manifest.json").read_text(encoding="utf-8"))
     ds_hash = str(manifest.get("files", {}).get("dataset.json", "unknown"))[:12]
 
@@ -148,9 +149,10 @@ def build_site(
         f"</section>"
         f'<section class="card"><h2>What this proves (and does not)</h2>'
         f"<p>Product <code>{html.escape(prod_sha)}</code> tested against frozen suite "
-        f"<code>{html.escape(suite_sha)}</code> on Ubuntu, macOS, and Windows GitHub-hosted runners. "
-        f"This verifies CLI behavior, storage integrity, cross-OS portability, and bug fixes against "
-        f"real language fixtures. It does <strong>not</strong> prove production load behavior, "
+        f"<code>{html.escape(suite_sha)}</code> on Ubuntu, macOS, and Windows "
+        f"GitHub-hosted runners. This verifies CLI behavior, storage integrity, "
+        f"cross-OS portability, and bug fixes against real language fixtures. "
+        f"It does <strong>not</strong> prove production load behavior, "
         f"real external coding-agent transcripts, Windows ARM, or GPU workloads.</p>"
         f"{area_bars}</section>",
     )
@@ -230,7 +232,8 @@ def build_site(
         '<section class="card"><h2>Chaos, Sabotage & Portability</h2>'
         f"<p>Chaos area: <strong>{ch['pass']}</strong> pass / "
         f"<strong>{ch['fail'] + ch['error']}</strong> fail.</p>"
-        "<p>Sabotage and cross-OS portability results are archived under <code>docs/progress/reports/</code>.</p></section>",
+        "<p>Sabotage and cross-OS portability results are archived under "
+        "<code>docs/progress/reports/</code>.</p></section>",
     )
 
     # 8. Platform
@@ -250,7 +253,8 @@ def build_site(
         "canary.html",
         "Drift Canaries",
         '<section class="card"><h2>Drift Canaries (Informational)</h2>'
-        f"<p>Canary: <strong>{ca['pass']}</strong> pass | Corpus: <strong>{co['pass']}</strong> pass.</p></section>",
+        f"<p>Canary: <strong>{ca['pass']}</strong> pass | "
+        f"Corpus: <strong>{co['pass']}</strong> pass.</p></section>",
     )
 
     # 10. Methodology & Limits (Rule 13 honesty page)
@@ -259,10 +263,15 @@ def build_site(
         "Methodology & Limits",
         '<section class="card"><h2>Methodology &amp; Honest Limits</h2>'
         "<ul>"
-        "<li>Shared GitHub-hosted runners exhibit CPU jitter; timing results reflect CI conditions.</li>"
-        "<li><strong>Not proven:</strong> live external coding-agent sessions, Windows ARM hardware, GPU workloads, long-term production use, and <code>not-implemented</code> features.</li>"
-        "<li><code>expected-unsupported</code> indicates a platform/tool constraint verified to degrade gracefully.</li>"
-        "<li><code>not-applicable</code> indicates a test scoped outside that cell's OS or language.</li>"
+        "<li>Shared GitHub-hosted runners exhibit CPU jitter; "
+        "timing results reflect CI conditions.</li>"
+        "<li><strong>Not proven:</strong> live external coding-agent sessions, "
+        "Windows ARM hardware, GPU workloads, long-term production use, and "
+        "<code>not-implemented</code> features.</li>"
+        "<li><code>expected-unsupported</code> indicates a platform/tool "
+        "constraint verified to degrade gracefully.</li>"
+        "<li><code>not-applicable</code> indicates a test scoped outside "
+        "that cell's OS or language.</li>"
         "</ul></section>",
     )
 
@@ -273,10 +282,13 @@ def build_site(
         '<section class="card"><h2>Reproduce &amp; Verify</h2>'
         "<pre><code>gh workflow run proof-matrix.yml -f product_ref=proof/x10 "
         "-f suite_ref=proof/suite-frozen -f dataset_label=after-1</code></pre>"
-        "<p>Verify SHA-256 hashes against <code>manifest.json</code> inside every committed dataset directory.</p></section>",
+        "<p>Verify SHA-256 hashes against <code>manifest.json</code> inside "
+        "every committed dataset directory.</p></section>",
     )
 
     # 12. Provenance
+    before_url = html.escape(str(comp.get("before_run_url", "")))
+    after_url = html.escape(str(comp.get("after_run_url", "")))
     _write(
         "provenance.html",
         "Provenance",
@@ -284,8 +296,8 @@ def build_site(
         f"<ul><li>Product SHA: <code>{html.escape(prod_sha)}</code></li>"
         f"<li>Suite SHA: <code>{html.escape(suite_sha)}</code></li>"
         f"<li>AFTER dataset hash: <code>{html.escape(ds_hash)}</code></li>"
-        f'<li>BEFORE run: <a href="{html.escape(str(comp.get("before_run_url", "")))}">GitHub Actions</a></li>'
-        f'<li>AFTER run 1: <a href="{html.escape(str(comp.get("after_run_url", "")))}">GitHub Actions</a></li>'
+        f'<li>BEFORE run: <a href="{before_url}">GitHub Actions</a></li>'
+        f'<li>AFTER run 1: <a href="{after_url}">GitHub Actions</a></li>'
         "</ul></section>",
     )
 
