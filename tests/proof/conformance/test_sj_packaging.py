@@ -12,8 +12,6 @@ from pathlib import Path
 
 import pytest
 
-from proof.helpers import assert_expected_unsupported
-
 ROOT = Path(__file__).resolve().parents[3]
 
 
@@ -21,14 +19,10 @@ ROOT = Path(__file__).resolve().parents[3]
 @pytest.mark.os_scope
 @pytest.mark.requirement("Q6")
 def test_wheel_and_sdist_contents_and_metadata(tmp_path: Path) -> None:
-    if importlib.util.find_spec("build") is None:
-        assert_expected_unsupported(
-            capability="build",
-            observed_status="missing_dependency",
-            expected_statuses=("missing_dependency",),
-            reason="Python `build` frontend is not installed in this environment",
-        )
-        return
+    assert importlib.util.find_spec("build") is not None, (
+        "Test tooling missing: install `build` in proof test venv "
+        "(never mark expected-unsupported)."
+    )
     outdir = tmp_path / "dist"
     outdir.mkdir()
     proc = subprocess.run(

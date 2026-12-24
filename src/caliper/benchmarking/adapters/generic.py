@@ -32,6 +32,17 @@ def parse_caliper_protocol_jsonl(stdout: str) -> ParsedAdapterOutput | None:
             continue
         if obj.get("caliper_protocol") == 1:
             saw_header = True
+            if "metric" in obj and isinstance(obj.get("samples"), list):
+                name = str(obj["metric"])
+                unit = str(obj.get("unit", "ms"))
+                series = metrics.setdefault(
+                    name,
+                    MetricSeries(
+                        unit=unit, samples=[], warmup_samples=[], clock="caliper_protocol_1"
+                    ),
+                )
+                for raw_val in obj["samples"]:
+                    series.samples.append(float(raw_val))
             continue
         if saw_header and "metric" in obj and "value" in obj:
             name = str(obj["metric"])

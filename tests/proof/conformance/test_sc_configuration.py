@@ -121,16 +121,40 @@ def test_historical_config_schema_migration_with_backup(tmp_path: Path, version:
     src = CONFIG_FIXTURES / f"v{version.replace('.', '_')}.yaml"
     assert src.is_file(), f"Missing archived config fixture {src}"
     shutil.copy2(src, cfg_path)
+    orig_text = cfg_path.read_text(encoding="utf-8")
 
-    r1 = run_caliper(["--project", str(tmp_path), "validate", "--json"], cwd=tmp_path)
-    assert r1.exit_code == 0, f"Migrating config {version} failed ({r1.exit_code}): {r1.combined}"
+    # validate stays strictly read-only (decision X3-2)
+    r_val_before = run_caliper(["--project", str(tmp_path), "validate", "--json"], cwd=tmp_path)
+    assert r_val_before.exit_code == 2, (
+        f"Expected validate exit 2 on legacy config {version}, got {r_val_before.exit_code}"
+    )
+    assert cfg_path.read_text(encoding="utf-8") == orig_text, "validate mutated config.yaml!"
+    assert not list((tmp_path / ".caliper" / "backups").glob("*config.yaml"))
 
+    # migrate --dry-run reports steps without modifying file
+    r_dry = run_caliper(
+        ["--project", str(tmp_path), "migrate", "--dry-run", "--json"], cwd=tmp_path
+    )
+    assert r_dry.exit_code == 0 and r_dry.data is not None, r_dry.combined
+    assert r_dry.data.get("applied"), f"No migration steps planned for {version}"
+    assert cfg_path.read_text(encoding="utf-8") == orig_text
+
+    # explicit migrate upgrades to 1.7 with backup and preserves custom marker
+    r_mig = run_caliper(["--project", str(tmp_path), "migrate", "--json"], cwd=tmp_path)
+    assert r_mig.exit_code == 0, f"Migrating config {version} failed: {r_mig.combined}"
     migrated = yaml.safe_load(cfg_path.read_text(encoding="utf-8"))
     assert str(migrated.get("schema_version")) == "1.7"
     assert migrated.get("x_custom_legacy_marker") == f"keep-me-{version}"
     backups = list((tmp_path / ".caliper" / "backups").glob("*config.yaml"))
     assert backups, f"No backup created when migrating config {version}"
 
-    # Idempotent second run
-    r2 = run_caliper(["--project", str(tmp_path), "validate", "--json"], cwd=tmp_path)
-    assert r2.exit_code == 0, r2.combined
+    # Idempotent second migrate
+    r_mig2 = run_caliper(["--project", str(tmp_path), "migrate", "--json"], cwd=tmp_path)
+    assert r_mig2.exit_code == 0 and r_mig2.data is not None, r_mig2.combined
+    assert r_mig2.data.get("applied") == []
+
+    # Fixture carries x_custom_legacy_marker (rejected by strict schema); drop it to validate
+    migrated.pop("x_custom_legacy_marker", None)
+    _write_config(cfg_path, migrated)
+    r_val_after = run_caliper(["--project", str(tmp_path), "validate", "--json"], cwd=tmp_path)
+    assert r_val_after.exit_code == 0, r_val_after.combined

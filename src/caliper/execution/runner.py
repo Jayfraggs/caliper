@@ -335,7 +335,7 @@ class CommandRunner:
                         waited_rc = os.waitstatus_to_exitcode(status)
                         rusage = ru
                         break
-                    time.sleep(0.005)
+                    time.sleep(0.001)
             except KeyboardInterrupt:
                 cancelled = True
                 _kill_process_tree(proc)
@@ -345,12 +345,16 @@ class CommandRunner:
             # Sync Popen's internal returncode so subsequent poll()/wait() don't error.
             proc.returncode = waited_rc
         else:
+            deadline = start + timeout
             try:
-                proc.wait(timeout=timeout)
-            except subprocess.TimeoutExpired:
-                timed_out = True
-                _kill_process_tree(proc)
-                proc.wait()
+                while proc.poll() is None:
+                    remaining = deadline - time.perf_counter()
+                    if remaining <= 0:
+                        timed_out = True
+                        _kill_process_tree(proc)
+                        proc.wait()
+                        break
+                    time.sleep(min(0.001, remaining))
             except KeyboardInterrupt:
                 cancelled = True
                 _kill_process_tree(proc)

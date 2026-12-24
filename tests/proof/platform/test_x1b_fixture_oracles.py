@@ -64,6 +64,21 @@ def _kill_pid_safely(pid: int) -> None:
         pass
 
 
+@pytest.fixture(autouse=True)
+def _scope_to_language_cell(request: pytest.FixtureRequest) -> None:
+    opt = str(request.config.getoption("--proof-language", default="none"))
+    if opt not in ("python", "javascript", "typescript", "go", "rust", "java", "csharp", "cpp"):
+        return
+    if hasattr(request.node, "callspec") and "lang" in request.node.callspec.params:
+        lang = str(request.node.callspec.params["lang"])
+    else:
+        lang = "cpp"
+    if opt != lang:
+        from proof.helpers import mark_not_applicable
+
+        mark_not_applicable(f"Oracle self-test for {lang} is scoped to language={lang} cells")
+
+
 def _run_fixture(
     lang: str,
     env_extra: dict[str, str],

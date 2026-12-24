@@ -19,7 +19,7 @@ _CMD_SECTION_RE = re.compile(r"^###\s+`caliper\s+([a-z][a-z0-9-]*)`", re.MULTILI
 _COMPOUND_CMD_RE = re.compile(
     r"^###\s+`caliper\s+([a-z]+)`\s*&\s*`caliper\s+([a-z]+)", re.MULTILINE
 )
-_HELP_CMD_RE = re.compile(r"^[│|]\s+([a-z][a-z0-9-]*)\s{2,}", re.MULTILINE)
+_HELP_CMD_RE = re.compile(r"^\s*[│|]\s+([a-z][a-z0-9-]*)\s{2,}", re.MULTILINE)
 
 
 def _documented_top_level_commands() -> set[str]:

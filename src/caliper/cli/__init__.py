@@ -308,6 +308,73 @@ def init_cmd(
         typer.echo(f"Initialized Caliper in {caliper_dir} (project_id={project_id})")
 
 
+@app.command("migrate")
+def migrate_cmd(
+    ctx: typer.Context,
+    dry_run: Annotated[
+        bool, typer.Option("--dry-run", help="Preview migration steps without modifying config.")
+    ] = False,
+    json_out: Annotated[bool, typer.Option("--json", help="Emit JSON output.")] = False,
+) -> None:
+    """Explicitly migrate `.caliper/config.yaml` to the current schema version with a backup."""
+    from caliper.config import (
+        CURRENT_CONFIG_VERSION,
+        DEFAULT_MIGRATIONS,
+        ConfigMigrationError,
+    )
+    from caliper.models import ExitCode
+
+    state = get_ctx(ctx)
+    caliper_dir = state.project_root / ".caliper"
+    cfg_path = caliper_dir / "config.yaml"
+    backup_dir = caliper_dir / "backups"
+
+    if not cfg_path.is_file():
+        msg = f"Configuration file not found: {cfg_path}"
+        if json_out:
+            emit_json({"schema": CLI_JSON_SCHEMA, "command": "migrate", "ok": False, "error": msg})
+        else:
+            typer.echo(msg, err=True)
+        raise typer.Exit(code=int(ExitCode.INVALID_ARGS_OR_CONFIG))
+
+    try:
+        migrated, applied, backup_path = DEFAULT_MIGRATIONS.migrate_file(
+            cfg_path,
+            backup_dir,
+            CURRENT_CONFIG_VERSION,
+            dry_run=dry_run,
+        )
+    except (ConfigMigrationError, OSError, UnicodeDecodeError) as exc:
+        msg = f"Migration failed: {exc}"
+        if json_out:
+            emit_json({"schema": CLI_JSON_SCHEMA, "command": "migrate", "ok": False, "error": msg})
+        else:
+            typer.echo(msg, err=True)
+        raise typer.Exit(code=int(ExitCode.INVALID_ARGS_OR_CONFIG)) from exc
+
+    if json_out:
+        emit_json(
+            {
+                "schema": CLI_JSON_SCHEMA,
+                "command": "migrate",
+                "ok": True,
+                "dry_run": dry_run,
+                "target_version": str(migrated.get("schema_version", CURRENT_CONFIG_VERSION)),
+                "applied": applied,
+                "backup": str(backup_path) if backup_path else None,
+            }
+        )
+    elif not applied:
+        typer.echo(f"Config is already at schema_version {CURRENT_CONFIG_VERSION}.")
+    elif dry_run:
+        typer.echo(f"[dry-run] Would apply migrations: {', '.join(applied)}")
+    else:
+        typer.echo(
+            f"Migrated {cfg_path} ({', '.join(applied)}) -> {CURRENT_CONFIG_VERSION} "
+            f"(backup: {backup_path})"
+        )
+
+
 @app.command("validate")
 def validate_cmd(
     ctx: typer.Context,

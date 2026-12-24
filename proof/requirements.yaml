@@ -75,3 +75,17 @@ requirements:
   - { id: Q7, section: quality, description: "Skill/toolkit compatibility detection works, pre-release versions ordered correctly", proof_method: "black-box", scope: OS }
   - { id: Q8, section: quality, description: "Agent adapters: discovery and invocation inside real coding agents", proof_method: "cannot run in CI", scope: NOT-CI }
   - { id: Q9, section: quality, description: "Windows ARM, GPU workloads, production environments, real-world long-term stability", proof_method: "not available on hosted runners", scope: NOT-CI }
+  - { id: V1, section: extensions, description: "Optional stdio MCP server CLI exposed and exits 8 cleanly when mcp extra is absent (G1)", proof_method: "black-box", scope: OS }
+  - { id: V2, section: extensions, description: "GitHub Markdown report format (--format github-md) produces deterministic summary output (G2)", proof_method: "black-box", scope: OS }
+  - { id: V3, section: extensions, description: "Bundled Agent Skill installer (skill list/status/install --dry-run/uninstall) works from wheel (G3)", proof_method: "black-box", scope: OS }
+  - { id: V4, section: extensions, description: "HTTP load adapters (autocannon, k6, locust) registered with capability status (G4)", proof_method: "black-box", scope: OS }
+  - { id: V5, section: extensions, description: "Self-benchmark definitions validate via benchmark validate --file (G5)", proof_method: "black-box", scope: OS }
+  - { id: V6, section: extensions, description: "Host noise calibration and budget suggest commands exposed and produce structured output (T1)", proof_method: "black-box", scope: OS }
+  - { id: V7, section: extensions, description: "Opt-in process metrics collected on POSIX or reported unsupported cleanly (T2)", proof_method: "black-box", scope: OS }
+  - { id: V8, section: extensions, description: "Artifact size adapter measures deterministic byte/gzip/file_count metrics (T3)", proof_method: "black-box", scope: OS }
+  - { id: V9, section: extensions, description: "Interleaved A/B CLI subcommand exposed and validates arguments cleanly (T4)", proof_method: "black-box", scope: OS }
+  - { id: V10, section: extensions, description: "Tamper-evident SHA-256 history chain seal, events --verify, and validate --checkpoint detect tampering (T5)", proof_method: "black-box", scope: OS }
+  - { id: V11, section: extensions, description: "Profile diff and memory leak-check CLI commands exposed and run cleanly (I1/I2)", proof_method: "black-box", scope: OS }
+  - { id: V12, section: extensions, description: "Read-only explain and status commands return deterministic JSON envelopes (I3)", proof_method: "black-box", scope: OS }
+  - { id: V13, section: extensions, description: "Read-only Git diff review command returns structured JSON output (I4)", proof_method: "black-box", scope: OS }
+  - { id: V14, section: extensions, description: "Explicit caliper migrate command upgrades legacy configs with backup and dry-run while validate stays read-only (X3-2)", proof_method: "black-box", scope: OS }

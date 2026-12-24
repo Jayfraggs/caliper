@@ -50,14 +50,10 @@ def _smoke(py: Path, exe: Path, project: Path) -> None:
 @pytest.mark.os_scope
 @pytest.mark.requirement("F2", "Q6")
 def test_install_wheel_sdist_and_uninstall_clean(tmp_path: Path) -> None:
-    if importlib.util.find_spec("build") is None:
-        assert_expected_unsupported(
-            capability="build",
-            observed_status="missing_dependency",
-            expected_statuses=("missing_dependency",),
-            reason="Python build module not installed",
-        )
-        return
+    assert importlib.util.find_spec("build") is not None, (
+        "Test tooling missing: install `build` in proof test venv "
+        "(never mark expected-unsupported)."
+    )
     dist_dir = tmp_path / "dist"
     dist_dir.mkdir()
     b = subprocess.run(

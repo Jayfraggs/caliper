@@ -217,7 +217,7 @@ jobs:
             PY=.proof-venv/Scripts/python.exe
           fi
           "$PY" -m pip install --upgrade pip
-          "$PY" -m pip install dist/*.whl pytest pyyaml
+          "$PY" -m pip install dist/*.whl pytest pyyaml build
 
       - name: Run proof tests for cell
         shell: bash

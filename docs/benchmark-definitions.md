@@ -4,7 +4,7 @@ Benchmark definitions live at `.caliper/benchmarks/definitions/<name>.yaml` (see
 
 ## Fields
 
-- `name`: identifier (`[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}`)
+- `name`: ASCII-only identifier (`^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$`); non-ASCII or leading-dash names are rejected with exit code `2`
 - `category`: one of `microbenchmark`, `function`, `component`, `end_to_end`, `startup`, `memory`, `throughput`, `latency`, `io`, `gpu`, `load`, `artifact`
 - `adapter`: `generic`, `pytest-benchmark`, `pyperf`, `criterion`, `benchmarkjs`, `node-protocol`, `go-test-bench`, `jmh`, `benchmarkdotnet`, `google-benchmark`, `autocannon`, `k6`, `locust`, `size`
 - `command`: `argv` list (never a shell string)

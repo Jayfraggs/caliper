@@ -29,7 +29,16 @@ Validate `.caliper/config.yaml` and all stored JSON/JSONL files under `.caliper/
 - `--checkpoint PATH` — Verify history hash-chain integrity against a sealed checkpoint file.
 - `--json` — Emit JSON output.
 
-Exits `2` on configuration errors and `5` on stored data or chain validation errors.
+Exits `2` on configuration errors and `5` on stored data or chain validation errors. Read-only: never modifies `.caliper/config.yaml`.
+
+### `caliper migrate`
+
+Explicitly migrate `.caliper/config.yaml` from historical schema versions (`1.0`–`1.6`) to the current schema version (`1.7`), saving a timestamped backup under `.caliper/backups/`.
+
+- `--dry-run` — Preview migration steps without modifying `config.yaml`.
+- `--json` — Emit JSON output.
+
+Idempotent when already at the current schema version. Exits `2` if missing or unmigratable.
 
 ### `caliper doctor`
 
@@ -60,6 +69,7 @@ Run benchmarks (`caliper benchmark --suite core` or `caliper benchmark --name <n
 
 - `--list`, `--name`, `--suite`, `--file`, `--iterations`, `--warmup`, `--baseline`, `--save-baseline`, `--report`, `--dry-run`, `--timeout`, `--json`
 - Subcommands: `caliper benchmark new`, `caliper benchmark validate [--file PATH]`, `caliper benchmark runs`, `caliper benchmark show`, `caliper benchmark compare`, `caliper benchmark adapters`, `caliper benchmark ab`, `caliper benchmark leakcheck`
+- Benchmark names are ASCII-only (`^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$`); invalid or non-ASCII names exit `2`.
 
 ### `caliper baseline`
 

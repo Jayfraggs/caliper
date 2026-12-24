@@ -69,7 +69,31 @@ def test_pythonutf8_zero_with_non_ascii_benchmark_name(tmp_path: Path) -> None:
         env=env,
     )
     assert "UnicodeEncodeError" not in r_new.combined, r_new.combined
-    assert r_new.exit_code == 0, r_new.combined
+    assert "Traceback" not in r_new.combined, r_new.combined
+    assert r_new.exit_code == 2, f"Expected exit 2 for non-ASCII name: {r_new.combined}"
+
+    # An ASCII-named benchmark inside a non-ASCII project directory must still succeed
+    r_ok = run_caliper(
+        [
+            "--project",
+            str(proj),
+            "benchmark",
+            "new",
+            "--name",
+            "bench-ascii",
+            "--command",
+            sys.executable,
+            "--command",
+            "-c",
+            "--command",
+            "pass",
+            "--json",
+        ],
+        cwd=proj,
+        env=env,
+    )
+    assert "UnicodeEncodeError" not in r_ok.combined, r_ok.combined
+    assert r_ok.exit_code == 0, r_ok.combined
     r_list = run_caliper(
         ["--project", str(proj), "benchmark", "run", "--list", "--json"], cwd=proj, env=env
     )
@@ -124,7 +148,7 @@ def test_shell_invocations_available_on_os(tmp_path: Path) -> None:
             assert p.returncode == 0, f"pwsh failed: {p.stdout}\n{p.stderr}"
             tested.append("pwsh")
         p_cmd = subprocess.run(
-            ["cmd", "/c", f'"{exe}" --version'],
+            ["cmd", "/c", str(exe), "--version"],
             cwd=tmp_path,
             capture_output=True,
             text=True,

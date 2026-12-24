@@ -199,3 +199,30 @@ def test_site_build_deterministic_and_clean(tmp_path: Path) -> None:
         assert "PREVIEW: gate not passed" in txt1
         assert not scan_external_resources(txt1, p1.name)
         assert not scan_privacy(txt1, p1.name)
+
+
+@pytest.mark.proof
+@pytest.mark.os_scope
+@pytest.mark.requirement("Q6")
+def test_gate_rejects_missing_test_tooling_expected_unsupported(tmp_path: Path) -> None:
+    before, after, site = _make_clean_fixture(tmp_path)
+    _write_dataset(
+        after / "run-1",
+        [
+            {
+                "cell_id": "ubuntu-x64--python--py3.12",
+                "area": "conformance",
+                "test_id": "tests/proof/conformance/test_sj_packaging.py::test_wheel",
+                "status": "expected-unsupported",
+                "status_reason": "build: missing_dependency — Python build module not installed",
+                "requirements": ["Q6"],
+                "os": "ubuntu",
+                "product_sha": "bbb2222",
+                "suite_sha": "sss9999",
+            }
+        ],
+    )
+    res = evaluate_gate(repo_root=tmp_path, before_dir=before, after_root=after, site_dir=site)
+    assert 3 in [f.rule for f in res.failures]
+    r3_msg = next(f.message for f in res.failures if f.rule == 3)
+    assert "missing test tooling" in r3_msg

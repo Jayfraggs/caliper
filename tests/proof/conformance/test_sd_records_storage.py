@@ -87,13 +87,17 @@ def test_record_envelope_utc_and_relative_refs(tmp_path: Path) -> None:
 @pytest.mark.proof
 @pytest.mark.os_scope
 @pytest.mark.requirement("F6")
-def test_record_tolerates_unknown_extension_field(tmp_path: Path) -> None:
+def test_record_rejects_unknown_extension_field(tmp_path: Path) -> None:
     _, summary_path, _ = _init_and_run(tmp_path)
     summary = json.loads(summary_path.read_text(encoding="utf-8"))
-    summary["x_future_extension_field"] = {"note": "tolerate me"}
+    summary["x_future_extension_field"] = {"note": "reject me under strict schema"}
     summary_path.write_text(json.dumps(summary, indent=2), encoding="utf-8")
     r_val = run_caliper(["--project", str(tmp_path), "validate", "--json"], cwd=tmp_path)
-    assert r_val.exit_code == 0, f"validate failed on extra unknown field: {r_val.combined}"
+    assert r_val.exit_code == 5, (
+        f"Expected strict rejection (exit 5) on unknown field, "
+        f"got {r_val.exit_code}: {r_val.combined}"
+    )
+    assert "extra_forbidden" in r_val.combined or "x_future_extension_field" in r_val.combined
 
 
 @pytest.mark.proof

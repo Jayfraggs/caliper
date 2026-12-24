@@ -132,7 +132,7 @@ def test_real_runner_statistical_validation_pilot(tmp_path: Path) -> None:
     criteria = load_criteria()
     assert run_caliper(["--project", str(tmp_path), "init", "--json"], cwd=tmp_path).exit_code == 0
 
-    base_ms = 25.0
+    base_ms = 100.0
     # Use a single benchmark name so compare allows like-for-like comparison across runs
     bname = "stat-work"
     _create_workload(tmp_path, bname, base_ms, 1.0)

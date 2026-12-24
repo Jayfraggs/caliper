@@ -265,7 +265,7 @@ def pytest_runtest_protocol(item: pytest.Item, nextitem: pytest.Item | None) -> 
     if recorder is None or not item.get_closest_marker("proof"):
         return None
 
-    from _pytest.runner import runtestprotocol
+    from _pytest.runner import call_and_report
 
     is_timing = item.get_closest_marker("timing_sensitive") is not None
     max_attempts = 1 + (recorder.retry_timing if is_timing else 0)
@@ -275,55 +275,52 @@ def pytest_runtest_protocol(item: pytest.Item, nextitem: pytest.Item | None) -> 
     final_reason: str | None = None
     final_state: dict[str, Any] = {"evidence": [], "tool_versions": {}}
 
-    while attempts < max_attempts:
-        attempts += 1
-        reset_test_state()
-        t0 = time.monotonic()
-        is_last_attempt = attempts == max_attempts
-        reports = runtestprotocol(
-            item,
-            nextitem=nextitem if is_last_attempt else item,
-            log=is_last_attempt,
-        )
-        total_duration += time.monotonic() - t0
-        state = snapshot_test_state()
-        final_state = state
+    reset_test_state()
+    t0 = time.monotonic()
+    item.ihook.pytest_runtest_logstart(nodeid=item.nodeid, location=item.location)
+    setup_rep = call_and_report(item, "setup", log=True)
+    call_rep = None
+    if setup_rep.passed:
+        while attempts < max_attempts:
+            attempts += 1
+            if attempts > 1:
+                reset_test_state()
+            is_last_attempt = attempts == max_attempts
+            call_rep = call_and_report(item, "call", log=False)
+            state = snapshot_test_state()
+            final_state = state
+            if call_rep.failed:
+                final_status = "fail"
+                final_reason = redact_text(str(call_rep.longrepr), max_chars=500)
+            elif call_rep.skipped:
+                final_status = "skipped"
+                final_reason = _skip_reason(call_rep)
+            elif state["status_override"]:
+                final_status = str(state["status_override"])
+                final_reason = str(state["status_reason"]) if state["status_reason"] else None
+            else:
+                final_status = "pass"
+                final_reason = None
+            if final_status not in ("fail", "error") or is_last_attempt:
+                item.ihook.pytest_runtest_logreport(report=call_rep)
+                break
+    elif setup_rep.failed:
+        attempts = 1
+        final_status = "error"
+        final_reason = redact_text(str(setup_rep.longrepr), max_chars=500)
+        final_state = snapshot_test_state()
+    elif setup_rep.skipped:
+        attempts = 1
+        final_status = "skipped"
+        final_reason = _skip_reason(setup_rep)
+        final_state = snapshot_test_state()
 
-        by_when = {r.when: r for r in reports}
-        setup = by_when.get("setup")
-        call = by_when.get("call")
-        teardown = by_when.get("teardown")
-
-        if setup and setup.failed:
-            final_status = "error"
-            final_reason = redact_text(str(setup.longrepr), max_chars=500)
-        elif setup and setup.skipped:
-            final_status = "skipped"
-            final_reason = _skip_reason(setup)
-        elif call and call.failed:
-            final_status = "fail"
-            final_reason = redact_text(str(call.longrepr), max_chars=500)
-        elif call and call.skipped:
-            final_status = "skipped"
-            final_reason = _skip_reason(call)
-        elif teardown and teardown.failed:
-            final_status = "error"
-            final_reason = redact_text(str(teardown.longrepr), max_chars=500)
-        elif state["status_override"]:
-            final_status = str(state["status_override"])
-            final_reason = str(state["status_reason"]) if state["status_reason"] else None
-        else:
-            final_status = "pass"
-            final_reason = None
-
-        if final_status not in ("fail", "error") or is_last_attempt:
-            if not is_last_attempt:
-                item.ihook.pytest_runtest_logstart(nodeid=item.nodeid, location=item.location)
-                for rep in reports:
-                    item.ihook.pytest_runtest_logreport(report=rep)
-                item.ihook.pytest_runtest_logfinish(nodeid=item.nodeid, location=item.location)
-                item.session._setupstate.teardown_exact(nextitem)
-            break
+    teardown_rep = call_and_report(item, "teardown", log=True, nextitem=nextitem)
+    item.ihook.pytest_runtest_logfinish(nodeid=item.nodeid, location=item.location)
+    if teardown_rep.failed and final_status == "pass":
+        final_status = "error"
+        final_reason = redact_text(str(teardown_rep.longrepr), max_chars=500)
+    total_duration = time.monotonic() - t0
 
     rec = recorder.build_record(
         item,

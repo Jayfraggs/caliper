@@ -212,18 +212,28 @@ def evaluate_gate(
     else:
         res.passed_rules.append("2:completeness")
 
-    # Rule 3: Zero red (no fail/error, no unapproved skip)
+    # Rule 3: Zero red (no fail/error, unapproved skip, or missing-tooling expected-unsupported)
     red_errs: list[str] = []
     retry_passes: list[str] = []
+    _tooling_eu_re = re.compile(
+        r"\b(?:build\s+frontend|build\s+module|python\s+`?build`?|missing\s+test\s+tooling|pytest\s+not\s+installed)\b",
+        re.IGNORECASE,
+    )
     for i, ds in enumerate(after_datasets, 1):
         for r in ds.get("records", []):
             st = str(r.get("status", ""))
             tid = str(r.get("test_id", ""))
             cid = str(r.get("cell_id", ""))
+            reason = str(r.get("status_reason", "") or "")
             if st in ("fail", "failed", "error"):
                 red_errs.append(f"run-{i} {cid} {tid}: status={st}")
             elif st in ("skip", "skipped") and tid not in allowed:
                 red_errs.append(f"run-{i} {cid} {tid}: unapproved skip")
+            elif st == "expected-unsupported" and _tooling_eu_re.search(reason):
+                red_errs.append(
+                    f"run-{i} {cid} {tid}: forbidden expected-unsupported for missing "
+                    f"test tooling ({reason[:60]})"
+                )
             if st in ("pass", "passed") and int(r.get("attempts", 1) or 1) > 1:
                 retry_passes.append(f"run-{i} {cid} {tid}: attempts={r.get('attempts')}")
     if red_errs:
@@ -258,8 +268,9 @@ def evaluate_gate(
     else:
         res.passed_rules.append("4:repetition")
 
-    # Rule 5: Requirement coverage
+    # Rule 5: Requirement coverage (strictly from dataset records + requirements.yaml when present)
     req_errs: list[str] = []
+    passing_reqs: set[str] = set()
     for i, ds in enumerate(after_datasets, 1):
         bad_reqs = {
             req
@@ -269,36 +280,99 @@ def evaluate_gate(
         }
         if bad_reqs:
             req_errs.append(f"run-{i} has failing requirements: {sorted(bad_reqs)}")
+        for r in ds.get("records", []):
+            if str(r.get("status", "")) in ("pass", "passed"):
+                for req in r.get("requirements") or []:
+                    passing_reqs.add(str(req))
+    req_yaml = repo_root / "proof" / "requirements.yaml"
+    if req_yaml.is_file():
+        in_scope: list[str] = []
+        for line in req_yaml.read_text(encoding="utf-8").splitlines():
+            m = re.search(r"id:\s*([A-Z][0-9]+)\b.*scope:\s*\"?([^\"}\s]+)", line)
+            if m and m.group(2).upper() != "NOT-CI":
+                in_scope.append(m.group(1))
+        missing_reqs = sorted(set(in_scope) - passing_reqs)
+        if missing_reqs:
+            req_errs.append(
+                f"{len(missing_reqs)} in-scope requirement(s) lack passing dataset record: "
+                f"{missing_reqs[:10]}"
+            )
     if req_errs:
         _fail(5, "requirement_coverage", "; ".join(req_errs))
     else:
         res.passed_rules.append("5:requirement_coverage")
 
-    # Rule 6: Surface coverage
+    # Rule 6: Surface coverage (documented CLI commands vs passing dataset records)
+    cli_ref = repo_root / "docs" / "cli-reference.md"
     if surface_all_covered is False:
         _fail(
             6,
             "surface_coverage",
             "One or more documented CLI/config/adapter surfaces lack passing proof",
         )
+    elif cli_ref.is_file() and after_datasets:
+        doc_text = cli_ref.read_text(encoding="utf-8")
+        doc_cmds = set(re.findall(r"^###\s+`caliper\s+([a-z][a-z0-9-]*)`", doc_text, re.MULTILINE))
+        for a, b in re.findall(
+            r"^###\s+`caliper\s+([a-z]+)`\s*&\s*`caliper\s+([a-z]+)", doc_text, re.MULTILINE
+        ):
+            doc_cmds.add(a)
+            doc_cmds.add(b)
+        sa_pass = any(
+            str(r.get("status", "")) in ("pass", "passed")
+            and "test_all_commands_help_exit_zero_and_unknown_option_exit_two"
+            in str(r.get("test_id", ""))
+            for ds in after_datasets
+            for r in ds.get("records", [])
+        )
+        if doc_cmds and not sa_pass:
+            _fail(
+                6,
+                "surface_coverage",
+                f"Documented commands ({len(doc_cmds)}) lack passing S-A help/option proof record",
+            )
+        else:
+            res.passed_rules.append("6:surface_coverage")
     else:
         res.passed_rules.append("6:surface_coverage")
 
-    # Rule 7: Sabotage
+    # Rule 7: Sabotage (from sabotage.json in after_root when present)
+    sab_path = (after_root / "sabotage.json") if after_root is not None else None
     if sabotage_all_caught is False:
         _fail(7, "sabotage", "Not all sabotage defects were caught on the AFTER product")
-    elif sabotage_all_caught is None:
-        _fail(7, "sabotage", "Sabotage result not provided or not run on AFTER product")
-    else:
+    elif sabotage_all_caught is True:
         res.passed_rules.append("7:sabotage")
+    elif sab_path is not None and sab_path.is_file():
+        sab = _load_json(sab_path)
+        total = int(sab.get("total", len(sab.get("results", []))))
+        caught = int(sab.get("caught", 0))
+        if total < 40 or caught < total:
+            _fail(
+                7,
+                "sabotage",
+                f"Sabotage incomplete: caught {caught}/{total} (require >=40 and all caught)",
+            )
+        else:
+            res.passed_rules.append("7:sabotage")
+    else:
+        _fail(7, "sabotage", "Sabotage result (sabotage.json) not found in AFTER dataset directory")
 
-    # Rule 8: Statistics
+    # Rule 8: Statistics (from stats.json in after_root when present)
+    stats_path = (after_root / "stats.json") if after_root is not None else None
     if stats_all_met is False:
         _fail(8, "statistics", "One or more pre-registered statistical criteria failed")
-    elif stats_all_met is None:
-        _fail(8, "statistics", "Pre-registered statistical criteria verification missing")
-    else:
+    elif stats_all_met is True:
         res.passed_rules.append("8:statistics")
+    elif stats_path is not None and stats_path.is_file():
+        st_data = _load_json(stats_path)
+        if not st_data.get("ok", False):
+            _fail(8, "statistics", "Pre-registered statistical criteria failed in stats.json")
+        else:
+            res.passed_rules.append("8:statistics")
+    else:
+        _fail(
+            8, "statistics", "Pre-registered statistical criteria verification (stats.json) missing"
+        )
 
     # Rule 9: Before/after consistency
     ba_errs: list[str] = []

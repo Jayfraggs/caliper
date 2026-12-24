@@ -80,7 +80,8 @@ def test_c1_seeded_signal_interruptions_preserve_invariants(tmp_path: Path) -> N
     before = snapshot_protected_store(tmp_path)
     exe = find_caliper_exe()
     rng = random.Random(SEED)
-    trials = 15 if sys.platform == "win32" else 20
+    default_trials = 15 if sys.platform == "win32" else 20
+    trials = int(os.environ.get("CALIPER_CHAOS_TRIALS", str(default_trials)))
 
     for trial in range(trials):
         delay = rng.uniform(0.05, 0.45)
