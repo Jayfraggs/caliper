@@ -44,8 +44,8 @@ def test_unit_suite_smoke_executes_real_pytest(tmp_path: Path) -> None:
 
 @pytest.mark.proof
 @pytest.mark.os_scope
-@pytest.mark.requirement("P4", "P6")
-def test_generic_profiler_executes_and_rust_profiler_status_accurate(tmp_path: Path) -> None:
+@pytest.mark.requirement("P6")
+def test_generic_profiler_executes(tmp_path: Path) -> None:
     _init(tmp_path)
     r_list = run_caliper(
         ["--project", str(tmp_path), "profile", "--list-tools", "--json"], cwd=tmp_path
@@ -75,7 +75,18 @@ def test_generic_profiler_executes_and_rust_profiler_status_accurate(tmp_path: P
     assert r_prof.exit_code in (0, 2, 8), r_prof.combined
     evidence("profile:generic", r_prof.exit_code, r_prof.combined[:300])
 
-    # Verify Rust profiler capability honesty (P4)
+
+@pytest.mark.proof
+@pytest.mark.os_scope
+@pytest.mark.requirement("P4")
+def test_rust_profiler_status_accurate(tmp_path: Path) -> None:
+    _init(tmp_path)
+    r_list = run_caliper(
+        ["--project", str(tmp_path), "profile", "--list-tools", "--json"], cwd=tmp_path
+    )
+    assert r_list.exit_code == 0 and r_list.data is not None, r_list.combined
+    tools = r_list.data.get("tools") or r_list.data.get("profilers") or []
+    by_name = {str(t.get("name", "")).lower(): t for t in tools if isinstance(t, dict)}
     if "samply" in by_name and by_name["samply"].get("status") != "available":
         assert_expected_unsupported(
             capability="samply",
@@ -83,6 +94,9 @@ def test_generic_profiler_executes_and_rust_profiler_status_accurate(tmp_path: P
             expected_statuses=("unavailable", "unsupported_platform", "missing_dependency"),
             reason="Rust profiler samply not available/permitted in this environment",
         )
+    else:
+        assert "samply" in by_name, f"samply missing from --list-tools: {sorted(by_name)}"
+        evidence("profile:samply", 0, str(by_name["samply"]))
 
 
 @pytest.mark.proof

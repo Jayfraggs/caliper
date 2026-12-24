@@ -136,7 +136,7 @@ def _compare_verdict(project: Path, base_id: str, cand_id: str) -> dict[str, Any
 
 def _trial_plan(
     mode: str, criteria: dict[str, Any]
-) -> tuple[int, list[float], int, list[float], int]:
+) -> tuple[int, list[float], int, list[float], int, int]:
     counts = criteria.get("trial_counts", {})
     if mode == "full":
         cfg = counts["full_ci"]
@@ -146,6 +146,7 @@ def _trial_plan(
             int(cfg["per_slowdown_level"]),
             [0.90, 0.50],
             int(cfg["per_improvement_level"]),
+            int(cfg.get("noisy_neighbour_pairs", 30)),
         )
     if mode == "pilot":
         cfg = counts["local_pilot"]
@@ -155,25 +156,33 @@ def _trial_plan(
             int(cfg["per_slowdown_level"]),
             [0.90, 0.50],
             int(cfg["per_improvement_level"]),
+            int(cfg.get("noisy_neighbour_pairs", 6)),
         )
-    return (3, [2.0, 4.0], 1, [0.5], 1)
+    return (3, [2.0, 4.0], 1, [0.5], 1, 1)
 
 
 @pytest.mark.proof
 @pytest.mark.os_scope
 @pytest.mark.requirement("G3", "G4", "G5", "G6", "G7", "G10", "B15")
 def test_real_runner_statistical_validation_pilot(tmp_path: Path) -> None:
-    """Measure real-CLI A/A, slowdown, and improvement verdicts scaled by CALIPER_STATS_MODE."""
+    """Measure real-CLI A/A, slowdown, improvement, and noisy-neighbour verdicts."""
+    import subprocess
+
     criteria = load_criteria()
     mode = os.environ.get("CALIPER_STATS_MODE", "smoke").strip().lower()
-    aa_n, slow_factors, slow_n, imp_factors, imp_n = _trial_plan(mode, criteria)
+    aa_n, slow_factors, slow_n, imp_factors, imp_n, nn_n = _trial_plan(mode, criteria)
     assert run_caliper(["--project", str(tmp_path), "init", "--json"], cwd=tmp_path).exit_code == 0
 
     base_ms = 100.0
     bname = "stat-work"
     _create_workload(tmp_path, bname, base_ms, 1.0)
+    # Shared baseline for slowdown/improvement/noisy-neighbour arms
     base_id = _run_once(tmp_path, bname, iterations=20)
-    aa_cand_ids = [_run_once(tmp_path, bname, iterations=20) for _ in range(aa_n)]
+    # Independent paired A/A draws (base_i, cand_i) avoid single-baseline drift bias
+    aa_pairs = [
+        (_run_once(tmp_path, bname, iterations=20), _run_once(tmp_path, bname, iterations=20))
+        for _ in range(aa_n)
+    ]
 
     trials: list[TrialRecord] = []
     tid = 0
@@ -187,8 +196,8 @@ def test_real_runner_statistical_validation_pilot(tmp_path: Path) -> None:
             _clear_budget(tmp_path)
         else:
             _write_budget(tmp_path, bname, budget_cfg[0], budget_cfg[1])
-        for cid in aa_cand_ids:
-            res = _compare_verdict(tmp_path, base_id, cid)
+        for b_id, c_id in aa_pairs:
+            res = _compare_verdict(tmp_path, b_id, c_id)
             iv = res.get("interval") or {}
             trials.append(
                 TrialRecord(
@@ -236,7 +245,44 @@ def test_real_runner_statistical_validation_pilot(tmp_path: Path) -> None:
                 )
                 tid += 1
 
+    # Noisy-neighbour arm: run unchanged workload under a single CPU-busy background worker
+    (tmp_path / ".caliper" / "benchmarks" / "definitions" / f"{bname}.yaml").unlink(missing_ok=True)
+    _create_workload(tmp_path, bname, base_ms, 1.0)
+    if nn_n > 0:
+        spinner = subprocess.Popen(
+            [sys.executable, "-c", "x=0\nwhile True: x=(x+1)&0xFFFF"],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        try:
+            for _ in range(nn_n):
+                cid = _run_once(tmp_path, bname, iterations=20)
+                res = _compare_verdict(tmp_path, base_id, cid)
+                iv = res.get("interval") or {}
+                trials.append(
+                    TrialRecord(
+                        trial_id=tid,
+                        group="noisy_neighbour",
+                        factor=1.0,
+                        budget="generous",
+                        verdict=str(res["verdict"]),
+                        exit_code=0,
+                        worsening_pct=res.get("worsening_pct"),
+                        ci_lower_pct=iv.get("lower_pct"),
+                        ci_upper_pct=iv.get("upper_pct"),
+                        comparability=res.get("environment_comparability"),
+                    )
+                )
+                tid += 1
+        finally:
+            spinner.terminate()
+            try:
+                spinner.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                spinner.kill()
+
     summary = evaluate_criteria(trials, criteria)
+    failures = list(summary.get("failures") or [])
     crit_sha = hashlib.sha256(CRITERIA_PATH.read_bytes()).hexdigest()
     out_env = os.environ.get("CALIPER_STATS_OUTPUT")
     out_path = Path(out_env) if out_env else (tmp_path / "stats.json")
@@ -250,7 +296,8 @@ def test_real_runner_statistical_validation_pilot(tmp_path: Path) -> None:
                 "aa_pairs": aa_n,
                 "per_slowdown_level": slow_n,
                 "per_improvement_level": imp_n,
-                "ok": bool(summary.get("ok", True)),
+                "noisy_neighbour_pairs": nn_n,
+                "ok": len(failures) == 0,
                 "summary": summary,
                 "trials": [t.to_dict() for t in trials],
             },

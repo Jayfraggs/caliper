@@ -145,6 +145,24 @@ def _load_in_scope_requirements(repo_root: Path) -> list[str]:
     ]
 
 
+def _load_eu_allowed_requirements(repo_root: Path) -> set[str]:
+    req_yaml = repo_root / "proof" / "requirements.yaml"
+    if not req_yaml.is_file():
+        return set()
+    try:
+        import yaml  # type: ignore[import-untyped]
+    except ImportError:
+        return set()
+    parsed = yaml.safe_load(req_yaml.read_text(encoding="utf-8"))
+    reqs = parsed.get("requirements", []) if isinstance(parsed, dict) else []
+    return {
+        str(r["id"])
+        for r in reqs
+        if isinstance(r, dict)
+        and "else expected-unsupported" in str(r.get("proof_method", "")).lower()
+    }
+
+
 def recompute_comparison(before_dir: Path, after_dir: Path) -> dict[str, Any]:
     before = _load_json(before_dir / "dataset.json")
     after = _load_json(after_dir / "dataset.json")
@@ -301,6 +319,7 @@ def evaluate_gate(
     # Rule 5: Requirement coverage (strictly from dataset records + requirements.yaml)
     req_errs: list[str] = []
     passing_reqs: set[str] = set()
+    eu_allowed = _load_eu_allowed_requirements(repo_root)
     for i, ds in enumerate(after_datasets, 1):
         bad_reqs = {
             req
@@ -311,9 +330,14 @@ def evaluate_gate(
         if bad_reqs:
             req_errs.append(f"run-{i} has failing requirements: {sorted(bad_reqs)}")
         for r in ds.get("records", []):
-            if str(r.get("status", "")) in ("pass", "passed"):
+            st = str(r.get("status", ""))
+            if st in ("pass", "passed"):
                 for req in r.get("requirements") or []:
                     passing_reqs.add(str(req))
+            elif st == "expected-unsupported":
+                for req in r.get("requirements") or []:
+                    if str(req) in eu_allowed:
+                        passing_reqs.add(str(req))
     in_scope = _load_in_scope_requirements(repo_root)
     if in_scope:
         missing_reqs = sorted(set(in_scope) - passing_reqs)
