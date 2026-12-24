@@ -62,7 +62,7 @@ def test_c2_stale_dead_pid_lock_is_reclaimed(tmp_path: Path) -> None:
             "    def fake(fd):\n"
             "        st = os.fstat(fd)\n"
             "        if (st.st_dev, st.st_ino) == stale_id:\n"
-            "            raise BlockingIOError('stale locked')\n"
+            "            return False\n"
             "        return orig(fd)\n"
             "    lk._try_lock_fd = fake\n"
             "    fl = lk.FileLock(lp, timeout_seconds=1.0, poll_interval=0.05)\n"
