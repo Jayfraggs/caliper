@@ -74,7 +74,7 @@ trial_counts:
     aa_pairs: 100
     per_slowdown_level: 80
     per_improvement_level: 30
-    noisy_neighbour_pairs: 30
+    noisy_neighbour_pairs: 75
   local_pilot:
     aa_pairs: 12
     per_slowdown_level: 10
