@@ -292,12 +292,12 @@ def pytest_runtest_protocol(item: pytest.Item, nextitem: pytest.Item | None) -> 
             if call_rep.failed:
                 final_status = "fail"
                 final_reason = redact_text(str(call_rep.longrepr), max_chars=500)
-            elif call_rep.skipped:
-                final_status = "skipped"
-                final_reason = _skip_reason(call_rep)
             elif state["status_override"]:
                 final_status = str(state["status_override"])
                 final_reason = str(state["status_reason"]) if state["status_reason"] else None
+            elif call_rep.skipped:
+                final_status = "skipped"
+                final_reason = _skip_reason(call_rep)
             else:
                 final_status = "pass"
                 final_reason = None
@@ -311,9 +311,15 @@ def pytest_runtest_protocol(item: pytest.Item, nextitem: pytest.Item | None) -> 
         final_state = snapshot_test_state()
     elif setup_rep.skipped:
         attempts = 1
-        final_status = "skipped"
-        final_reason = _skip_reason(setup_rep)
         final_state = snapshot_test_state()
+        if final_state["status_override"]:
+            final_status = str(final_state["status_override"])
+            final_reason = (
+                str(final_state["status_reason"]) if final_state["status_reason"] else None
+            )
+        else:
+            final_status = "skipped"
+            final_reason = _skip_reason(setup_rep)
 
     teardown_rep = call_and_report(item, "teardown", log=True, nextitem=nextitem)
     item.ihook.pytest_runtest_logfinish(nodeid=item.nodeid, location=item.location)

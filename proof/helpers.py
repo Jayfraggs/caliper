@@ -56,12 +56,16 @@ def record_tool_versions(versions: dict[str, str]) -> None:
         _STATE.tool_versions[str(name)] = str(ver)
 
 
-def mark_not_applicable(reason: str) -> None:
+def mark_not_applicable(reason: str, *, abort: bool = False) -> None:
     """Classify the current test as `not-applicable` with an explicit scope reason (D-53)."""
     if not reason.strip():
         raise ValueError("not-applicable reason must be non-empty.")
     _STATE.status_override = "not-applicable"
     _STATE.status_reason = reason.strip()
+    if abort:
+        import pytest
+
+        pytest.skip(reason.strip())
 
 
 def assert_expected_unsupported(

@@ -32,13 +32,14 @@ def _documented_top_level_commands() -> set[str]:
 
 
 _HELP_PLAIN_CMD_RE = re.compile(r"^\s{2,}([a-z][a-z0-9-]*)(?:\s{2,}|$)")
+_ANSI_RE = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
 
 
 def _help_commands(stdout: str) -> set[str]:
     cmds: set[str] = set()
     in_rich = False
     in_plain = False
-    for line in stdout.splitlines():
+    for line in _ANSI_RE.sub("", stdout).splitlines():
         if "Commands" in line and ("╭" in line or "─" in line):
             in_rich = True
             in_plain = False

@@ -76,7 +76,8 @@ def _scope_to_language_cell(request: pytest.FixtureRequest) -> None:
     if opt != lang:
         from proof.helpers import mark_not_applicable
 
-        mark_not_applicable(f"Oracle self-test for {lang} is scoped to language={lang} cells")
+        reason = f"Oracle self-test for {lang} is scoped to language={lang} cells"
+        mark_not_applicable(reason, abort=True)
 
 
 def _run_fixture(

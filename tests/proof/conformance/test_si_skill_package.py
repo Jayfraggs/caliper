@@ -50,9 +50,10 @@ def test_skill_package_validator_passes() -> None:
 def test_skill_quoted_commands_exist_and_manual_fallback_present(tmp_path: Path) -> None:
     h = run_caliper(["--help"], cwd=tmp_path, parse_json=False)
     assert h.exit_code == 0
-    known = set(re.findall(r"^\s*[│|]\s+([a-z][a-z0-9-]*)\s{2,}", h.stdout, re.MULTILINE))
+    clean_stdout = re.sub(r"\x1b\[[0-9;]*[A-Za-z]", "", h.stdout)
+    known = set(re.findall(r"^\s*[│|]\s+([a-z][a-z0-9-]*)\s{2,}", clean_stdout, re.MULTILINE))
     in_plain = False
-    for line in h.stdout.splitlines():
+    for line in clean_stdout.splitlines():
         if line.strip() == "Commands:":
             in_plain = True
             continue

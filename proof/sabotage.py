@@ -92,7 +92,16 @@ def run_defect(defect: dict[str, Any], *, src_root: Path = ROOT) -> dict[str, An
         venv.create(vdir, with_pip=True, system_site_packages=True)
         py = vdir / ("Scripts/python.exe" if sys.platform == "win32" else "bin/python")
         ins = subprocess.run(
-            [str(py), "-m", "pip", "install", "--quiet", "--no-deps", str(copy_dir)],
+            [
+                str(py),
+                "-m",
+                "pip",
+                "install",
+                "--quiet",
+                "--no-deps",
+                "--force-reinstall",
+                str(copy_dir),
+            ],
             capture_output=True,
             text=True,
             encoding="utf-8",
