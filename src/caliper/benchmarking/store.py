@@ -320,6 +320,19 @@ class BenchmarkStore:
                         stored_sum.unit,
                         raw.samples,
                         direction=stored_sum.direction,
+                        deterministic=stored_sum.deterministic,
+                    )
+                    ci_mismatch = (recomputed.median_ci is None) != (
+                        stored_sum.median_ci is None
+                    ) or (
+                        recomputed.median_ci is not None
+                        and stored_sum.median_ci is not None
+                        and (
+                            not _approx_eq(recomputed.median_ci.lower, stored_sum.median_ci.lower)
+                            or not _approx_eq(
+                                recomputed.median_ci.upper, stored_sum.median_ci.upper
+                            )
+                        )
                     )
                     if (
                         recomputed.count != stored_sum.count
@@ -328,9 +341,14 @@ class BenchmarkStore:
                         or not _approx_eq(recomputed.stddev, stored_sum.stddev)
                         or not _approx_eq(recomputed.min, stored_sum.min)
                         or not _approx_eq(recomputed.max, stored_sum.max)
+                        or not _approx_eq(recomputed.iqr, stored_sum.iqr)
+                        or not _approx_eq(recomputed.cv, stored_sum.cv)
                         or not _approx_eq(recomputed.p90.value, stored_sum.p90.value)
                         or not _approx_eq(recomputed.p95.value, stored_sum.p95.value)
                         or not _approx_eq(recomputed.p99.value, stored_sum.p99.value)
+                        or ci_mismatch
+                        or recomputed.outlier_indices != stored_sum.outlier_indices
+                        or recomputed.note != stored_sum.note
                     ):
                         issues.append(
                             f"{sp}: summary for metric {metric!r} "

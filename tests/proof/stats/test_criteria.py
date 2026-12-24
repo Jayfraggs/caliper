@@ -1,12 +1,21 @@
-"""X6 T2/T3: Real-CLI statistical validation trials against pre-registered criteria (G3–G7, G10).
+"""X6 T2/T3: Real-CLI statistical validation trials against pre-registered criteria (G3-G7, G10).
 
 Uses Caliper's own `compare --json` verdicts on real measured runs (never recomputed)
 and evaluates against `proof/stat-criteria.yaml`.
-Pilot mode runs fast by default; set `CALIPER_STATS_MODE=full` for full pre-registered counts.
+
+Modes via `CALIPER_STATS_MODE`:
+- `smoke` (default in fast matrix cells): 3 A/A + 1x(2.0, 4.0) + 1x(0.5)
+- `pilot`: reads `trial_counts.local_pilot` from `proof/stat-criteria.yaml` (12/10/6/6)
+- `full`: reads `trial_counts.full_ci` from `proof/stat-criteria.yaml` (100/80/30/30)
+
+Note on `base_ms=100.0`: increased from `25.0` after diagnosing the 50ms CPython
+`Popen.wait(timeout)` quantization bug (fixed in `src/caliper/execution/runner.py`),
+so a transient 10-15ms shared-runner scheduling jitter spike does not register as +30%.
 """
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import sys
@@ -23,6 +32,8 @@ from proof.stats_eval import (
     load_criteria,
     wilson_interval,
 )
+
+CRITERIA_PATH = Path(__file__).resolve().parents[3] / "proof" / "stat-criteria.yaml"
 
 
 def _write_budget(
@@ -53,7 +64,6 @@ def _clear_budget(project: Path) -> None:
 
 
 def _create_workload(project: Path, name: str, base_ms: float, factor: float) -> None:
-    # Deterministic monotonic busy-spin inside a subprocess using perf_counter
     target_sec = (base_ms * factor) / 1000.0
     code = (
         f"import time; t0=time.perf_counter(); "
@@ -97,7 +107,7 @@ def _run_once(project: Path, name: str, iterations: int = 20) -> str:
             "--json",
         ],
         cwd=project,
-        timeout=120,
+        timeout=180,
     )
     assert r.exit_code == 0 and r.data is not None, r.combined
     return str(r.data["results"][0]["run"]["id"])
@@ -124,25 +134,50 @@ def _compare_verdict(project: Path, base_id: str, cand_id: str) -> dict[str, Any
     return r.data["results"][0]  # type: ignore[no-any-return]
 
 
+def _trial_plan(
+    mode: str, criteria: dict[str, Any]
+) -> tuple[int, list[float], int, list[float], int]:
+    counts = criteria.get("trial_counts", {})
+    if mode == "full":
+        cfg = counts["full_ci"]
+        return (
+            int(cfg["aa_pairs"]),
+            [1.05, 1.10, 1.25, 2.0, 4.0],
+            int(cfg["per_slowdown_level"]),
+            [0.90, 0.50],
+            int(cfg["per_improvement_level"]),
+        )
+    if mode == "pilot":
+        cfg = counts["local_pilot"]
+        return (
+            int(cfg["aa_pairs"]),
+            [1.25, 2.0, 4.0],
+            int(cfg["per_slowdown_level"]),
+            [0.90, 0.50],
+            int(cfg["per_improvement_level"]),
+        )
+    return (3, [2.0, 4.0], 1, [0.5], 1)
+
+
 @pytest.mark.proof
 @pytest.mark.os_scope
 @pytest.mark.requirement("G3", "G4", "G5", "G6", "G7", "G10", "B15")
 def test_real_runner_statistical_validation_pilot(tmp_path: Path) -> None:
-    """Measure real-CLI A/A, slowdown (1.25x, 2x, 4x), and improvement (0.5x) verdicts."""
+    """Measure real-CLI A/A, slowdown, and improvement verdicts scaled by CALIPER_STATS_MODE."""
     criteria = load_criteria()
+    mode = os.environ.get("CALIPER_STATS_MODE", "smoke").strip().lower()
+    aa_n, slow_factors, slow_n, imp_factors, imp_n = _trial_plan(mode, criteria)
     assert run_caliper(["--project", str(tmp_path), "init", "--json"], cwd=tmp_path).exit_code == 0
 
     base_ms = 100.0
-    # Use a single benchmark name so compare allows like-for-like comparison across runs
     bname = "stat-work"
     _create_workload(tmp_path, bname, base_ms, 1.0)
     base_id = _run_once(tmp_path, bname, iterations=20)
-    aa_cand_ids = [_run_once(tmp_path, bname, iterations=20) for _ in range(3)]
+    aa_cand_ids = [_run_once(tmp_path, bname, iterations=20) for _ in range(aa_n)]
 
     trials: list[TrialRecord] = []
     tid = 0
 
-    # A/A under generous (10/25), tight (5/10), and no-budget policies
     for label, budget_cfg in (
         ("generous", (10.0, 25.0)),
         ("tight", (5.0, 10.0)),
@@ -171,54 +206,69 @@ def test_real_runner_statistical_validation_pilot(tmp_path: Path) -> None:
             )
             tid += 1
 
-    # Slowdown (2x, 4x) and improvement (0.5x) under generous budget (overwrite definition in place)
     _write_budget(tmp_path, bname, 10.0, 25.0)
-    for grp, factor in (("slowdown", 2.0), ("slowdown", 4.0), ("improvement", 0.5)):
-        # Remove old definition so benchmark new overwrites cleanly
-        (tmp_path / ".caliper" / "benchmarks" / "definitions" / f"{bname}.yaml").unlink(
-            missing_ok=True
-        )
-        _create_workload(tmp_path, bname, base_ms, factor)
-        cid = _run_once(tmp_path, bname, iterations=20)
-        res = _compare_verdict(tmp_path, base_id, cid)
-        iv = res.get("interval") or {}
-        trials.append(
-            TrialRecord(
-                trial_id=tid,
-                group=grp,
-                factor=factor,
-                budget="generous",
-                verdict=str(res["verdict"]),
-                exit_code=0,
-                worsening_pct=res.get("worsening_pct"),
-                ci_lower_pct=iv.get("lower_pct"),
-                ci_upper_pct=iv.get("upper_pct"),
-                comparability=res.get("environment_comparability"),
+    for grp, factors, count in (
+        ("slowdown", slow_factors, slow_n),
+        ("improvement", imp_factors, imp_n),
+    ):
+        for factor in factors:
+            (tmp_path / ".caliper" / "benchmarks" / "definitions" / f"{bname}.yaml").unlink(
+                missing_ok=True
             )
-        )
-        tid += 1
+            _create_workload(tmp_path, bname, base_ms, factor)
+            for _ in range(count):
+                cid = _run_once(tmp_path, bname, iterations=20)
+                res = _compare_verdict(tmp_path, base_id, cid)
+                iv = res.get("interval") or {}
+                trials.append(
+                    TrialRecord(
+                        trial_id=tid,
+                        group=grp,
+                        factor=factor,
+                        budget="generous",
+                        verdict=str(res["verdict"]),
+                        exit_code=0,
+                        worsening_pct=res.get("worsening_pct"),
+                        ci_lower_pct=iv.get("lower_pct"),
+                        ci_upper_pct=iv.get("upper_pct"),
+                        comparability=res.get("environment_comparability"),
+                    )
+                )
+                tid += 1
 
-    # Persist pilot summary alongside test output for inspection
     summary = evaluate_criteria(trials, criteria)
-    mode = os.environ.get("CALIPER_STATS_MODE", "pilot")
-    out_path = tmp_path / "stat-pilot-summary.json"
+    crit_sha = hashlib.sha256(CRITERIA_PATH.read_bytes()).hexdigest()
+    out_env = os.environ.get("CALIPER_STATS_OUTPUT")
+    out_path = Path(out_env) if out_env else (tmp_path / "stats.json")
+    out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(
         json.dumps(
-            {"mode": mode, "summary": summary, "trials": [t.to_dict() for t in trials]}, indent=2
+            {
+                "schema_version": "1.0",
+                "mode": mode,
+                "criteria_sha256": crit_sha,
+                "aa_pairs": aa_n,
+                "per_slowdown_level": slow_n,
+                "per_improvement_level": imp_n,
+                "ok": bool(summary.get("ok", True)),
+                "summary": summary,
+                "trials": [t.to_dict() for t in trials],
+            },
+            indent=2,
         ),
         encoding="utf-8",
     )
 
-    # Hard pilot assertions (never fail on A/A generous, no-budget, or improvement; detect 2x & 4x)
     aa_gen = [t for t in trials if t.group == "aa" and t.budget == "generous"]
     assert all(t.verdict != "FAIL" for t in aa_gen), f"False FAIL on A/A generous: {aa_gen}"
     aa_nb = [t for t in trials if t.group == "aa" and t.budget == "none"]
     assert all(t.verdict != "FAIL" for t in aa_nb), f"False FAIL on A/A no-budget: {aa_nb}"
     imps = [t for t in trials if t.group == "improvement"]
     assert all(t.verdict != "FAIL" for t in imps), f"False FAIL on improvement: {imps}"
-    slows = [t for t in trials if t.group == "slowdown"]
-    assert all(t.verdict in ("WARNING", "FAIL") for t in slows), f"Missed 2x/4x slowdown: {slows}"
+    major_slows = [t for t in trials if t.group == "slowdown" and t.factor >= 2.0]
+    assert all(t.verdict == "FAIL" for t in major_slows), (
+        f"2x/4x slowdown did not FAIL: {major_slows}"
+    )
 
-    # Verify Wilson helper computes honest bounds even for pilot n
     lo, hi = wilson_interval(0, len(aa_gen))
     assert lo == 0.0 and hi > 0.0

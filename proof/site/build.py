@@ -280,8 +280,8 @@ def build_site(
         "reproduce.html",
         "Reproduce",
         '<section class="card"><h2>Reproduce &amp; Verify</h2>'
-        "<pre><code>gh workflow run proof-matrix.yml -f product_ref=proof/x10 "
-        "-f suite_ref=proof/suite-frozen -f dataset_label=after-1</code></pre>"
+        "<pre><code>gh workflow run proof-matrix.yml -f product_ref=main "
+        "-f suite_ref=proof/suite-frozen-v2 -f dataset_label=after-1</code></pre>"
         "<p>Verify SHA-256 hashes against <code>manifest.json</code> inside "
         "every committed dataset directory.</p></section>",
     )

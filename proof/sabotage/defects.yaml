@@ -249,8 +249,8 @@ defects:
   mutation:
     file: src/caliper/benchmarking/statistics.py
     variants:
-    - find: "    iqr = q75 - q25\n    if iqr > 0.0:"
-      replace: "    iqr = q25 - q75\n    if iqr > 0.0:"
+    - find: "    iqr = q75 - q25\n\n    p90 ="
+      replace: "    iqr = q25 - q75\n\n    p90 ="
   expect_red:
     tests:
     - tests/proof/conformance/test_se_verdicts_stats.py::test_reference_stats_withholding_reliability_and_profile_rejection
@@ -525,6 +525,9 @@ defects:
   expect_red:
     tests:
     - tests/proof/scenario/test_language_scenarios.py::test_step03_define_validate_and_reject_invalid
+  extra_pytest_args:
+  - --proof-language
+  - python
 - id: SAB-040
   title: History chain hash mismatch detection disabled
   requirements:

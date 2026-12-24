@@ -79,6 +79,7 @@ def test_gate_passes_clean_fixture(tmp_path: Path) -> None:
         sabotage_all_caught=True,
         stats_all_met=True,
         surface_all_covered=True,
+        allow_skip_freshness=True,
     )
     # Only Rule 10 (GitHub API) is un-run in offline unit test.
     assert [f.rule for f in res.failures] == [10]
@@ -226,3 +227,73 @@ def test_gate_rejects_missing_test_tooling_expected_unsupported(tmp_path: Path) 
     assert 3 in [f.rule for f in res.failures]
     r3_msg = next(f.message for f in res.failures if f.rule == 3)
     assert "missing test tooling" in r3_msg
+
+
+@pytest.mark.proof
+@pytest.mark.os_scope
+@pytest.mark.requirement("Q6")
+def test_gate_rule_7_recomputes_from_sabotage_results(tmp_path: Path) -> None:
+    before, after, site = _make_clean_fixture(tmp_path)
+    (after / "sabotage.json").write_text(
+        json.dumps(
+            {
+                "product_sha": "bbb2222",
+                "total": 42,
+                "caught": 42,
+                "all_caught": True,
+                "results": [{"id": f"SAB-{i:03d}", "status": "caught"} for i in range(1, 40)]
+                + [{"id": "SAB-040", "status": "survived"}],
+            }
+        ),
+        encoding="utf-8",
+    )
+    res = evaluate_gate(
+        repo_root=tmp_path,
+        before_dir=before,
+        after_root=after,
+        site_dir=site,
+        allow_skip_freshness=True,
+    )
+    assert 7 in [f.rule for f in res.failures]
+    r7_msg = next(f.message for f in res.failures if f.rule == 7)
+    assert "39/40" in r7_msg
+
+
+@pytest.mark.proof
+@pytest.mark.os_scope
+@pytest.mark.requirement("Q6")
+def test_gate_rule_8_requires_full_mode(tmp_path: Path) -> None:
+    before, after, site = _make_clean_fixture(tmp_path)
+    (after / "stats.json").write_text(
+        json.dumps({"ok": True, "mode": "pilot", "criteria_sha256": "abc"}),
+        encoding="utf-8",
+    )
+    res = evaluate_gate(
+        repo_root=tmp_path,
+        before_dir=before,
+        after_root=after,
+        site_dir=site,
+        allow_skip_freshness=True,
+    )
+    assert 8 in [f.rule for f in res.failures]
+    r8_msg = next(f.message for f in res.failures if f.rule == 8)
+    assert "pilot" in r8_msg
+
+
+@pytest.mark.proof
+@pytest.mark.os_scope
+@pytest.mark.requirement("Q6")
+def test_gate_rules_11_and_13_fail_closed_by_default(tmp_path: Path) -> None:
+    before, after, _ = _make_clean_fixture(tmp_path)
+    res = evaluate_gate(repo_root=tmp_path, before_dir=before, after_root=after, site_dir=None)
+    rules = {f.rule for f in res.failures}
+    assert {10, 11, 13}.issubset(rules)
+
+
+@pytest.mark.proof
+@pytest.mark.os_scope
+@pytest.mark.requirement("S9")
+def test_privacy_scanner_catches_windows_single_backslash_and_bare_home() -> None:
+    assert scan_privacy(r"path C:\Users\bob\secret", "test.json")
+    assert scan_privacy("path /home/alice", "test.json")
+    assert not scan_privacy(r"path C:\Users\<USER>\proj", "test.json")

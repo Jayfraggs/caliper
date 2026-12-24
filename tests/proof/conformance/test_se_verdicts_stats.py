@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import math
+import random
 import statistics
 from pathlib import Path
 from typing import Any
@@ -77,9 +78,6 @@ def _write_run(
     reliability_flags: list[dict[str, Any]] | None = None,
 ) -> None:
     n = len(samples)
-    med = statistics.median(samples) if n else 0.0
-    mean = statistics.fmean(samples) if n else 0.0
-    std = statistics.stdev(samples) if n >= 2 else 0.0
     raw_rel = f"benchmarks/raw/{run_id}/{metric}.json"
     raw_path = project / ".caliper" / raw_rel
     raw_path.parent.mkdir(parents=True, exist_ok=True)
@@ -94,11 +92,25 @@ def _write_run(
     }
     raw_path.write_text(json.dumps(raw_doc, indent=2), encoding="utf-8")
 
+    sorted_vals = sorted(samples)
+    med = statistics.median(sorted_vals) if n else 0.0
+    mean = (math.fsum(samples) / n) if n else 0.0
+    std = (
+        math.sqrt(max(0.0, math.fsum((x - mean) ** 2 for x in samples) / (n - 1)))
+        if n >= 2
+        else None
+    )
+    cv = (std / abs(mean)) if (std is not None and mean != 0.0) else None
+    mad = statistics.median(sorted(abs(x - med) for x in samples)) if n >= 2 else None
+    q25 = _r7_percentile(sorted_vals, 0.25) if n >= 2 else 0.0
+    q75 = _r7_percentile(sorted_vals, 0.75) if n >= 2 else 0.0
+    iqr = (q75 - q25) if n >= 2 else None
+
     def _pval(p: float, min_req: int) -> dict[str, Any]:
         if n >= min_req:
             return {
                 "status": "computed",
-                "value": _r7_percentile(samples, p),
+                "value": _r7_percentile(sorted_vals, p),
                 "min_required": min_req,
             }
         return {
@@ -107,26 +119,57 @@ def _write_run(
             "min_required": min_req,
         }
 
+    median_ci: dict[str, Any] | None = None
+    if 10 <= n <= 5000:
+        rng = random.Random(42)
+        boots = sorted(statistics.median(rng.choices(samples, k=n)) for _ in range(2000))
+        median_ci = {
+            "level": 0.95,
+            "lower": _r7_percentile(boots, 0.025),
+            "upper": _r7_percentile(boots, 0.975),
+            "method": "bootstrap_percentile_0.95",
+            "seed": 42,
+            "resamples": 2000,
+        }
+
+    out_idx: list[int] = []
+    out_vals: list[float] = []
+    out_method = "tukey_1.5_iqr"
+    if n >= 4 and iqr is not None:
+        if iqr > 0.0:
+            lo, hi = q25 - 1.5 * iqr, q75 + 1.5 * iqr
+            out_idx = [i for i, x in enumerate(samples) if x < lo or x > hi]
+        elif mad is not None and mad > 0.0:
+            out_method = "modified_z_3.5"
+            out_idx = [i for i, x in enumerate(samples) if abs(0.6745 * (x - med) / mad) > 3.5]
+        else:
+            out_method = "zero_mad_deviation"
+            out_idx = [i for i, x in enumerate(samples) if x != med]
+        out_vals = [samples[i] for i in out_idx]
+
+    note = "stddev/cv/iqr computed; CIs require n>=10" if 1 < n < 10 else None
     summary_data: dict[str, Any] = {
         "name": metric,
         "count": n,
         "mean": mean,
         "median": med,
         "stddev": std,
-        "min": min(samples) if n else 0.0,
-        "max": max(samples) if n else 0.0,
-        "iqr": (_r7_percentile(samples, 0.75) - _r7_percentile(samples, 0.25)) if n >= 4 else 0.0,
-        "mad": 0.0,
+        "min": sorted_vals[0] if n else 0.0,
+        "max": sorted_vals[-1] if n else 0.0,
+        "iqr": iqr,
+        "mad": mad,
         "p90": _pval(0.90, 10),
         "p95": _pval(0.95, 20),
         "p99": _pval(0.99, 100),
         "unit": unit,
         "direction": direction,
-        "cv": (std / mean) if mean > 0 else 0.0,
+        "cv": cv,
+        "median_ci": median_ci,
         "deterministic": False,
-        "outlier_indices": [],
-        "outlier_values": [],
-        "outlier_method": "tukey_1.5_iqr",
+        "outlier_indices": out_idx,
+        "outlier_values": out_vals,
+        "outlier_method": out_method,
+        "note": note,
     }
     summary = {
         "schema_version": "1.0",
@@ -224,6 +267,12 @@ def test_verdict_decision_table_and_policy_exit_matrix(tmp_path: Path) -> None:
     _write_run(tmp_path, pid, "run-pass", samples=[100.5 + (i % 3 - 1) * 0.1 for i in range(25)])
     _write_run(tmp_path, pid, "run-warn", samples=[107.0 + (i % 3 - 1) * 0.1 for i in range(25)])
     _write_run(tmp_path, pid, "run-fail", samples=[120.0 + (i % 3 - 1) * 0.1 for i in range(25)])
+    # Exact threshold boundaries (catches >= vs > mutations SAB-003, SAB-011)
+    _write_run(tmp_path, pid, "run-base-flat", samples=[100.0] * 25)
+    _write_run(tmp_path, pid, "run-warn-edge", samples=[105.0] * 25)
+    _write_run(tmp_path, pid, "run-fail-edge", samples=[110.0] * 25)
+    # Zero baseline median (catches SAB-009)
+    _write_run(tmp_path, pid, "run-zero-base", samples=[0.0] * 25)
     _write_run(tmp_path, pid, "run-small", samples=[120.0] * 8)
     _write_run(tmp_path, pid, "run-badcorr", samples=[120.0] * 25, correctness_status="failed")
 
@@ -231,6 +280,11 @@ def test_verdict_decision_table_and_policy_exit_matrix(tmp_path: Path) -> None:
     code_nb, data_nb = _compare(tmp_path, "run-base", "run-fail", policy="fail")
     assert data_nb["results"][0]["verdict"] == "WARNING", data_nb
     assert code_nb == 0
+
+    # Zero baseline median must be BLOCKED (never divide-by-zero or PASS)
+    code_zb, data_zb = _compare(tmp_path, "run-zero-base", "run-fail-edge", policy="fail")
+    assert data_zb["results"][0]["verdict"] == "BLOCKED", data_zb
+    assert code_zb == 7
 
     # With budget (warning=5%, failure=10%): check PASS, WARNING, FAIL, INCONCLUSIVE, BLOCKED
     _write_budget(tmp_path, warning_pct=5.0, failure_pct=10.0, min_samples=20)
@@ -247,6 +301,14 @@ def test_verdict_decision_table_and_policy_exit_matrix(tmp_path: Path) -> None:
             got = data["results"][0]["verdict"]
             assert got == exp_verdict, f"{cand} policy={pol}: got {got}, expected {exp_verdict}"
             assert code == exp_code, f"{cand} policy={pol}: exit={code}, expected {exp_code}"
+
+    # Exact boundary checks: +5.0% -> WARNING, +10.0% -> FAIL
+    code_we, data_we = _compare(tmp_path, "run-base-flat", "run-warn-edge", policy="warning")
+    assert data_we["results"][0]["verdict"] == "WARNING", data_we
+    assert code_we == 0
+    code_fe, data_fe = _compare(tmp_path, "run-base-flat", "run-fail-edge", policy="fail")
+    assert data_fe["results"][0]["verdict"] == "FAIL", data_fe
+    assert code_fe == 4
 
     # Determinism: repeating compare produces identical verdict and worsening_pct
     _, d1 = _compare(tmp_path, "run-base", "run-fail", policy="warning")
@@ -324,17 +386,28 @@ def test_environment_comparability_and_high_variance_never_fail(tmp_path: Path) 
     assert d_diff["results"][0]["verdict"] == "INCONCLUSIVE", d_diff
     assert code_diff == 0
 
-    # High variance straddling 0 and warning threshold -> INCONCLUSIVE (never FAIL)
+    # High variance straddling 0 and warning threshold -> INCONCLUSIVE (catches SAB-007)
     noisy = [50.0 if i % 2 == 0 else 160.0 for i in range(24)]
     _write_run(tmp_path, pid, "run-noisy", env_id="env-a", samples=noisy)
     _, d_noisy = _compare(tmp_path, "run-ea", "run-noisy", policy="fail")
-    assert d_noisy["results"][0]["verdict"] != "FAIL", d_noisy
+    assert d_noisy["results"][0]["verdict"] == "INCONCLUSIVE", d_noisy
+
+    # Insufficient baseline and candidate samples -> INCONCLUSIVE (catches SAB-015, SAB-016)
+    _write_run(tmp_path, pid, "run-thin-base", env_id="env-a", samples=[100.0] * 12)
+    _write_run(tmp_path, pid, "run-thin-cand", env_id="env-a", samples=[150.0] * 12)
+    _, d_tb = _compare(tmp_path, "run-thin-base", "run-ea", policy="fail")
+    assert d_tb["results"][0]["verdict"] == "INCONCLUSIVE", d_tb
+    _, d_tc = _compare(tmp_path, "run-ea", "run-thin-cand", policy="fail")
+    assert d_tc["results"][0]["verdict"] == "INCONCLUSIVE", d_tc
 
 
 @pytest.mark.proof
 @pytest.mark.os_scope
 @pytest.mark.requirement("B8", "B15", "G11")
 def test_reference_stats_withholding_reliability_and_profile_rejection(tmp_path: Path) -> None:
+    import subprocess
+    import sys
+
     pid = _init(tmp_path)
     _write_env(tmp_path, "env-a")
     # Independent R-7 check on 20 ascending samples [1..20]
@@ -354,6 +427,37 @@ def test_reference_stats_withholding_reliability_and_profile_rejection(tmp_path:
     )
     r_val = run_caliper(["--project", str(tmp_path), "validate", "--json"], cwd=tmp_path)
     assert r_val.exit_code == 0, f"Seeded reference run failed validate: {r_val.combined}"
+
+    # Verify independent reference stats through installed package (catches SAB-002,004,017..022)
+    ref_script = """
+import json, math
+from caliper.benchmarking.statistics import summarize_samples
+xs = [float(i) for i in range(1, 21)]
+s = summarize_samples("duration_ms", "ms", xs)
+assert math.isclose(s.p90.value, 18.1, rel_tol=1e-6), s.p90
+assert math.isclose(s.p95.value, 19.05, rel_tol=1e-6), s.p95
+exp_sd = math.sqrt(sum((x - 10.5)**2 for x in xs) / 19.0)
+assert math.isclose(s.stddev, exp_sd, rel_tol=1e-6), s.stddev
+assert math.isclose(s.iqr, 15.25 - 5.75, rel_tol=1e-6), s.iqr
+assert s.cv is not None and math.isclose(s.cv, s.stddev / 10.5, rel_tol=1e-6), s.cv
+assert s.median_ci is not None and s.median_ci.lower < 10.5 < s.median_ci.upper, s.median_ci
+out = summarize_samples("duration_ms", "ms", [10.0, 11.0] * 9 + [50.0, 60.0])
+assert out.outlier_method == "tukey_1.5_iqr" and out.outlier_indices == [18, 19], (
+    out.outlier_method,
+    out.outlier_indices,
+)
+small = summarize_samples("duration_ms", "ms", [10.0] * 5)
+assert small.note is not None and "n>=10" in small.note, small.note
+print("REF_STATS_OK")
+"""
+    sp = subprocess.run(
+        [sys.executable, "-c", ref_script],
+        capture_output=True,
+        text=True,
+        timeout=30,
+        check=False,
+    )
+    assert sp.returncode == 0 and "REF_STATS_OK" in sp.stdout, f"{sp.stdout}\n{sp.stderr}"
 
     # Verify withholding thresholds recorded in summary
     few = json.loads(

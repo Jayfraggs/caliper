@@ -104,39 +104,56 @@ def run_defect(defect: dict[str, Any], *, src_root: Path = ROOT) -> dict[str, An
             return result
 
         expect_tests = list((defect.get("expect_red") or {}).get("tests", []))
-        proc = subprocess.run(
-            [
-                str(py),
-                "-m",
-                "pytest",
-                "-c",
-                str(src_root / "pyproject.toml"),
-                "-p",
-                "proof.plugin",
-                "-m",
-                "proof",
-                *expect_tests,
-            ],
-            cwd=src_root,
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            timeout=120,
-            check=False,
-        )
-        if proc.returncode == 1:
-            result["status"] = "caught"
-            result["detail"] = f"{note}; pytest exit=1 (expected test failure)"
-        elif proc.returncode == 0:
-            result["status"] = "survived"
-            result["detail"] = f"{note}; all selected tests passed (SUITE HOLE)"
-        else:
-            result["status"] = "build_error"
-            result["detail"] = (
-                f"{note}; pytest exit={proc.returncode}: {(proc.stdout + proc.stderr)[-300:]}"
+        extra_args = list(defect.get("extra_pytest_args") or [])
+        try:
+            proc = subprocess.run(
+                [
+                    str(py),
+                    "-m",
+                    "pytest",
+                    "-c",
+                    str(src_root / "pyproject.toml"),
+                    "-p",
+                    "proof.plugin",
+                    "-m",
+                    "proof",
+                    *extra_args,
+                    *expect_tests,
+                ],
+                cwd=src_root,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=120,
+                check=False,
             )
+            if proc.returncode == 1:
+                result["status"] = "caught"
+                result["detail"] = f"{note}; pytest exit=1 (expected test failure)"
+            elif proc.returncode == 0:
+                result["status"] = "survived"
+                result["detail"] = f"{note}; all selected tests passed (SUITE HOLE)"
+            else:
+                result["status"] = "build_error"
+                result["detail"] = (
+                    f"{note}; pytest exit={proc.returncode}: {(proc.stdout + proc.stderr)[-300:]}"
+                )
+        except subprocess.TimeoutExpired:
+            result["status"] = "timeout"
+            result["detail"] = f"{note}; pytest timed out after 120s"
     return result
+
+
+def _git_head() -> str:
+    proc = subprocess.run(
+        ["git", "rev-parse", "HEAD"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    return proc.stdout.strip() if proc.returncode == 0 else "unknown"
 
 
 def main() -> int:
@@ -154,10 +171,7 @@ def main() -> int:
 
     if args.check_anchors_only:
         with tempfile.TemporaryDirectory(prefix="sabotage-anchor-") as td:
-            copy_dir = Path(td) / "product"
-            _copy_product(ROOT, copy_dir)
             for d in defects:
-                # Apply each on a fresh read without polluting the others
                 single_dir = Path(td) / f"d-{d['id']}"
                 _copy_product(ROOT, single_dir)
                 note = apply_mutation(single_dir, d)
@@ -165,12 +179,25 @@ def main() -> int:
         return 0
 
     results = [run_defect(d) for d in defects]
-    payload = {"schema_version": "1.0", "results": results}
+    total = len(results)
+    caught = sum(1 for r in results if r["status"] == "caught")
+    survived = sum(1 for r in results if r["status"] == "survived")
+    head = _git_head()
+    payload = {
+        "schema_version": "1.0",
+        "product_sha": head,
+        "suite_sha": head,
+        "total": total,
+        "caught": caught,
+        "survived": survived,
+        "all_caught": total > 0 and caught == total,
+        "results": results,
+    }
     rendered = json.dumps(payload, indent=2)
     if args.output:
         args.output.write_text(rendered, encoding="utf-8")
     print(rendered)
-    return 0 if all(r["status"] == "caught" for r in results) else 1
+    return 0 if payload["all_caught"] else 1
 
 
 if __name__ == "__main__":

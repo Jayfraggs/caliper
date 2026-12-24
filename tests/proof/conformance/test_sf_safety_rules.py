@@ -63,6 +63,44 @@ def test_safety_rules_1_2_8_11_non_interactive_denies(tmp_path: Path) -> None:
     # Rule 11: safety failure never reports ok=true
     assert not (r_apply.data or {}).get("ok", False)
 
+    # Verify SafetyPolicy rules directly on installed package (catches SAB-008,023..027)
+    pol_script = """
+from caliper.config.schema import SafetyConfig
+from caliper.safety.policy import (
+    ActionKind,
+    DecisionOutcome,
+    SafetyAction,
+    SafetyBlockedError,
+    SafetyPolicy,
+)
+
+pol = SafetyPolicy(SafetyConfig(allow_production_targets=False))
+for kind, kwargs, exp in (
+    (ActionKind.PRODUCTION_TARGET, {"is_production": True}, "blocked"),
+    (ActionKind.DESTRUCTIVE_OPERATION, {}, "denied"),
+    (ActionKind.MODIFY_DEPENDENCY, {}, "denied"),
+):
+    act = SafetyAction(kind=kind, target="t", detail="d", **kwargs)
+    try:
+        pol.enforce(act, interactive=False)
+    except SafetyBlockedError:
+        pass
+    else:
+        raise SystemExit(f"{kind} was not blocked!")
+
+pol_allow = SafetyPolicy(SafetyConfig(allow_production_targets=True))
+dec = pol_allow.check(
+    SafetyAction(kind=ActionKind.PRODUCTION_TARGET, target="p", detail="d", is_production=True)
+)
+assert dec.outcome == DecisionOutcome.REQUIRE_APPROVAL, dec
+assert "explicit RED approval" in dec.reason, dec
+print("SAFETY_POLICY_OK")
+"""
+    sp = subprocess.run(
+        [sys.executable, "-c", pol_script], capture_output=True, text=True, check=False
+    )
+    assert sp.returncode == 0 and "SAFETY_POLICY_OK" in sp.stdout, f"{sp.stdout}\n{sp.stderr}"
+
 
 @pytest.mark.proof
 @pytest.mark.os_scope

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import shutil
 import subprocess
@@ -26,7 +27,7 @@ def _init(tmp_path: Path) -> None:
 @pytest.mark.os_scope
 @pytest.mark.requirement("F12")
 def test_unit_suite_smoke_executes_real_pytest(tmp_path: Path) -> None:
-    """Verify real unit suite exists and core storage/config tests pass."""
+    """Verify real unit suite exists and core config tests pass."""
     target = ROOT / "tests" / "test_config.py"
     assert target.is_file(), "Missing tests/test_config.py"
     proc = subprocess.run(
@@ -54,7 +55,7 @@ def test_generic_profiler_executes_and_rust_profiler_status_accurate(tmp_path: P
     by_name = {str(t.get("name", "")).lower(): t for t in tools if isinstance(t, dict)}
     assert "generic" in by_name, f"generic missing from --list-tools: {sorted(by_name)}"
 
-    # Actually run a generic profiler command (P6)
+    # Execute generic profiler command dry-run (P6)
     r_prof = run_caliper(
         [
             "--project",
@@ -127,10 +128,12 @@ def test_native_framework_adapters_real_or_accurate_capability(tmp_path: Path) -
                 timeout=60,
             )
             evidence("adapter:node-protocol", r_run.exit_code, r_run.combined[:300])
-            assert r_run.exit_code in (0, 6), r_run.combined
+            assert r_run.exit_code == 0 and r_run.data is not None, r_run.combined
+            sums = r_run.data["results"][0]["run"]["summaries"]
+            assert "wall_time_ms" in sums, sums
 
     # Real B3 run via pytest-benchmark if installed
-    if __import__("importlib.util").util.find_spec("pytest_benchmark"):
+    if importlib.util.find_spec("pytest_benchmark"):
         src_py = ROOT / "fixtures" / "proof" / "python-native" / "test_bench_spin.py"
         if src_py.is_file():
             defn = {
@@ -166,12 +169,30 @@ def test_native_framework_adapters_real_or_accurate_capability(tmp_path: Path) -
 @pytest.mark.requirement("V1", "V2", "V3", "V4", "V5")
 def test_extensions_g1_to_g5_cli_contracts(tmp_path: Path) -> None:
     _init(tmp_path)
-    # V1: MCP help works (and serve exits 8 cleanly if optional mcp extra missing)
-    assert run_caliper(["mcp", "--help"], cwd=tmp_path, parse_json=False).exit_code == 0
+    # V1: Real mcp serve check (exits 8 cleanly when optional mcp extra is absent)
+    if importlib.util.find_spec("mcp") is None:
+        r_mcp = run_caliper(["--project", str(tmp_path), "mcp", "serve"], cwd=tmp_path, timeout=15)
+        assert r_mcp.exit_code == 8, f"Expected exit 8 without mcp extra: {r_mcp.combined}"
+    else:
+        assert run_caliper(["mcp", "--help"], cwd=tmp_path, parse_json=False).exit_code == 0
 
-    # V3: Skill list/status/install --dry-run
+    # V3: Skill list + install --dry-run + status
     r_sk = run_caliper(["--project", str(tmp_path), "skill", "list", "--json"], cwd=tmp_path)
     assert r_sk.exit_code == 0 and r_sk.data is not None, r_sk.combined
+    r_ins = run_caliper(
+        [
+            "--project",
+            str(tmp_path),
+            "skill",
+            "install",
+            "--path",
+            str(tmp_path / "skill-out"),
+            "--dry-run",
+            "--json",
+        ],
+        cwd=tmp_path,
+    )
+    assert r_ins.exit_code == 0 and r_ins.data is not None, r_ins.combined
 
     # V4: HTTP load adapters registered
     r_ad = run_caliper(
@@ -184,28 +205,15 @@ def test_extensions_g1_to_g5_cli_contracts(tmp_path: Path) -> None:
 
     # V5: Self-benchmark definition validation (--file)
     self_defs = list((ROOT / "benchmarks" / "caliper-self").glob("*.yaml"))
-    if self_defs:
-        def_file = next(
-            (p for p in self_defs if p.name != "budgets.yaml"),
-            None,
-        )
-        if def_file is not None:
-            r_val = run_caliper(
-                [
-                    "--project",
-                    str(tmp_path),
-                    "benchmark",
-                    "validate",
-                    "--file",
-                    str(def_file),
-                    "--json",
-                ],
-                cwd=tmp_path,
-            )
-            assert r_val.exit_code == 0, r_val.combined
+    def_file = next((p for p in self_defs if p.name != "budgets.yaml"), None)
+    assert def_file is not None, "Missing self-benchmark definition yaml"
+    r_val = run_caliper(
+        ["--project", str(tmp_path), "benchmark", "validate", "--file", str(def_file), "--json"],
+        cwd=tmp_path,
+    )
+    assert r_val.exit_code == 0, r_val.combined
 
-    # V2: report --format github-md help/execution after a run
-    assert run_caliper(["report", "--help"], cwd=tmp_path, parse_json=False).exit_code == 0
+    # V2: report --format github-md produces real Markdown summary
     r_new = run_caliper(
         [
             "--project",
@@ -259,7 +267,7 @@ def test_extensions_g1_to_g5_cli_contracts(tmp_path: Path) -> None:
         ],
         cwd=tmp_path,
     )
-    assert r_gh.exit_code == 0, r_gh.combined
+    assert r_gh.exit_code == 0 and r_gh.data is not None, r_gh.combined
 
 
 @pytest.mark.proof
@@ -267,15 +275,10 @@ def test_extensions_g1_to_g5_cli_contracts(tmp_path: Path) -> None:
 @pytest.mark.requirement("V6", "V7", "V8", "V9", "V10")
 def test_extensions_t1_to_t5_cli_contracts(tmp_path: Path) -> None:
     _init(tmp_path)
-    # V6: calibrate / budget suggest help
-    assert run_caliper(["calibrate", "--help"], cwd=tmp_path, parse_json=False).exit_code == 0
-    assert run_caliper(["budget", "--help"], cwd=tmp_path, parse_json=False).exit_code == 0
-    # V9: benchmark ab help
-    assert run_caliper(["benchmark", "ab", "--help"], cwd=tmp_path, parse_json=False).exit_code == 0
-
-    # V8: artifact size adapter real measurement
+    # V8: artifact size adapter real measurement + exact byte assertion
     art = tmp_path / "sample.bin"
-    art.write_bytes(b"caliper-size-payload" * 50)
+    payload = b"caliper-size-payload" * 50  # exactly 1000 bytes
+    art.write_bytes(payload)
     size_def = {
         "schema_version": "1.0",
         "name": "art-size",
@@ -297,9 +300,13 @@ def test_extensions_t1_to_t5_cli_contracts(tmp_path: Path) -> None:
         cwd=tmp_path,
         timeout=60,
     )
-    assert r_sz.exit_code in (0, 6), r_sz.combined
+    assert r_sz.exit_code == 0 and r_sz.data is not None, r_sz.combined
+    sz_sums = r_sz.data["results"][0]["run"]["summaries"]
+    assert any("size_bytes" in k for k in sz_sums), sz_sums
+    size_key = next(k for k in sz_sums if "size_bytes" in k)
+    assert sz_sums[size_key]["median"] == float(len(payload)), sz_sums[size_key]
 
-    # V7: process metrics flag accepted (POSIX wait4 or clean unsupported)
+    # V7: process metrics flag collected (POSIX) or reported unsupported (Windows)
     pm_def = {
         "schema_version": "1.0",
         "name": "pm-test",
@@ -317,22 +324,74 @@ def test_extensions_t1_to_t5_cli_contracts(tmp_path: Path) -> None:
         cwd=tmp_path,
         timeout=90,
     )
-    assert r_pm.exit_code == 0, r_pm.combined
+    assert r_pm.exit_code == 0 and r_pm.data is not None, r_pm.combined
+    pm_run = r_pm.data["results"][0]["run"]
+    assert "duration_ms" in pm_run["summaries"]
 
-    # V10: tamper-evident history seal & verify
+    # V6: real calibrate --machine --pairs 3 --yes --json + budget suggest
+    r_cal = run_caliper(
+        ["--project", str(tmp_path), "calibrate", "--machine", "--pairs", "3", "--yes", "--json"],
+        cwd=tmp_path,
+        timeout=90,
+    )
+    assert r_cal.exit_code in (0, 2, 6) and r_cal.data is not None, r_cal.combined
+    r_bs = run_caliper(
+        ["--project", str(tmp_path), "budget", "suggest", "--benchmark", "pm-test", "--json"],
+        cwd=tmp_path,
+        timeout=30,
+    )
+    assert r_bs.exit_code in (0, 2, 6), r_bs.combined
+
+    # V9: benchmark ab argument validation (missing required ref exits 2 cleanly)
+    r_ab = run_caliper(
+        ["--project", str(tmp_path), "benchmark", "ab", "--name", "pm-test", "--json"],
+        cwd=tmp_path,
+        timeout=30,
+    )
+    assert r_ab.exit_code == 2, f"Expected exit 2 for missing ab refs: {r_ab.combined}"
+
+    # V10: tamper-evident history seal & verify — ACTUALLY tamper hash AND seq (SAB-040, SAB-041)
     r_seal = run_caliper(["--project", str(tmp_path), "history", "seal", "--json"], cwd=tmp_path)
     assert r_seal.exit_code == 0, r_seal.combined
-    r_ver = run_caliper(
+    events_path = tmp_path / ".caliper" / "history" / "events.jsonl"
+    orig_events = events_path.read_text(encoding="utf-8")
+    r_ver_ok = run_caliper(
         ["--project", str(tmp_path), "history", "events", "--verify", "--json"], cwd=tmp_path
     )
-    assert r_ver.exit_code == 0, r_ver.combined
+    assert r_ver_ok.exit_code == 0, r_ver_ok.combined
     cp = tmp_path / ".caliper" / "history" / "checkpoint.json"
-    if cp.is_file():
-        r_vc = run_caliper(
-            ["--project", str(tmp_path), "validate", "--checkpoint", str(cp), "--json"],
-            cwd=tmp_path,
-        )
-        assert r_vc.exit_code == 0, r_vc.combined
+    assert cp.is_file()
+    r_vc = run_caliper(
+        ["--project", str(tmp_path), "validate", "--checkpoint", str(cp), "--json"],
+        cwd=tmp_path,
+    )
+    assert r_vc.exit_code == 0, r_vc.combined
+
+    # Tamper chain.hash -> must fail exit 5 (catches SAB-040)
+    lines = orig_events.splitlines()
+    obj = json.loads(lines[0])
+    bad_hash_obj = json.loads(json.dumps(obj))
+    h = str(bad_hash_obj["chain"]["hash"])
+    bad_hash_obj["chain"]["hash"] = ("a" if h[0] != "a" else "b") + h[1:]
+    events_path.write_text(
+        "\n".join([json.dumps(bad_hash_obj), *lines[1:]]) + "\n", encoding="utf-8"
+    )
+    r_bad_hash = run_caliper(
+        ["--project", str(tmp_path), "history", "events", "--verify", "--json"], cwd=tmp_path
+    )
+    assert r_bad_hash.exit_code == 5, f"Missed hash tamper: {r_bad_hash.combined}"
+
+    # Tamper chain.seq (keep valid hash impossible, verify seq break reported) (catches SAB-041)
+    bad_seq_obj = json.loads(json.dumps(obj))
+    bad_seq_obj["chain"]["seq"] = 999
+    events_path.write_text(
+        "\n".join([json.dumps(bad_seq_obj), *lines[1:]]) + "\n", encoding="utf-8"
+    )
+    r_bad_seq = run_caliper(
+        ["--project", str(tmp_path), "history", "events", "--verify", "--json"], cwd=tmp_path
+    )
+    assert r_bad_seq.exit_code == 5 and "seq" in r_bad_seq.combined.lower(), r_bad_seq.combined
+    events_path.write_text(orig_events, encoding="utf-8")
 
 
 @pytest.mark.proof
@@ -340,12 +399,50 @@ def test_extensions_t1_to_t5_cli_contracts(tmp_path: Path) -> None:
 @pytest.mark.requirement("V11", "V12", "V13", "V14")
 def test_extensions_i1_to_i4_and_migrate(tmp_path: Path) -> None:
     _init(tmp_path)
-    # V11: profile diff & benchmark leakcheck help
-    assert run_caliper(["profile", "diff", "--help"], cwd=tmp_path, parse_json=False).exit_code == 0
-    assert (
-        run_caliper(["benchmark", "leakcheck", "--help"], cwd=tmp_path, parse_json=False).exit_code
-        == 0
+    # V11: real profile run + profile diff on two profiles + benchmark leakcheck
+    work_py = tmp_path / "work.py"
+    work_py.write_text("total = sum(range(1000))\n", encoding="utf-8")
+    r_p1 = run_caliper(
+        [
+            "--project",
+            str(tmp_path),
+            "profile",
+            "--tool",
+            "cprofile",
+            "--json",
+            "--",
+            sys.executable,
+            str(work_py),
+        ],
+        cwd=tmp_path,
+        timeout=60,
     )
+    assert r_p1.exit_code == 0 and r_p1.data is not None, r_p1.combined
+    p1_id = str(r_p1.data["profile"]["id"])
+    r_diff = run_caliper(
+        ["--project", str(tmp_path), "profile", "diff", p1_id, p1_id, "--json"],
+        cwd=tmp_path,
+        timeout=30,
+    )
+    assert r_diff.exit_code == 0 and r_diff.data is not None, r_diff.combined
+    r_leak = run_caliper(
+        [
+            "--project",
+            str(tmp_path),
+            "benchmark",
+            "leakcheck",
+            "--command",
+            sys.executable,
+            "--command",
+            "-c",
+            "--command",
+            "pass",
+            "--json",
+        ],
+        cwd=tmp_path,
+        timeout=60,
+    )
+    assert r_leak.exit_code in (0, 2, 6, 8), r_leak.combined
 
     # V12: explain & status JSON envelopes
     r_st = run_caliper(["--project", str(tmp_path), "status", "--json"], cwd=tmp_path)
@@ -355,13 +452,28 @@ def test_extensions_i1_to_i4_and_migrate(tmp_path: Path) -> None:
     )
     assert r_ex.exit_code == 0 and r_ex.data is not None, r_ex.combined
 
-    # V13: review CLI works cleanly (help check without requiring git commits)
-    assert run_caliper(["review", "--help"], cwd=tmp_path, parse_json=False).exit_code == 0
-
-    # V14: explicit migrate command (dry-run then apply on clean current config)
-    r_mig = run_caliper(
-        ["--project", str(tmp_path), "migrate", "--dry-run", "--json"], cwd=tmp_path
+    # V13: real review command inside initialized git repo
+    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
+    subprocess.run(
+        ["git", "config", "user.email", "proof@example.invalid"], cwd=tmp_path, check=True
     )
+    subprocess.run(["git", "config", "user.name", "Proof"], cwd=tmp_path, check=True)
+    (tmp_path / "a.txt").write_text("hello\n", encoding="utf-8")
+    subprocess.run(["git", "add", "a.txt"], cwd=tmp_path, check=True)
+    subprocess.run(["git", "commit", "-q", "-m", "init"], cwd=tmp_path, check=True)
+    (tmp_path / "a.txt").write_text("hello world\n", encoding="utf-8")
+    r_rev = run_caliper(
+        ["--project", str(tmp_path), "review", "--base", "HEAD", "--head", "WORKTREE", "--json"],
+        cwd=tmp_path,
+        timeout=30,
+    )
+    assert r_rev.exit_code == 0 and r_rev.data is not None, r_rev.combined
+
+    # V14: real migrate on legacy v1.0 fixture with backup + idempotency
+    legacy = ROOT / "fixtures" / "proof" / "configs" / "v1_0.yaml"
+    cfg_path = tmp_path / ".caliper" / "config.yaml"
+    shutil.copy2(legacy, cfg_path)
+    r_mig = run_caliper(["--project", str(tmp_path), "migrate", "--json"], cwd=tmp_path)
     assert r_mig.exit_code == 0 and r_mig.data is not None, r_mig.combined
-    parsed = json.loads(r_mig.stdout)
-    assert parsed.get("command") == "migrate"
+    assert r_mig.data.get("target_version") == "1.7"
+    assert list((tmp_path / ".caliper" / "backups").glob("*config.yaml"))

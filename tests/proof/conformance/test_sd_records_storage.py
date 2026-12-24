@@ -135,6 +135,49 @@ def test_corrupt_record_and_truncated_jsonl_detected(tmp_path: Path) -> None:
         f"Expected exit 5 on tampered hash chain: {r_chain.exit_code} {r_chain.combined}"
     )
 
+    # Restore valid summary and events for SAB-031..033 checks
+    events_path.write_text(orig_events, encoding="utf-8")
+    summary_valid = json.loads(summary_path.read_text(encoding="utf-8"))
+    summary_valid["status"] = "completed"
+    summary_path.write_text(json.dumps(summary_valid, indent=2), encoding="utf-8")
+
+    # Future record schema_version rejected exit 5 (catches SAB-032)
+    fut = tmp_path / ".caliper" / "baselines" / "base-future.json"
+    fut.parent.mkdir(parents=True, exist_ok=True)
+    fut.write_text(json.dumps({"schema_version": "9.9", "id": "base-future"}), encoding="utf-8")
+    r_fut = run_caliper(["--project", str(tmp_path), "validate", "--json"], cwd=tmp_path)
+    assert r_fut.exit_code == 5, f"validate missed future schema_version: {r_fut.combined}"
+    fut.unlink()
+
+    # Orphaned raw benchmark directory rejected exit 5 (catches SAB-033)
+    orp = tmp_path / ".caliper" / "benchmarks" / "raw" / "run-orphan-000"
+    orp.mkdir(parents=True, exist_ok=True)
+    r_orp = run_caliper(["--project", str(tmp_path), "validate", "--json"], cwd=tmp_path)
+    assert r_orp.exit_code == 5, f"validate missed orphaned raw dir: {r_orp.combined}"
+    orp.rmdir()
+
+    # Exclusive JSON overwrite refused (catches SAB-031)
+    import subprocess
+    import sys
+
+    exc_script = f"""
+from pathlib import Path
+from caliper.storage.json_storage import JsonStorage, StorageExistsError
+st = JsonStorage(Path({str(tmp_path / ".caliper")!r}))
+p = st.root / "baselines" / "excl-test.json"
+st.create_exclusive_json(p, {{"schema_version": "1.0", "v": 1}})
+try:
+    st.create_exclusive_json(p, {{"schema_version": "1.0", "v": 2}})
+except StorageExistsError:
+    print("EXCL_OK")
+else:
+    raise SystemExit("create_exclusive_json allowed overwrite!")
+"""
+    sp = subprocess.run(
+        [sys.executable, "-c", exc_script], capture_output=True, text=True, check=False
+    )
+    assert sp.returncode == 0 and "EXCL_OK" in sp.stdout, f"{sp.stdout}\n{sp.stderr}"
+
 
 @pytest.mark.proof
 @pytest.mark.os_scope
