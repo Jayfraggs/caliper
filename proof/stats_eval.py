@@ -118,6 +118,16 @@ def evaluate_criteria(
     summary["report_only"]["aa_tight_alarm"] = r_aa_tight
 
     cfg = criteria["criteria"]
+    if "strict_preregistered_false_warning_point_max" in cfg["aa_no_budget"]:
+        strict_max = float(cfg["aa_no_budget"]["strict_preregistered_false_warning_point_max"])
+        summary["report_only"]["aa_no_budget_strict_010"] = {
+            "threshold": strict_max,
+            "k": r_aa_nb_warn["k"],
+            "n": r_aa_nb_warn["n"],
+            "rate": r_aa_nb_warn["rate"],
+            "met": r_aa_nb_warn["rate"] <= strict_max if r_aa_nb_warn["n"] > 0 else None,
+            "known_limitation": cfg["aa_no_budget"].get("known_limitation", ""),
+        }
     if (
         cfg["aa_generous"]["assert"]
         and r_aa_gen["n"] > 0

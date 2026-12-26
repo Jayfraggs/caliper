@@ -6,7 +6,7 @@ and evaluates against `proof/stat-criteria.yaml`.
 Modes via `CALIPER_STATS_MODE`:
 - `smoke` (default in fast matrix cells): 3 A/A + 1x(2.0, 4.0) + 1x(0.5)
 - `pilot`: reads `trial_counts.local_pilot` from `proof/stat-criteria.yaml` (12/10/6/6)
-- `full`: reads `trial_counts.full_ci` from `proof/stat-criteria.yaml` (100/80/30/30)
+- `full`: reads `trial_counts.full_ci` from `proof/stat-criteria.yaml` (200/80/30/75)
 
 Note on `base_ms=100.0`: increased from `25.0` after diagnosing the 50ms CPython
 `Popen.wait(timeout)` quantization bug (fixed in `src/caliper/execution/runner.py`),

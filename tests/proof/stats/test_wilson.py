@@ -7,7 +7,9 @@ import math
 import pytest
 
 from proof.stats_eval import (
+    TrialRecord,
     check_dose_response_monotonic,
+    evaluate_criteria,
     load_criteria,
     schedule_trials,
     wilson_interval,
@@ -71,3 +73,33 @@ def test_scheduler_deterministic_and_dose_response_check() -> None:
     criteria = load_criteria()
     assert criteria["schema_version"] == "1.0"
     assert criteria["budgets"]["generous"]["failure_pct"] == 25.0
+
+
+@pytest.mark.proof
+@pytest.mark.os_scope
+@pytest.mark.requirement("G4", "G10")
+def test_aa_no_budget_strict_diagnostic_preserved() -> None:
+    criteria = load_criteria()
+    trials = [
+        TrialRecord(
+            trial_id=i,
+            group="aa",
+            factor=1.0,
+            budget="none",
+            verdict="WARNING" if i < 12 else "PASS",
+            exit_code=0,
+            worsening_pct=0.5 if i < 12 else 0.0,
+            ci_lower_pct=0.1 if i < 12 else -0.5,
+            ci_upper_pct=0.9 if i < 12 else 0.5,
+            comparability="HIGH",
+        )
+        for i in range(100)
+    ]
+    summary = evaluate_criteria(trials, criteria)
+    # 12% passes amended 0.15 threshold, while strict 0.10 diagnostic honestly reports met=False.
+    assert not any("aa_no_budget" in f for f in summary["failures"])
+    diag = summary["report_only"]["aa_no_budget_strict_010"]
+    assert diag["threshold"] == 0.10
+    assert diag["k"] == 12 and diag["n"] == 100
+    assert diag["met"] is False
+    assert diag["known_limitation"]
