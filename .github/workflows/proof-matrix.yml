@@ -277,6 +277,7 @@ jobs:
           name: proof-cell-${{ matrix.cell_id }}
           path: results/${{ matrix.cell_id }}.json
           if-no-files-found: warn
+          overwrite: true
           retention-days: 30
 
   aggregate:
@@ -331,6 +332,7 @@ jobs:
         with:
           name: proof-dataset-${{ inputs.dataset_label || 'weekly-canary' }}
           path: dataset/
+          overwrite: true
           retention-days: 90
 
   flake:
