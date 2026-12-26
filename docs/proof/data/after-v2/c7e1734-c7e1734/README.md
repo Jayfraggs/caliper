@@ -5,8 +5,8 @@
 - **Core `Tests` CI (10/10 green, incl. `test_only_execution_runner_imports_subprocess`):** [`51979664896`](https://github.com/Jayfraggs/caliper/actions/runs/51979664896) (`run_attempt=2`; retried `macos-latest / Python 3.12` after a transient macOS `top` CPU spike in `test_optimisation_p7.py`).
 - **BEFORE-1 run:** [`51979673032`](https://github.com/Jayfraggs/caliper/actions/runs/51979673032) (`docs/proof/data/before-1/609559b-c7e1734`) — `1,333` records (`781` pass, `104` fail, `21` expected-unsupported, `427` not-applicable)
 - **AFTER runs (`K = 3`, all green, SHA-256 verified):**
-  - `run-1/`: [`51979676195`](https://github.com/Jayfraggs/caliper/actions/runs/51979676195) (`run_attempt=2`; retried 2 transient macOS cells) — `1,333` records (`885` pass, `21` expected-unsupported, `427` not-applicable, `0` fail)
-  - `run-2/`: [`51979679266`](https://github.com/Jayfraggs/caliper/actions/runs/51979679266) (`run_attempt=3`; retried 2 transient macOS cells) — `1,333` records (`885` pass, `21` expected-unsupported, `427` not-applicable, `0` fail)
+  - `run-1/`: [`51979676195`](https://github.com/Jayfraggs/caliper/actions/runs/51979676195) (`run_attempt=3`; retried 2 transient macOS cells) — `1,333` records (`885` pass, `21` expected-unsupported, `427` not-applicable, `0` fail)
+  - `run-2/`: [`51979679266`](https://github.com/Jayfraggs/caliper/actions/runs/51979679266) (`run_attempt=4`; retried 2 transient macOS cells) — `1,333` records (`885` pass, `21` expected-unsupported, `427` not-applicable, `0` fail)
   - `run-3/`: [`51979682272`](https://github.com/Jayfraggs/caliper/actions/runs/51979682272) (`run_attempt=2`; retried 1 transient macOS cell) — `1,333` records (`885` pass, `21` expected-unsupported, `427` not-applicable, `0` fail)
 - **Sabotage (`sabotage/`, top-level `sabotage.json` from Windows):** [`51979666387`](https://github.com/Jayfraggs/caliper/actions/runs/51979666387) (`os` and `run_id` embedded)
   - Linux: **41/41 caught** (`survived=0`, `all_caught=true`)
