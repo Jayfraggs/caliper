@@ -25,6 +25,7 @@ In scope:
 - Safety policy enforcement and approval bypasses in `caliper.safety`
 - Path traversal / symlink escapes in `caliper.detection` or `caliper.storage`
 - Unsafe YAML/XML deserialization or secret leakage in logs/records
+- Shell/script injection or unintended permission escalation in `action.yml` (default `comment: "false"` requires only `contents: read`)
 
 Out of scope:
 - Performance or bugs inside user-defined benchmark commands themselves

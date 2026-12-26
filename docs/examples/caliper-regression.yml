@@ -17,7 +17,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Evaluate Caliper regressions (warning-only on shared runners)
-        uses: Jayfraggs/caliper@main
+        # For production, pin to a full 40-char commit SHA.
+        uses: Jayfraggs/caliper@v2
         with:
           mode: committed
           policy: warning

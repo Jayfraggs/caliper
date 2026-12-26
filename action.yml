@@ -1,33 +1,38 @@
 name: "Caliper Performance Regression"
 description: "Evaluate benchmark regressions with Caliper and write a deterministic step summary (optional PR comment)."
+author: "Folajimi Olabode"
+
+branding:
+  icon: "activity"
+  color: "blue"
 
 inputs:
   python-version:
-    description: "Python version for Caliper."
+    description: "Python version for Caliper (requires >=3.11)."
     required: false
     default: "3.12"
   install-spec:
-    description: "pip install spec for Caliper (e.g. caliper-perf or git+https://...)."
+    description: "Optional pip install spec override (e.g. caliper-perf==2.0.0 or '.'). When empty, installs the exact Caliper commit referenced by this action."
     required: false
-    default: "caliper-perf"
+    default: ""
   mode:
-    description: "Baseline mode: artifact | committed | ab (ab requires T4 interleaved A/B)."
+    description: "Baseline mode: artifact | committed (both evaluate .caliper/ baselines present in working-directory). Note: 'ab' is not yet supported by this action; fails with exit code 2."
     required: false
     default: "artifact"
   benchmarks:
-    description: "Optional benchmark name to evaluate (defaults to --all)."
+    description: "Optional single benchmark name to evaluate (maps to --benchmark; leave empty for --all). Do not pass a comma-separated list."
     required: false
     default: ""
   policy:
-    description: "Regression policy: warning | fail | strict."
+    description: "Regression policy: warning | fail | strict (maps to --policy)."
     required: false
     default: "warning"
   budgets-path:
-    description: "Optional path to budgets YAML file."
+    description: "Optional path to budgets YAML file (maps to --budget)."
     required: false
     default: ""
   base-ref:
-    description: "Base git ref (used when mode=ab)."
+    description: "Reserved for future mode=ab support (currently unused; emits a warning if set)."
     required: false
     default: ""
   comment:
@@ -45,66 +50,180 @@ inputs:
 
 outputs:
   verdict:
-    description: "Overall regression verdict (PASS, WARNING, FAIL, INCONCLUSIVE, BLOCKED)."
+    description: "Overall regression verdict (PASS, WARNING, FAIL, INCONCLUSIVE, BLOCKED, or ERROR)."
     value: ${{ steps.eval.outputs.verdict }}
   exit-code:
-    description: "Exit code returned by caliper regression."
+    description: "Exit code returned by caliper regression (or 2 on unsupported action input)."
     value: ${{ steps.eval.outputs.exit_code }}
   results-path:
-    description: "Path to the emitted regression JSON file."
+    description: "Path to the emitted regression JSON file relative to the workspace root."
     value: ${{ steps.eval.outputs.results_path }}
 
 runs:
   using: "composite"
   steps:
     - name: Set up Python
-      uses: actions/setup-python@v5
+      uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
       with:
         python-version: ${{ inputs.python-version }}
 
     - name: Install Caliper
       shell: bash
-      run: python -m pip install --upgrade pip && pip install "${{ inputs.install-spec }}"
+      env:
+        INPUT_INSTALL_SPEC: ${{ inputs.install-spec }}
+        ACTION_PATH: ${{ github.action_path }}
+      run: |
+        set -euo pipefail
+        SPEC="${INPUT_INSTALL_SPEC:-$ACTION_PATH}"
+        python -m pip install --no-input "$SPEC"
 
     - name: Evaluate regressions and render summary
       id: eval
       shell: bash
       working-directory: ${{ inputs.working-directory }}
+      env:
+        INPUT_MODE: ${{ inputs.mode }}
+        INPUT_BENCHMARKS: ${{ inputs.benchmarks }}
+        INPUT_POLICY: ${{ inputs.policy }}
+        INPUT_BUDGETS_PATH: ${{ inputs.budgets-path }}
+        INPUT_BASE_REF: ${{ inputs.base-ref }}
+        INPUT_WORKING_DIRECTORY: ${{ inputs.working-directory }}
       run: |
-        set +e
-        ARGS=(regression --policy "${{ inputs.policy }}" --json)
-        if [ -n "${{ inputs.benchmarks }}" ]; then
-          ARGS+=(--benchmark "${{ inputs.benchmarks }}")
+        set -euo pipefail
+        OUT_JSON="caliper-regression.json"
+        SUMMARY_MD="caliper-summary.md"
+
+        RESULTS_PATH=$(python - "$INPUT_WORKING_DIRECTORY" "$OUT_JSON" <<'PY'
+        import posixpath, sys
+        wd = sys.argv[1].strip() or "."
+        out = sys.argv[2]
+        wd = wd.replace("\\", "/").rstrip("/")
+        print(out if wd in ("", ".") else posixpath.join(wd, out))
+        PY
+        )
+
+        if [ -n "$INPUT_BASE_REF" ]; then
+          echo "::warning::Input 'base-ref' is reserved for future mode=ab support and is currently ignored."
+        fi
+
+        case "$INPUT_MODE" in
+          artifact|committed)
+            ;;
+          ab)
+            MSG="mode=ab is not yet supported by this action. Run 'caliper benchmark ab --name <bench> --baseline-ref <ref>' in a workflow step instead."
+            echo "::error::${MSG}"
+            {
+              echo "<!-- caliper-summary -->"
+              echo "## Caliper Performance Summary: **ERROR**"
+              echo ""
+              echo "$MSG"
+            } > "$SUMMARY_MD"
+            if [ -n "${GITHUB_OUTPUT:-}" ]; then
+              {
+                echo "verdict=ERROR"
+                echo "exit_code=2"
+                echo "results_path="
+              } >> "$GITHUB_OUTPUT"
+            fi
+            if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+              cat "$SUMMARY_MD" >> "$GITHUB_STEP_SUMMARY"
+            fi
+            exit 2
+            ;;
+          *)
+            MSG="Invalid mode '${INPUT_MODE}'. Expected one of: artifact, committed (ab is not yet supported)."
+            echo "::error::${MSG}"
+            {
+              echo "<!-- caliper-summary -->"
+              echo "## Caliper Performance Summary: **ERROR**"
+              echo ""
+              echo "$MSG"
+            } > "$SUMMARY_MD"
+            if [ -n "${GITHUB_OUTPUT:-}" ]; then
+              {
+                echo "verdict=ERROR"
+                echo "exit_code=2"
+                echo "results_path="
+              } >> "$GITHUB_OUTPUT"
+            fi
+            if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+              cat "$SUMMARY_MD" >> "$GITHUB_STEP_SUMMARY"
+            fi
+            exit 2
+            ;;
+        esac
+
+        ARGS=(regression --policy "$INPUT_POLICY" --json)
+        if [ -n "$INPUT_BENCHMARKS" ]; then
+          ARGS+=(--benchmark "$INPUT_BENCHMARKS")
         else
           ARGS+=(--all)
         fi
-        if [ -n "${{ inputs.budgets-path }}" ]; then
-          ARGS+=(--budget "${{ inputs.budgets-path }}")
+        if [ -n "$INPUT_BUDGETS_PATH" ]; then
+          ARGS+=(--budget "$INPUT_BUDGETS_PATH")
         fi
-        OUT_JSON="caliper-regression.json"
-        SUMMARY_MD="caliper-summary.md"
+
+        set +e
         caliper "${ARGS[@]}" > "$OUT_JSON"
         RC=$?
         set -e
 
-        VERDICT=$(python - "$OUT_JSON" "$SUMMARY_MD" <<'PY'
+        VERDICT=$(python - "$OUT_JSON" "$SUMMARY_MD" "$RC" <<'PY'
         import json, sys
         from pathlib import Path
         from caliper.reporting import render_github_summary
 
-        data = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
-        results = data.get("results", [])
-        md = render_github_summary(results)
-        Path(sys.argv[2]).write_text(md, encoding="utf-8")
-        order = ("BLOCKED", "FAIL", "WARNING", "INCONCLUSIVE", "PASS")
-        seen = {str(r.get("verdict", "")).upper() for r in results}
-        print(next((v for v in order if v in seen), "INCONCLUSIVE" if not results else "PASS"))
+        out_path = Path(sys.argv[1])
+        md_path = Path(sys.argv[2])
+        rc = int(sys.argv[3])
+
+        raw = out_path.read_text(encoding="utf-8") if out_path.is_file() else ""
+        try:
+            data = json.loads(raw) if raw.strip() else None
+        except json.JSONDecodeError:
+            data = None
+
+        if isinstance(data, dict) and data.get("ok") is False:
+            err = str(data.get("error", "Unknown Caliper error"))
+            print(f"::error::{err}", file=sys.stderr)
+            md = "\n".join([
+                "<!-- caliper-summary -->",
+                "## Caliper Performance Summary: **ERROR**",
+                "",
+                f"Caliper exited with code `{rc}`: `{err}`",
+                "",
+            ])
+            md_path.write_text(md, encoding="utf-8")
+            print("ERROR")
+        elif isinstance(data, dict) and isinstance(data.get("results"), list):
+            results = data["results"]
+            md = render_github_summary(results)
+            md_path.write_text(md, encoding="utf-8")
+            order = ("BLOCKED", "FAIL", "WARNING", "INCONCLUSIVE", "PASS")
+            seen = {str(r.get("verdict", "")).upper() for r in results}
+            print(next((v for v in order if v in seen), "INCONCLUSIVE" if not results else "PASS"))
+        else:
+            err = f"Caliper exited with code {rc} without valid JSON results."
+            print(f"::error::{err}", file=sys.stderr)
+            md = "\n".join([
+                "<!-- caliper-summary -->",
+                "## Caliper Performance Summary: **ERROR**",
+                "",
+                err,
+                "",
+            ])
+            md_path.write_text(md, encoding="utf-8")
+            print("ERROR")
         PY
         )
 
-        echo "verdict=${VERDICT}" >> "$GITHUB_OUTPUT"
-        echo "exit_code=${RC}" >> "$GITHUB_OUTPUT"
-        echo "results_path=${OUT_JSON}" >> "$GITHUB_OUTPUT"
+        if [ -n "${GITHUB_OUTPUT:-}" ]; then
+          {
+            echo "verdict=${VERDICT}"
+            echo "exit_code=${RC}"
+            echo "results_path=${RESULTS_PATH}"
+          } >> "$GITHUB_OUTPUT"
+        fi
 
         if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
           cat "$SUMMARY_MD" >> "$GITHUB_STEP_SUMMARY"
@@ -113,7 +232,7 @@ runs:
 
     - name: Upload regression artifacts
       if: always() && inputs.upload-artifacts == 'true'
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       with:
         name: caliper-regression-results
         path: |
@@ -124,21 +243,30 @@ runs:
     - name: Post sticky PR comment (optional, read-only fallback)
       if: always() && inputs.comment == 'true' && github.event_name == 'pull_request'
       continue-on-error: true
-      uses: actions/github-script@v7
+      uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+      env:
+        INPUT_WORKING_DIRECTORY: ${{ inputs.working-directory }}
       with:
         script: |
           const fs = require("fs");
           const path = require("path");
-          const body = fs.readFileSync(
-            path.join("${{ inputs.working-directory }}", "caliper-summary.md"),
-            "utf8"
-          );
+          const wd = process.env.INPUT_WORKING_DIRECTORY || ".";
+          const summaryPath = path.join(wd, "caliper-summary.md");
+          if (!fs.existsSync(summaryPath)) {
+            core.warning("No caliper-summary.md found at " + summaryPath + "; skipping PR comment.");
+            return;
+          }
+          const body = fs.readFileSync(summaryPath, "utf8");
           const marker = "<!-- caliper-summary -->";
           const { owner, repo } = context.repo;
           const issue_number = context.issue.number;
           try {
-            const comments = await github.rest.issues.listComments({ owner, repo, issue_number });
-            const existing = comments.data.find((c) => c.body && c.body.includes(marker));
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              owner,
+              repo,
+              issue_number,
+            });
+            const existing = comments.find((c) => c.body && c.body.includes(marker));
             if (existing) {
               await github.rest.issues.updateComment({ owner, repo, comment_id: existing.id, body });
             } else {

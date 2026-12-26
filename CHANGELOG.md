@@ -4,6 +4,11 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ## [Unreleased]
 
+### Changed
+
+- **GitHub Marketplace prep (`action.yml`):** Added `author` and `branding` (`activity` / `blue`), changed default `install-spec` to `""` (installs the exact checked-out action commit instead of unpublished PyPI `caliper-perf`), pinned upstream actions to `node24` commit SHAs (`setup-python@v7.1.0`, `upload-artifact@v7.0.2`, `github-script@v9.0.0`), routed all inputs through `env:` to prevent expression injection, fail-fast validated unsupported `mode=ab` / invalid modes, warned on unused `base-ref`, handled CLI JSON error payloads cleanly with `ERROR` verdict, normalized `results-path` relative to workspace root, and paginated/guarded PR comments.
+- **Docs & release prep:** Updated `README.md` with Marketplace pitch, copy-paste Action usage, inputs/outputs tables, minimal/advanced examples, and versioning/pinning notes; updated `docs/examples/caliper-regression.yml` to `@v2`; added `RELEASE_NOTES.md` and `LAUNCH.md`; noted Action permission scope in `SECURITY.md`.
+
 ### Added
 
 - **FX1 / FX2:** Closed regression/analysis/baseline-label/monorepo/safety-matrix gaps; added retrospective audits, 6 split docs, CLI parity flags, and formal `EcosystemDetector` contract.

@@ -16,6 +16,118 @@
 
 ---
 
+**Catch performance regressions on pull requests with statistical confidence, deterministic GitHub step summaries, and optional sticky PR comments — zero guesswork.**
+
+## GitHub Action (`Jayfraggs/caliper@v2`)
+
+> **Note:** `@v2` will point to the first `v2.x` release once published. Until then, pin to a commit SHA or tag from this repository (see [Versioning & pinning](#versioning--pinning)).
+
+### Copy-paste usage
+
+```yaml
+- uses: Jayfraggs/caliper@v2
+  with:
+    policy: warning
+```
+
+### Inputs
+
+| Input | Description | Required | Default |
+| --- | --- | --- | --- |
+| `python-version` | Python version for Caliper (requires `>=3.11`). | `false` | `"3.12"` |
+| `install-spec` | Optional pip install spec override (e.g. `caliper-perf==2.0.0` or `.`). When empty, installs the exact Caliper commit referenced by this action. | `false` | `""` |
+| `mode` | Baseline mode: `artifact` or `committed` (both evaluate `.caliper/` baselines present in `working-directory`). `ab` is **not** yet supported by this action (exits `2`). | `false` | `"artifact"` |
+| `benchmarks` | Optional **single** benchmark name (maps to `--benchmark`; leave empty for `--all`). Do not pass a comma-separated list. | `false` | `""` |
+| `policy` | Regression policy: `warning`, `fail`, or `strict` (maps to `--policy`). | `false` | `"warning"` |
+| `budgets-path` | Optional path to a budgets YAML file (maps to `--budget`). | `false` | `""` |
+| `base-ref` | Reserved for future `mode=ab` support (currently unused; emits a warning if set). | `false` | `""` |
+| `comment` | Post/update a sticky PR comment (requires `pull-requests: write`). | `false` | `"false"` |
+| `upload-artifacts` | Upload `caliper-regression.json` and `caliper-summary.md` artifacts. | `false` | `"true"` |
+| `working-directory` | Project working directory containing `.caliper/`. | `false` | `"."` |
+
+### Outputs
+
+| Output | Description |
+| --- | --- |
+| `verdict` | Overall regression verdict: `PASS`, `WARNING`, `FAIL`, `INCONCLUSIVE`, `BLOCKED`, or `ERROR`. |
+| `exit-code` | Exit code returned by `caliper regression` (`0` pass/warning, `2` invalid/unsupported args, `4` regression fail, `6` inconclusive under strict, `7` blocked). |
+| `results-path` | Path to the emitted regression JSON file relative to the workspace root (empty when rejected before running Caliper). |
+
+### Minimal workflow
+
+```yaml
+name: Performance Regression Check
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: Jayfraggs/caliper@v2
+        with:
+          mode: committed
+          policy: warning
+```
+
+### Advanced workflow
+
+```yaml
+name: Performance Regression Gate
+
+on:
+  pull_request:
+    paths:
+      - "src/**"
+      - "benchmarks/**"
+
+permissions:
+  contents: read
+  pull-requests: write # Only needed when comment: "true"
+
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Evaluate regressions against budget
+        id: caliper
+        uses: Jayfraggs/caliper@v2
+        with:
+          python-version: "3.12"
+          mode: committed
+          benchmarks: stats-core
+          policy: fail
+          budgets-path: budgets.yaml
+          comment: "true"
+          upload-artifacts: "true"
+          working-directory: "."
+
+      - name: Report verdict
+        if: always()
+        run: |
+          echo "verdict=${{ steps.caliper.outputs.verdict }}"
+          echo "exit-code=${{ steps.caliper.outputs.exit-code }}"
+          echo "results-path=${{ steps.caliper.outputs.results-path }}"
+```
+
+> **Shared runner warning:** Standard GitHub-hosted runners exhibit CPU noise. Use `policy: warning` on shared runners, or run `policy: fail` / `strict` on dedicated/self-hosted hardware.
+
+### Versioning & pinning
+
+- **Floating major tag (`@v2`):** Receives compatible `v2.x` bug fixes and non-breaking updates.
+- **Exact release tag (`@v2.0.0` / `@v2.0.0rc1`):** Reproducible release version; does not auto-update.
+- **Full commit SHA (`@<40-char-sha>`):** Recommended for production and supply-chain hardening.
+- By default (`install-spec: ""`), this action installs Caliper directly from the exact action commit you referenced — it does **not** depend on PyPI.
+
+---
+
 ## Current status
 
 - **Toolkit (`caliper-perf` `2.0.0rc1`, config schema `1.7`):** `init`, `inspect`, `integrations`, `benchmark` (`run`, `new`, `validate [--file]`, `ab`, `adapters`), `baseline`, `budget`, `calibrate`, `profile`, `compare`, `regression`, `optimise`, `history` (`events --verify`, `seal`, `trends`, `prune`, `reindex`), `report` (`--format github-md`), `explain`, `status`, `review`, `mcp`, `skill`, `validate [--checkpoint]`, `doctor`. Core suite runs on Linux, macOS, and Windows across Python `3.11`–`3.13` (see [docs/release/CI-RESULTS.md](docs/release/CI-RESULTS.md)).
