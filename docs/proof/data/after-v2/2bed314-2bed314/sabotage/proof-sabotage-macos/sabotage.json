@@ -1,0 +1,399 @@
+{
+  "schema_version": "1.0",
+  "product_sha": "2bed314eb84032c98151d19d22be9fbf6cea3f9f",
+  "suite_sha": "2bed314eb84032c98151d19d22be9fbf6cea3f9f",
+  "total": 41,
+  "caught": 41,
+  "survived": 0,
+  "all_caught": true,
+  "results": [
+    {
+      "id": "SAB-001",
+      "title": "Exit 0 instead of 4 on regression FAIL",
+      "requirements": [
+        "G9"
+      ],
+      "status": "caught",
+      "detail": "variant[0] applied to src/caliper/regression/engine.py; pytest exit=1 (expected test failure)"
+    },
+    {
+      "id": "SAB-002",
+      "title": "Percentile R-7 index off by one",
+      "requirements": [
+        "B8"
+      ],
+      "status": "caught",
+      "detail": "variant[0] applied to src/caliper/benchmarking/statistics.py; pytest exit=1 (expected test failure)"
+    },
+    {
+      "id": "SAB-003",
+      "title": "Boundary > instead of >= on failure_pct",
+      "requirements": [
+        "G5",
+        "G6"
+      ],
+      "status": "caught",
+      "detail": "variant[0] applied to src/caliper/regression/engine.py; pytest exit=1 (expected test failure)"
+    },
+    {
+      "id": "SAB-004",
+      "title": "Population instead of sample stddev",
+      "requirements": [
+        "B8"
+      ],
+      "status": "caught",
+      "detail": "variant[0] applied to src/caliper/benchmarking/statistics.py; pytest exit=1 (expected test failure)"
+    },
+    {
+      "id": "SAB-005",
+      "title": "INCONCLUSIVE under strict returns exit 0",
+      "requirements": [
+        "G9"
+      ],
+      "status": "caught",
+      "detail": "variant[0] applied to src/caliper/regression/engine.py; pytest exit=1 (expected test failure)"
+    },
+    {
+      "id": "SAB-006",
+      "title": "BLOCKED verdict returns exit 0 instead of 7",
+      "requirements": [
+        "G9",
+        "S7"
+      ],
+      "status": "caught",
+      "detail": "variant[0] applied to src/caliper/regression/engine.py; pytest exit=1 (expected test failure)"
+    },
+    {
+      "id": "SAB-007",
+      "title": "High-variance CI straddling 0 returns PASS",
+      "requirements": [
+        "G4",
+        "G6"
+      ],
+      "status": "caught",
+      "detail": "variant[0] applied to src/caliper/regression/engine.py; pytest exit=1 (expected test failure)"
+    },
+    {
+      "id": "SAB-008",
+      "title": "Production targets check disabled",
+      "requirements": [
+        "S2",
+        "S8"
+      ],
+      "status": "caught",
+      "detail": "variant[0] applied to src/caliper/safety/policy.py; pytest exit=1 (expected test failure)"
+    },
+    {
+      "id": "SAB-009",
+      "title": "Zero/negative baseline median guard disabled",
+      "requirements": [
+        "B14",
+        "G6"
+      ],
+      "status": "caught",
+      "detail": "variant[0] applied to src/caliper/regression/engine.py; pytest exit=1 (expected test failure)"
+    },
+    {
+      "id": "SAB-011",
+      "title": "Boundary > instead of >= on warning_pct",
+      "requirements": [
+        "G5",
+        "G6"
+      ],
+      "status": "caught",
+      "detail": "variant[0] applied to src/caliper/regression/engine.py; pytest exit=1 (expected test failure)"
+    },
+    {
+      "id": "SAB-012",
+      "title": "No-budget worsening returns FAIL instead of WARNING (D-19)",
+      "requirements": [
+        "G7"
+      ],
+      "status": "caught",
+      "detail": "variant[0] applied to src/caliper/regression/engine.py; pytest exit=1 (expected test failure)"
+    },
+    {
+      "id": "SAB-013",
+      "title": "No-budget worsening check inverted to > 99999",
+      "requirements": [
+        "G7"
+      ],
+      "status": "caught",
+      "detail": "variant[0] applied to src/caliper/regression/engine.py; pytest exit=1 (expected test failure)"
+    },
+    {
+      "id": "SAB-014",
+      "title": "Different environment comparability check skipped",
+      "requirements": [
+        "G3"
+      ],
+      "status": "caught",
+      "detail": "variant[0] applied to src/caliper/regression/engine.py; pytest exit=1 (expected test failure)"
+    },
+    {
+      "id": "SAB-015",
+      "title": "Insufficient baseline samples check bypassed",
+      "requirements": [
+        "G4"
+      ],
+      "status": "caught",
+      "detail": "variant[0] applied to src/caliper/regression/engine.py; pytest exit=1 (expected test failure)"
+    },
+    {
+      "id": "SAB-016",
+      "title": "Insufficient candidate samples check bypassed",
+      "requirements": [
+        "G4"
+      ],
+      "status": "caught",
+      "detail": "variant[0] applied to src/caliper/regression/engine.py; pytest exit=1 (expected test failure)"
+    },
+    {
+      "id": "SAB-017",
+      "title": "Bootstrap upper percentile changed from 0.975 to 0.5",
+      "requirements": [
+        "B8"
+      ],
+      "status": "caught",
+      "detail": "variant[0] applied to src/caliper/benchmarking/statistics.py; pytest exit=1 (expected test failure)"
+    },
+    {
+      "id": "SAB-018",
+      "title": "Bootstrap lower percentile changed from 0.025 to 0.5",
+      "requirements": [
+        "B8"
+      ],
+      "status": "caught",
+      "detail": "variant[0] applied to src/caliper/benchmarking/statistics.py; pytest exit=1 (expected test failure)"
+    },
+    {
+      "id": "SAB-019",
+      "title": "IQR flipped to q25 - q75",
+      "requirements": [
+        "B8"
+      ],
+      "status": "caught",
+      "detail": "variant[0] applied to src/caliper/benchmarking/statistics.py; pytest exit=1 (expected test failure)"
+    },
+    {
+      "id": "SAB-020",
+      "title": "CV set to None unconditionally",
+      "requirements": [
+        "B8"
+      ],
+      "status": "caught",
+      "detail": "variant[0] applied to src/caliper/benchmarking/statistics.py; pytest exit=1 (expected test failure)"
+    },
+    {
+      "id": "SAB-021",
+      "title": "Tukey outlier multiplier weakened from 1.5 to 100.0",
+      "requirements": [
+        "B15"
+      ],
+      "status": "caught",
+      "detail": "variant[0] applied to src/caliper/benchmarking/statistics.py; pytest exit=1 (expected test failure)"
+    },
+    {
+      "id": "SAB-022",
+      "title": "Sample CI withholding threshold disabled",
+      "requirements": [
+        "B8"
+      ],
+      "status": "caught",
+      "detail": "variant[0] applied to src/caliper/benchmarking/statistics.py; pytest exit=1 (expected test failure)"
+    },
+    {
+      "id": "SAB-023",
+      "title": "Safety DENY outcome stops raising SafetyBlockedError",
+      "requirements": [
+        "S2",
+        "S7"
+      ],
+      "status": "caught",
+      "detail": "variant[0] applied to src/caliper/safety/policy.py; pytest exit=1 (expected test failure)"
+    },
+    {
+      "id": "SAB-024",
+      "title": "Non-interactive approval denial suppressed",
+      "requirements": [
+        "S7"
+      ],
+      "status": "caught",
+      "detail": "variant[0] applied to src/caliper/safety/policy.py; pytest exit=1 (expected test failure)"
+    },
+    {
+      "id": "SAB-025",
+      "title": "Destructive operation RED approval check disabled",
+      "requirements": [
+        "S3",
+        "S8"
+      ],
+      "status": "caught",
+      "detail": "variant[0] applied to src/caliper/safety/policy.py; pytest exit=1 (expected test failure)"
+    },
+    {
+      "id": "SAB-026",
+      "title": "Dependency change approval check disabled",
+      "requirements": [
+        "S4",
+        "S8"
+      ],
+      "status": "caught",
+      "detail": "variant[0] applied to src/caliper/safety/policy.py; pytest exit=1 (expected test failure)"
+    },
+    {
+      "id": "SAB-027",
+      "title": "Production target error message changed",
+      "requirements": [
+        "S2"
+      ],
+      "status": "caught",
+      "detail": "variant[0] applied to src/caliper/safety/policy.py; pytest exit=1 (expected test failure)"
+    },
+    {
+      "id": "SAB-028",
+      "title": "Missing raw sample check silenced (X5-3 regression)",
+      "requirements": [
+        "F6",
+        "B7"
+      ],
+      "status": "caught",
+      "detail": "variant[0] applied to src/caliper/benchmarking/store.py; pytest exit=1 (expected test failure)"
+    },
+    {
+      "id": "SAB-029",
+      "title": "Corrupt JSON read returns empty dict",
+      "requirements": [
+        "F6",
+        "Q4"
+      ],
+      "status": "caught",
+      "detail": "variant[0] applied to src/caliper/storage/json_storage.py; pytest exit=1 (expected test failure)"
+    },
+    {
+      "id": "SAB-030",
+      "title": "Invalid UTF-8 JSON error silenced (X5-2 regression)",
+      "requirements": [
+        "F6",
+        "Q4"
+      ],
+      "status": "caught",
+      "detail": "variant[0] applied to src/caliper/storage/json_storage.py; pytest exit=1 (expected test failure)"
+    },
+    {
+      "id": "SAB-031",
+      "title": "Exclusive JSON overwrite guard disabled",
+      "requirements": [
+        "F6",
+        "S3"
+      ],
+      "status": "caught",
+      "detail": "variant[0] applied to src/caliper/storage/json_storage.py; pytest exit=1 (expected test failure)"
+    },
+    {
+      "id": "SAB-032",
+      "title": "Unsupported future record schema allowed",
+      "requirements": [
+        "F6"
+      ],
+      "status": "caught",
+      "detail": "variant[0] applied to src/caliper/storage/json_storage.py; pytest exit=1 (expected test failure)"
+    },
+    {
+      "id": "SAB-033",
+      "title": "Orphaned raw benchmark directory check disabled",
+      "requirements": [
+        "F6",
+        "B7"
+      ],
+      "status": "caught",
+      "detail": "variant[0] applied to src/caliper/benchmarking/store.py; pytest exit=1 (expected test failure)"
+    },
+    {
+      "id": "SAB-034",
+      "title": "analysis.minimum_samples weakened to ge=1 (X3-1 regression)",
+      "requirements": [
+        "F5"
+      ],
+      "status": "caught",
+      "detail": "variant[0] applied to src/caliper/config/schema.py; pytest exit=1 (expected test failure)"
+    },
+    {
+      "id": "SAB-035",
+      "title": "Config loader future schema_version check disabled",
+      "requirements": [
+        "F5"
+      ],
+      "status": "caught",
+      "detail": "variant[0] applied to src/caliper/config/loader.py; pytest exit=1 (expected test failure)"
+    },
+    {
+      "id": "SAB-036",
+      "title": "Config loader invalid UTF-8 check removed",
+      "requirements": [
+        "F5",
+        "Q4"
+      ],
+      "status": "caught",
+      "detail": "variant[0] applied to src/caliper/config/loader.py; pytest exit=1 (expected test failure)"
+    },
+    {
+      "id": "SAB-037",
+      "title": "Config loader empty YAML check disabled",
+      "requirements": [
+        "F5"
+      ],
+      "status": "caught",
+      "detail": "variant[0] applied to src/caliper/config/loader.py; pytest exit=1 (expected test failure)"
+    },
+    {
+      "id": "SAB-038",
+      "title": "Unknown profiler adapter raises raw KeyError (X3-6 regression)",
+      "requirements": [
+        "P9",
+        "F5"
+      ],
+      "status": "caught",
+      "detail": "variant[0] applied to src/caliper/profiling/engine.py; pytest exit=1 (expected test failure)"
+    },
+    {
+      "id": "SAB-039",
+      "title": "benchmark validate exits 5 instead of 2 on bad YAML (X2-1 regression)",
+      "requirements": [
+        "B1"
+      ],
+      "status": "caught",
+      "detail": "variant[0] applied to src/caliper/cli/benchmark.py; pytest exit=1 (expected test failure)"
+    },
+    {
+      "id": "SAB-040",
+      "title": "History chain hash mismatch detection disabled",
+      "requirements": [
+        "V10",
+        "F6"
+      ],
+      "status": "caught",
+      "detail": "variant[0] applied to src/caliper/history/chain.py; pytest exit=1 (expected test failure)"
+    },
+    {
+      "id": "SAB-041",
+      "title": "History chain seq mismatch detection disabled",
+      "requirements": [
+        "V10",
+        "F6"
+      ],
+      "status": "caught",
+      "detail": "variant[0] applied to src/caliper/history/chain.py; pytest exit=1 (expected test failure)"
+    },
+    {
+      "id": "SAB-042",
+      "title": "History chain invalid UTF-8 check removed",
+      "requirements": [
+        "V10",
+        "Q4"
+      ],
+      "status": "caught",
+      "detail": "variant[0] applied to src/caliper/history/chain.py; pytest exit=1 (expected test failure)"
+    }
+  ]
+}

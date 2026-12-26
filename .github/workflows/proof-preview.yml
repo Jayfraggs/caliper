@@ -16,10 +16,11 @@ jobs:
           python-version: "3.12"
       - name: Build preview site (never deploys)
         run: |
+          python3 -m pip install --quiet pyyaml
           python3 -m proof.site.build \
-            --before docs/proof/data/before/609559b-609559b \
-            --after docs/proof/data/after/7101b01-609559b \
-            --comparison docs/proof/data/after/7101b01-609559b/comparison.json \
+            --before docs/proof/data/before-1/609559b-2bed314 \
+            --after docs/proof/data/after-v2/2bed314-2bed314/run-1 \
+            --comparison docs/proof/data/after-v2/2bed314-2bed314/comparison.json \
             --out _site \
             --preview
       - name: Upload preview artifact
