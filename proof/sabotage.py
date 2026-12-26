@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -217,6 +218,8 @@ def main() -> int:
     head = _git_head()
     payload = {
         "schema_version": "1.0",
+        "os": sys.platform,
+        "run_id": os.environ.get("GITHUB_RUN_ID", ""),
         "product_sha": head,
         "suite_sha": head,
         "total": total,

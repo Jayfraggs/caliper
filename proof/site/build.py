@@ -225,7 +225,7 @@ def build_site(
     )
 
     # 6. Statistics (read all 3 OS stats JSONs when present)
-    st = by_area.get("stats", Counter())
+    st_area = by_area.get("stats", Counter())
     stats_files = sorted((after_root / "stats").glob("proof-stats-*/stats.json"))
     if not stats_files and (after_root / "stats.json").is_file():
         stats_files = [after_root / "stats.json"]
@@ -272,8 +272,8 @@ def build_site(
         "statistics.html",
         "Statistics",
         '<section class="card"><h2>Statistical Validation</h2>'
-        f"<p>Matrix stats area: <strong>{st['pass']}</strong> pass / "
-        f"<strong>{st['fail'] + st['error']}</strong> fail | "
+        f"<p>Matrix stats area: <strong>{st_area['pass']}</strong> pass / "
+        f"<strong>{st_area['fail'] + st_area['error']}</strong> fail | "
         f"Criteria SHA-256: <code>{html.escape(crit_sha_disp)}</code>.</p>"
         f"{stats_table}"
         "<ul>"
@@ -404,6 +404,11 @@ def build_site(
 
     # 12. Provenance (list all run-* dirs + sabotage/stats metadata when available)
     before_url = html.escape(str(comp.get("before_run_url", "")))
+    before_label = (
+        f"run {html.escape(before_url.rstrip('/').rsplit('/', 1)[-1])}"
+        if "/actions/runs/" in before_url
+        else "GitHub Actions"
+    )
     runs_base = "https://github.com/Jayfraggs/caliper/actions/runs"
     run_links = []
     for rd in sorted(after_root.glob("run-*")):
@@ -421,6 +426,12 @@ def build_site(
         after_url = html.escape(str(comp.get("after_run_url", "")))
         run_links.append(f'<li>AFTER run 1: <a href="{after_url}">GitHub Actions</a></li>')
     extra_links = ""
+    if sab_files:
+        sab0 = json.loads(sab_files[0].read_text(encoding="utf-8"))
+        sab_rid = str(sab0.get("run_id", ""))
+        if sab_rid:
+            esab = html.escape(sab_rid)
+            extra_links += f'<li>Sabotage: <a href="{runs_base}/{esab}">run {esab}</a></li>'
     if stats_files:
         sd0 = json.loads(stats_files[0].read_text(encoding="utf-8"))
         srid = str(sd0.get("run_id", ""))
@@ -434,7 +445,7 @@ def build_site(
         f"<ul><li>Product SHA: <code>{html.escape(full_prod_sha)}</code></li>"
         f"<li>Suite SHA: <code>{html.escape(full_suite_sha)}</code></li>"
         f"<li>AFTER dataset hash: <code>{html.escape(ds_hash)}</code></li>"
-        f'<li>BEFORE run: <a href="{before_url}">GitHub Actions</a></li>'
+        f'<li>BEFORE run: <a href="{before_url}">{before_label}</a></li>'
         f"{''.join(run_links)}{extra_links}"
         "</ul></section>",
     )

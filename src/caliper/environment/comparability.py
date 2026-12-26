@@ -6,7 +6,6 @@ import hashlib
 import json
 import os
 import re
-import subprocess
 import sys
 import time
 from collections.abc import Sequence
@@ -17,6 +16,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from caliper.environment.git_info import inspect_git
 from caliper.environment.hardware import capture_full_environment
+from caliper.execution import CommandRunner, ExecutionClassification
 
 # Thresholds for promoting severe instantaneous CPU contention shifts from soft to hard
 # incompatibility. Avoids false positives from stale 1-minute VM boot load averages.
@@ -67,22 +67,19 @@ def _sample_linux_cpu_pct(window_sec: float = 0.2) -> float | None:
         return None
 
 
-def _sample_macos_cpu_pct() -> float | None:
+def _sample_macos_cpu_pct(project_root: Path) -> float | None:
     """Sample instantaneous host CPU utilization (%) on macOS via non-root top."""
     try:
-        proc = subprocess.run(
-            ["top", "-l", "2", "-n", "0", "-s", "1"],
-            capture_output=True,
-            text=True,
-            timeout=10,
-            check=False,
-        )
-        matches = re.findall(r"CPU usage:.*?([0-9]+(?:\.[0-9]+)?)%\s*idle", proc.stdout)
+        runner = CommandRunner(project_root, default_timeout_seconds=10.0)
+        res = runner.run(["top", "-l", "2", "-n", "0", "-s", "1"], timeout_seconds=10.0)
+        if res.classification != ExecutionClassification.OK:
+            return None
+        matches = re.findall(r"CPU usage:.*?([0-9]+(?:\.[0-9]+)?)%\s*idle", res.stdout)
         if not matches:
             return None
         idle = float(matches[-1])
         return round(max(0.0, min(100.0, 100.0 - idle)), 2)
-    except (OSError, subprocess.SubprocessError, ValueError):
+    except (OSError, ValueError):
         return None
 
 
@@ -119,12 +116,12 @@ def _sample_windows_cpu_pct(window_sec: float = 0.2) -> float | None:
         return None
 
 
-def _sample_cpu_utilization_pct() -> float | None:
+def _sample_cpu_utilization_pct(project_root: Path) -> float | None:
     """Sample instantaneous host CPU utilization (%) on Linux, macOS, or Windows."""
     if sys.platform == "win32":
         return _sample_windows_cpu_pct()
     if sys.platform == "darwin":
-        return _sample_macos_cpu_pct()
+        return _sample_macos_cpu_pct(project_root)
     if sys.platform.startswith("linux"):
         return _sample_linux_cpu_pct()
     return None
@@ -188,7 +185,7 @@ def capture_environment_record(
             load_avg = (round(l1, 3), round(l5, 3), round(l15, 3))
         except OSError:
             load_avg = None
-    cpu_util_pct = _sample_cpu_utilization_pct()
+    cpu_util_pct = _sample_cpu_utilization_pct(project_root)
 
     core_payload = {
         "os_name": full["os_name"],
