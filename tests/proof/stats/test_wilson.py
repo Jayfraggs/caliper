@@ -103,3 +103,38 @@ def test_aa_no_budget_strict_diagnostic_preserved() -> None:
     assert diag["k"] == 12 and diag["n"] == 100
     assert diag["met"] is False
     assert diag["known_limitation"]
+
+
+@pytest.mark.proof
+@pytest.mark.os_scope
+@pytest.mark.requirement("G4", "G10")
+def test_noisy_neighbour_exceed_quiet_aa_enforced() -> None:
+    criteria = load_criteria()
+
+    def _mk(tid: int, grp: str, verdict: str) -> TrialRecord:
+        return TrialRecord(
+            trial_id=tid,
+            group=grp,
+            factor=1.0,
+            budget="generous",
+            verdict=verdict,
+            exit_code=0,
+            worsening_pct=0.0,
+            ci_lower_pct=-1.0,
+            ci_upper_pct=1.0,
+            comparability="different" if grp == "noisy_neighbour" else "compatible",
+        )
+
+    # Fails when noisy_neighbour inc/warn rate (0/10) <= quiet A/A rate (0/10)
+    bad = [_mk(i, "aa", "PASS") for i in range(10)] + [
+        _mk(10 + i, "noisy_neighbour", "PASS") for i in range(10)
+    ]
+    s_bad = evaluate_criteria(bad, criteria)
+    assert any("noisy_neighbour inconclusive/warning rate" in f for f in s_bad["failures"])
+
+    # Passes when noisy_neighbour produces INCONCLUSIVE > quiet A/A (and 0 FAIL)
+    good = [_mk(i, "aa", "PASS") for i in range(100)] + [
+        _mk(100 + i, "noisy_neighbour", "INCONCLUSIVE") for i in range(75)
+    ]
+    s_good = evaluate_criteria(good, criteria)
+    assert not any("noisy_neighbour" in f for f in s_good["failures"])

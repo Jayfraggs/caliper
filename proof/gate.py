@@ -152,7 +152,13 @@ def _load_eu_allowed_requirements(repo_root: Path) -> set[str]:
     try:
         import yaml  # type: ignore[import-untyped]
     except ImportError:
-        return set()
+        out: set[str] = set()
+        for line in req_yaml.read_text(encoding="utf-8").splitlines():
+            if "else expected-unsupported" in line.lower():
+                m = re.search(r"id:\s*([A-Z][0-9]+)\b", line)
+                if m:
+                    out.add(m.group(1))
+        return out
     parsed = yaml.safe_load(req_yaml.read_text(encoding="utf-8"))
     reqs = parsed.get("requirements", []) if isinstance(parsed, dict) else []
     return {

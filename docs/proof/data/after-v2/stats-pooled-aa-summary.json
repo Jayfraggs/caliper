@@ -1,6 +1,6 @@
 {
   "description": "Pooled evidence across 4 full 3-OS statistical validation runs (12 OS-runs, 1,500 A/A pairs) documenting D-19 no-budget false-WARNING rate.",
-  "known_limitation": "Shared CI runner micro-drift triggers D-19 no-budget WARNING (~11.1% pooled, 0/900 FAIL) while strict pre-registered target remains 0.10.",
+  "known_limitation": "Shared CI runner micro-drift triggers D-19 no-budget WARNING (~11.1% pooled, 0/1500 FAIL) while strict pre-registered target remains 0.10.",
   "pooled_aa_no_budget_warn": {
     "k": 166,
     "n": 1500,

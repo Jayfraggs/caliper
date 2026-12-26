@@ -196,4 +196,15 @@ def evaluate_criteria(
             f"noisy_neighbour false-FAIL Wilson upper {r_nn_fail['wilson_hi']:.4f} "
             f"> {cfg['noisy_neighbour']['false_fail_wilson_upper_max']}"
         )
+    if (
+        cfg["noisy_neighbour"]["assert"]
+        and cfg["noisy_neighbour"].get("inconclusive_or_flagged_must_exceed_quiet_aa")
+        and r_nn_inc["n"] > 0
+        and r_aa_inc["n"] > 0
+        and r_nn_inc["rate"] <= r_aa_inc["rate"]
+    ):
+        summary["failures"].append(
+            f"noisy_neighbour inconclusive/warning rate {r_nn_inc['rate']:.4f} "
+            f"<= quiet aa_generous rate {r_aa_inc['rate']:.4f}"
+        )
     return summary

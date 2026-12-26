@@ -202,6 +202,28 @@ def test_environment_record_and_comparability(tmp_path: Path) -> None:
     empty_env = EnvironmentRecord(id="env-0", os_name="linux")
     assert compare_environments(empty_env, empty_env.model_copy()).status == "unknown"
 
+    # Moderate load_average drift stays compatible; severe contention jump becomes different.
+    low_load = rec_a.model_copy(
+        update={"logical_cores": 4, "load_average": (0.2, 0.2, 0.2), "cpu_utilization_pct": None}
+    )
+    mild_load = low_load.model_copy(update={"load_average": (1.5, 0.5, 0.3)})
+    assert compare_environments(low_load, mild_load).status == "compatible"
+    high_load = low_load.model_copy(update={"load_average": (5.0, 2.0, 1.0)})
+    comp_load = compare_environments(low_load, high_load)
+    assert comp_load.status == "different"
+    assert any(d.field == "load_average" and d.kind == "hard" for d in comp_load.hard_differences)
+
+    # Windows CPU utilization contention check (soft when mild, hard when saturated jump).
+    win_quiet = rec_a.model_copy(update={"load_average": None, "cpu_utilization_pct": 15.0})
+    win_mild = win_quiet.model_copy(update={"cpu_utilization_pct": 45.0})
+    assert compare_environments(win_quiet, win_mild).status == "compatible"
+    win_sat = win_quiet.model_copy(update={"cpu_utilization_pct": 97.0})
+    comp_win = compare_environments(win_quiet, win_sat)
+    assert comp_win.status == "different"
+    assert any(
+        d.field == "cpu_utilization_pct" and d.kind == "hard" for d in comp_win.hard_differences
+    )
+
 
 def test_store_baselines_supersession_crash_and_validate(tmp_path: Path) -> None:
     caliper_dir = tmp_path / ".caliper"

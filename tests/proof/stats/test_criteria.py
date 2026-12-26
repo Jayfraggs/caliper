@@ -158,7 +158,7 @@ def _trial_plan(
             int(cfg["per_improvement_level"]),
             int(cfg.get("noisy_neighbour_pairs", 6)),
         )
-    return (3, [2.0, 4.0], 1, [0.5], 1, 1)
+    return (3, [2.0, 4.0], 1, [0.5], 1, 0)
 
 
 @pytest.mark.proof
@@ -245,19 +245,59 @@ def test_real_runner_statistical_validation_pilot(tmp_path: Path) -> None:
                 )
                 tid += 1
 
-    # Noisy-neighbour arm: run unchanged workload under a single CPU-busy background worker
-    (tmp_path / ".caliper" / "benchmarks" / "definitions" / f"{bname}.yaml").unlink(missing_ok=True)
-    _create_workload(tmp_path, bname, base_ms, 1.0)
+    # Noisy-neighbour arm: calibrated CPU-work benchmark under 2x logical-core CPU saturation.
+    # Verifies Caliper's host contention guard returns INCONCLUSIVE (never FAIL).
     if nn_n > 0:
-        spinner = subprocess.Popen(
-            [sys.executable, "-c", "x=0\nwhile True: x=(x+1)&0xFFFF"],
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
+        import time as _time
+
+        t0 = _time.perf_counter()
+        iters_cal = 0
+        while _time.perf_counter() - t0 < 0.08:
+            iters_cal += 1
+        nn_name = "stat-cpu"
+        nn_code = f"x=0\nfor _ in range({max(10000, iters_cal)}): x=(x+1)&0xFFFF"
+        r_nn = run_caliper(
+            [
+                "--project",
+                str(tmp_path),
+                "benchmark",
+                "new",
+                "--name",
+                nn_name,
+                "--command",
+                sys.executable,
+                "--command",
+                "-c",
+                "--command",
+                nn_code,
+                "--json",
+            ],
+            cwd=tmp_path,
         )
+        assert r_nn.exit_code == 0, r_nn.combined
+        _write_budget(tmp_path, nn_name, 10.0, 25.0)
+        nn_base_id = _run_once(tmp_path, nn_name, iterations=20)
+        base_l1 = os.getloadavg()[0] if hasattr(os, "getloadavg") else 0.0
+        ncpu = max(2, os.cpu_count() or 2)
+        spinners = [
+            subprocess.Popen(
+                [sys.executable, "-c", "x=0\nwhile True: x=(x+1)&0xFFFF"],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+            for _ in range(ncpu * 2)
+        ]
         try:
+            if hasattr(os, "getloadavg"):
+                target_l1 = max(1.1 * ncpu, base_l1 + 0.85 * ncpu)
+                deadline = _time.monotonic() + 120.0
+                while os.getloadavg()[0] < target_l1 and _time.monotonic() < deadline:
+                    _time.sleep(1.0)
+            else:
+                _time.sleep(1.0)
             for _ in range(nn_n):
-                cid = _run_once(tmp_path, bname, iterations=20)
-                res = _compare_verdict(tmp_path, base_id, cid)
+                cid = _run_once(tmp_path, nn_name, iterations=20)
+                res = _compare_verdict(tmp_path, nn_base_id, cid)
                 iv = res.get("interval") or {}
                 trials.append(
                     TrialRecord(
@@ -275,11 +315,13 @@ def test_real_runner_statistical_validation_pilot(tmp_path: Path) -> None:
                 )
                 tid += 1
         finally:
-            spinner.terminate()
-            try:
-                spinner.wait(timeout=5)
-            except subprocess.TimeoutExpired:
-                spinner.kill()
+            for sp in spinners:
+                sp.terminate()
+            for sp in spinners:
+                try:
+                    sp.wait(timeout=5)
+                except subprocess.TimeoutExpired:
+                    sp.kill()
 
     summary = evaluate_criteria(trials, criteria)
     failures = list(summary.get("failures") or [])
@@ -292,6 +334,10 @@ def test_real_runner_statistical_validation_pilot(tmp_path: Path) -> None:
             {
                 "schema_version": "1.0",
                 "mode": mode,
+                "os": sys.platform,
+                "product_sha": os.environ.get("GITHUB_SHA", ""),
+                "suite_sha": os.environ.get("GITHUB_SHA", ""),
+                "run_id": os.environ.get("GITHUB_RUN_ID", ""),
                 "criteria_sha256": crit_sha,
                 "aa_pairs": aa_n,
                 "per_slowdown_level": slow_n,

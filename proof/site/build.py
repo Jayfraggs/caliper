@@ -173,17 +173,28 @@ def build_site(
         f"<tbody>{rows}</tbody></table></section>",
     )
 
+    after_root = after_dir.parent if after_dir.name.startswith("run-") else after_dir
+    full_prod_sha = str(recs[0].get("product_sha", "")) if recs else prod_sha
+    full_suite_sha = str(recs[0].get("suite_sha", "")) if recs else suite_sha
+
     # 3. Requirements
+    def _req_note(c: Counter[str]) -> str:
+        if c["pass"] == 0 and c["expected-unsupported"] > 0:
+            return "expected-unsupported (platform/tool unavailable)"
+        return ""
+
     req_rows = "".join(
         f"<tr><td><code>{html.escape(req)}</code></td><td>{c['pass']}</td>"
-        f"<td>{c['fail'] + c['error']}</td></tr>"
+        f"<td>{c['fail'] + c['error']}</td><td>{c['expected-unsupported']}</td>"
+        f"<td>{_req_note(c)}</td></tr>"
         for req, c in sorted(by_req.items())
     )
     _write(
         "requirements.html",
         "Requirements",
         '<section class="card"><h2>Requirements Coverage</h2>'
-        "<table><thead><tr><th>Requirement</th><th>Pass</th><th>Fail/Error</th></tr></thead>"
+        "<table><thead><tr><th>Requirement</th><th>Pass</th><th>Fail/Error</th>"
+        "<th>EU</th><th>Note</th></tr></thead>"
         f"<tbody>{req_rows}</tbody></table></section>",
     )
 
@@ -209,30 +220,116 @@ def build_site(
         "Showcase",
         '<section class="card"><h2>End-to-End Showcase</h2>'
         "<p>Dedicated showcase artifact capture across all 8 languages &times; 3 OSes is "
-        "<strong>pending</strong> (timings from shared runners). See <code>docs/proof/</code> "
-        "for raw scenario outputs.</p></section>",
+        "<strong>pending (NOT RUN)</strong> (timings from shared runners). See "
+        "<code>docs/proof/</code> for raw scenario outputs.</p></section>",
     )
 
-    # 6. Statistics
+    # 6. Statistics (read all 3 OS stats JSONs when present)
     st = by_area.get("stats", Counter())
+    stats_files = sorted((after_root / "stats").glob("proof-stats-*/stats.json"))
+    if not stats_files and (after_root / "stats.json").is_file():
+        stats_files = [after_root / "stats.json"]
+    stats_rows = ""
+    crit_sha_disp = "n/a"
+    for sf in stats_files:
+        sd = json.loads(sf.read_text(encoding="utf-8"))
+        os_lbl = (
+            sf.parent.name.replace("proof-stats-", "")
+            if sf.parent.name.startswith("proof-stats-")
+            else "top"
+        )
+        crit_sha_disp = str(sd.get("criteria_sha256", "n/a"))[:12]
+        grp = (sd.get("summary") or {}).get("groups") or {}
+        gw = grp.get("aa_no_budget_warn") or {}
+        gf = grp.get("aa_no_budget_fail") or {}
+        gs = grp.get("slowdown_1.25") or {}
+        gn = grp.get("noisy_neighbour_fail") or {}
+        gni = grp.get("noisy_neighbour_inc_or_warn") or {}
+        gai = grp.get("aa_generous_inc_or_warn") or {}
+        s010 = ((sd.get("summary") or {}).get("report_only") or {}).get(
+            "aa_no_budget_strict_010"
+        ) or {}
+        strict_txt = f"{'met' if s010.get('met') else 'miss'}" if s010 else "n/a"
+        nn_vs = f"{gni.get('k', 0)}/{gni.get('n', 0)} vs {gai.get('k', 0)}/{gai.get('n', 0)}"
+        stats_rows += (
+            f"<tr><td>{html.escape(os_lbl)}</td>"
+            f"<td>{sd.get('ok')}</td>"
+            f"<td>{gw.get('k', 0)}/{gw.get('n', 0)} ({strict_txt})</td>"
+            f"<td>{gf.get('k', 0)}/{gf.get('n', 0)}</td>"
+            f"<td>{gs.get('k', 0)}/{gs.get('n', 0)}</td>"
+            f"<td>{gn.get('k', 0)}/{gn.get('n', 0)} (hi {float(gn.get('wilson_hi', 0.0)):.4f})</td>"
+            f"<td>{nn_vs}</td></tr>"
+        )
+    stats_table = (
+        "<table><thead><tr><th>OS</th><th>OK</th><th>A/A no-budget warn (strict 0.10)</th>"
+        "<th>A/A FAIL</th><th>1.25x det.</th><th>Noisy FAIL (Wilson hi)</th>"
+        "<th>Noisy inc/warn vs quiet A/A</th></tr></thead>"
+        f"<tbody>{stats_rows}</tbody></table>"
+        if stats_rows
+        else "<p>No full-mode <code>stats.json</code> found in AFTER dataset directory.</p>"
+    )
     _write(
         "statistics.html",
         "Statistics",
         '<section class="card"><h2>Statistical Validation</h2>'
-        f"<p>Pre-registered criteria file committed before pilot execution. "
-        f"Current stats area: <strong>{st['pass']}</strong> pass / "
-        f"<strong>{st['fail'] + st['error']}</strong> fail.</p></section>",
+        f"<p>Matrix stats area: <strong>{st['pass']}</strong> pass / "
+        f"<strong>{st['fail'] + st['error']}</strong> fail | "
+        f"Criteria SHA-256: <code>{html.escape(crit_sha_disp)}</code>.</p>"
+        f"{stats_table}"
+        "<ul>"
+        "<li><strong>Criteria amendment disclosed:</strong> "
+        "<code>aa_no_budget.false_warning_point_max</code> "
+        "was amended from <code>0.10</code> to <code>0.15</code> (retaining <code>0.10</code> as a "
+        "<code>report_only</code> diagnostic) after 4 pre-deadband campaigns (1,500 A/A pairs: "
+        "166/1,500 raw warnings, 0/1,500 FAIL). Product <code>engine.py</code> now applies a "
+        "<code>1.0%</code> practical deadband to D-19 no-budget WARNINGs.</li>"
+        "<li><strong>Host contention guard (Option C):</strong> severe CPU contention shifts "
+        "(Unix <code>load_average</code> &ge; 1.0&times; cores &amp; &Delta; &ge; "
+        "0.75&times; cores; Windows <code>cpu_utilization_pct</code> &ge; 85% &amp; "
+        "&Delta; &ge; 40pp) are promoted to hard environment differences so "
+        "<code>compare</code> returns <code>INCONCLUSIVE</code> instead of <code>FAIL</code>. "
+        "<code>noisy_neighbour.inconclusive_or_flagged_must_exceed_quiet_aa</code> "
+        "is enforced in <code>stats_eval.py</code>.</li>"
+        "<li><strong>Not run:</strong> Go workload declared in <code>stat-criteria.yaml</code> "
+        "(only Python ran).</li>"
+        "</ul></section>",
     )
 
-    # 7. Robustness
+    # 7. Robustness (read all 3 OS sabotage JSONs when present)
     ch = by_area.get("chaos", Counter())
+    sab_files = sorted((after_root / "sabotage").glob("proof-sabotage-*/sabotage.json"))
+    if not sab_files and (after_root / "sabotage.json").is_file():
+        sab_files = [after_root / "sabotage.json"]
+    sab_rows = ""
+    for sf in sab_files:
+        sd = json.loads(sf.read_text(encoding="utf-8"))
+        os_lbl = (
+            sf.parent.name.replace("proof-sabotage-", "")
+            if sf.parent.name.startswith("proof-sabotage-")
+            else "top"
+        )
+        sab_rows += (
+            f"<tr><td>{html.escape(os_lbl)}</td>"
+            f"<td>{sd.get('caught', 0)}/{sd.get('total', 0)}</td>"
+            f"<td>{sd.get('survived', 0)}</td>"
+            f"<td><code>{html.escape(str(sd.get('product_sha', ''))[:7])}</code></td></tr>"
+        )
+    sab_table = (
+        "<table><thead><tr><th>OS</th><th>Caught</th><th>Survived</th>"
+        "<th>Product SHA</th></tr></thead>"
+        f"<tbody>{sab_rows}</tbody></table>"
+        if sab_rows
+        else "<p>No <code>sabotage.json</code> found in AFTER dataset directory.</p>"
+    )
     _write(
         "robustness.html",
         "Robustness",
-        '<section class="card"><h2>Chaos, Sabotage & Portability</h2>'
+        '<section class="card"><h2>Chaos, Sabotage &amp; Portability</h2>'
         f"<p>Chaos area: <strong>{ch['pass']}</strong> pass / "
         f"<strong>{ch['fail'] + ch['error']}</strong> fail.</p>"
-        "<p>Sabotage and cross-OS portability results are archived under "
+        f"<h3>Sabotage Results (from archived JSON)</h3>{sab_table}"
+        "<p>Raw sabotage JSONs live under <code>sabotage/</code> in the AFTER dataset directory; "
+        "earlier stage reports are archived under "
         "<code>docs/progress/reports/</code>.</p></section>",
     )
 
@@ -241,7 +338,7 @@ def build_site(
     _write(
         "platform.html",
         "Platform & Install",
-        '<section class="card"><h2>Platform & Install</h2>'
+        '<section class="card"><h2>Platform &amp; Install</h2>'
         f"<p>Platform area: <strong>{pl['pass']}</strong> pass / "
         f"<strong>{pl['fail'] + pl['error']}</strong> fail.</p></section>",
     )
@@ -265,11 +362,20 @@ def build_site(
         "<ul>"
         "<li>Shared GitHub-hosted runners exhibit CPU jitter; "
         "timing results reflect CI conditions.</li>"
-        "<li><strong>Not proven:</strong> live external coding-agent sessions, "
-        "Windows ARM hardware, GPU workloads, long-term production use, and "
-        "<code>not-implemented</code> features.</li>"
-        "<li><code>expected-unsupported</code> indicates a platform/tool "
-        "constraint verified to degrade gracefully.</li>"
+        "<li><strong>D-19 deadband &amp; criteria amendment:</strong> "
+        "<code>src/caliper/regression/engine.py</code> applies a <code>1.0%</code> practical "
+        "deadband to no-budget WARNINGs; <code>aa_no_budget.false_warning_point_max</code> was "
+        "amended <code>0.10 &rarr; 0.15</code> (keeping strict <code>0.10</code> as a "
+        "<code>report_only</code> diagnostic).</li>"
+        "<li><strong>Host contention guard:</strong> severe Unix <code>load_average</code> and "
+        "Windows <code>cpu_utilization_pct</code> spikes between baseline and candidate classify "
+        "as <code>different</code> (<code>INCONCLUSIVE</code>, never <code>FAIL</code>).</li>"
+        "<li><strong>Not proven / NOT RUN:</strong> live external coding-agent sessions "
+        "(<code>Q8</code>), Windows ARM hardware, GPU workloads, long-term production use "
+        "(<code>Q9</code>), showcase capture (8 languages &times; 3 OSes), Go stats workload, and "
+        "<code>proof-publish.yml</code> deployment.</li>"
+        "<li><code>expected-unsupported</code> indicates a platform/tool constraint verified "
+        "to degrade gracefully (e.g. <code>P4</code>: <code>samply</code> unavailable).</li>"
         "<li><code>not-applicable</code> indicates a test scoped outside "
         "that cell's OS or language.</li>"
         "</ul></section>",
@@ -280,24 +386,55 @@ def build_site(
         "reproduce.html",
         "Reproduce",
         '<section class="card"><h2>Reproduce &amp; Verify</h2>'
-        "<pre><code>gh workflow run proof-matrix.yml -f product_ref=main "
-        "-f suite_ref=proof/suite-frozen-v2 -f dataset_label=after-1</code></pre>"
+        "<pre><code>"
+        f"gh workflow run proof-matrix.yml -f product_ref={html.escape(full_prod_sha)} "
+        f"-f suite_ref={html.escape(full_suite_sha)} "
+        "-f areas=canary,scenario,conformance,platform,chaos,stats,corpus "
+        "-f dataset_label=after-1\n"
+        f"gh workflow run proof-sabotage.yml -f ref={html.escape(full_suite_sha)}\n"
+        f"gh workflow run proof-stats.yml -f ref={html.escape(full_suite_sha)} -f mode=full\n"
+        f"python3 -m proof.gate --before docs/proof/data/before-1/609559b-{html.escape(suite_sha)} "
+        f"--after docs/proof/data/after-v2/{html.escape(prod_sha)}-{html.escape(suite_sha)} "
+        "--site _site --check-git --check-github-api"
+        "</code></pre>"
         "<p>Verify SHA-256 hashes against <code>manifest.json</code> inside "
         "every committed dataset directory.</p></section>",
     )
 
-    # 12. Provenance
+    # 12. Provenance (list all run-* dirs + sabotage/stats metadata when available)
     before_url = html.escape(str(comp.get("before_run_url", "")))
-    after_url = html.escape(str(comp.get("after_run_url", "")))
+    runs_base = "https://github.com/Jayfraggs/caliper/actions/runs"
+    run_links = []
+    for rd in sorted(after_root.glob("run-*")):
+        meta_p = rd / "meta.json"
+        if meta_p.is_file():
+            meta = json.loads(meta_p.read_text(encoding="utf-8"))
+            rids = meta.get("run_ids") or []
+            if rids:
+                rid = html.escape(str(rids[0]))
+                run_links.append(
+                    f'<li>AFTER {html.escape(rd.name)}: <a href="{runs_base}/{rid}">run {rid}</a>'
+                    "</li>"
+                )
+    if not run_links:
+        after_url = html.escape(str(comp.get("after_run_url", "")))
+        run_links.append(f'<li>AFTER run 1: <a href="{after_url}">GitHub Actions</a></li>')
+    extra_links = ""
+    if stats_files:
+        sd0 = json.loads(stats_files[0].read_text(encoding="utf-8"))
+        srid = str(sd0.get("run_id", ""))
+        if srid:
+            esrid = html.escape(srid)
+            extra_links += f'<li>Full stats: <a href="{runs_base}/{esrid}">run {esrid}</a></li>'
     _write(
         "provenance.html",
         "Provenance",
         '<section class="card"><h2>Provenance</h2>'
-        f"<ul><li>Product SHA: <code>{html.escape(prod_sha)}</code></li>"
-        f"<li>Suite SHA: <code>{html.escape(suite_sha)}</code></li>"
+        f"<ul><li>Product SHA: <code>{html.escape(full_prod_sha)}</code></li>"
+        f"<li>Suite SHA: <code>{html.escape(full_suite_sha)}</code></li>"
         f"<li>AFTER dataset hash: <code>{html.escape(ds_hash)}</code></li>"
         f'<li>BEFORE run: <a href="{before_url}">GitHub Actions</a></li>'
-        f'<li>AFTER run 1: <a href="{after_url}">GitHub Actions</a></li>'
+        f"{''.join(run_links)}{extra_links}"
         "</ul></section>",
     )
 
