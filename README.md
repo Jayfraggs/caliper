@@ -22,6 +22,7 @@
 - **Ecosystems & adapters:** Python (`cProfile`, `tracemalloc`, `py-spy`, `scalene`, `memray`, `pytest-benchmark`, `pyperf`), JS/TS (`node-cpuprof`, `node-heap-prof`, `benchmarkjs`, `node-protocol`, package-manager & TS runner detection), Java (`jmh`, `jfr`), C# (`benchmarkdotnet`, `dotnet-trace`), Go (`go-test-bench`, `go-pprof`), C/C++ (`google-benchmark`, `perf`, `valgrind`), Rust (`criterion`, `cargo-flamegraph`, `samply`, build-profile check), HTTP load (`autocannon`, `k6`, `locust`), and deterministic artifact sizes (`size`).
 - **Agent Skill (`skills/caliper/`):** portable, Markdown-only skill bundled inside the wheel (`caliper skill install`) with static package validation (`29/29` checks).
 - **Release readiness:** see [docs/release/V2-GATES.md](docs/release/V2-GATES.md) for verified vs `NOT VERIFIED` gates (live agent host checklists, real external profilers/benchmark tools, and PyPI publishing) and [docs/release/RELEASING.md](docs/release/RELEASING.md) for maintainer steps.
+- **Proof:** cross-OS test results for `2.0.0rc1` (`c7e1734`), generated from CI runs — [jayfraggs.github.io/caliper](https://jayfraggs.github.io/caliper/) (includes honest limits, criteria amendments, and `NOT RUN` items).
 
 ## Quick start (toolkit)
 

@@ -17,7 +17,7 @@ jobs:
       - name: Build preview site (never deploys)
         run: |
           python3 -m pip install --quiet pyyaml
-          python3 -m proof.site.build \
+          python3 scripts/build_proof_site.py \
             --before docs/proof/data/before-1/609559b-c7e1734 \
             --after docs/proof/data/after-v2/c7e1734-c7e1734/run-1 \
             --comparison docs/proof/data/after-v2/c7e1734-c7e1734/comparison.json \
