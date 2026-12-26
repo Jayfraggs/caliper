@@ -5,6 +5,8 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
+import subprocess
 import sys
 import time
 from collections.abc import Sequence
@@ -16,10 +18,8 @@ from pydantic import BaseModel, ConfigDict, Field
 from caliper.environment.git_info import inspect_git
 from caliper.environment.hardware import capture_full_environment
 
-# Thresholds for promoting host contention shifts from soft to hard incompatibility.
-# Prevents comparing a quiet baseline against a CPU-saturated candidate and emitting FAIL.
-LOAD_SPIKE_CORE_RATIO = 1.0
-LOAD_DELTA_CORE_RATIO = 0.75
+# Thresholds for promoting severe instantaneous CPU contention shifts from soft to hard
+# incompatibility. Avoids false positives from stale 1-minute VM boot load averages.
 CPU_UTIL_SPIKE_PCT = 85.0
 CPU_UTIL_DELTA_PCT = 40.0
 
@@ -44,10 +44,50 @@ SOFT_FIELDS = (
 )
 
 
+def _sample_linux_cpu_pct(window_sec: float = 0.2) -> float | None:
+    """Sample instantaneous host CPU utilization (%) on Linux from /proc/stat."""
+    try:
+        stat_path = Path("/proc/stat")
+
+        def _read() -> tuple[int, int]:
+            line = stat_path.read_text(encoding="utf-8").splitlines()[0]
+            vals = [int(x) for x in line.split()[1:]]
+            idle = vals[3] + (vals[4] if len(vals) > 4 else 0)
+            return idle, sum(vals)
+
+        i1, t1 = _read()
+        time.sleep(window_sec)
+        i2, t2 = _read()
+        dt = t2 - t1
+        if dt <= 0:
+            return None
+        busy = max(0, dt - (i2 - i1))
+        return round(min(100.0, (busy / dt) * 100.0), 2)
+    except (OSError, ValueError, IndexError):
+        return None
+
+
+def _sample_macos_cpu_pct() -> float | None:
+    """Sample instantaneous host CPU utilization (%) on macOS via non-root top."""
+    try:
+        proc = subprocess.run(
+            ["top", "-l", "2", "-n", "0", "-s", "1"],
+            capture_output=True,
+            text=True,
+            timeout=10,
+            check=False,
+        )
+        matches = re.findall(r"CPU usage:.*?([0-9]+(?:\.[0-9]+)?)%\s*idle", proc.stdout)
+        if not matches:
+            return None
+        idle = float(matches[-1])
+        return round(max(0.0, min(100.0, 100.0 - idle)), 2)
+    except (OSError, subprocess.SubprocessError, ValueError):
+        return None
+
+
 def _sample_windows_cpu_pct(window_sec: float = 0.2) -> float | None:
     """Sample total host CPU utilization (%) on Windows using stdlib GetSystemTimes."""
-    if sys.platform != "win32":
-        return None
     try:
         import ctypes
         from ctypes import wintypes
@@ -57,7 +97,7 @@ def _sample_windows_cpu_pct(window_sec: float = 0.2) -> float | None:
 
         def _read() -> tuple[int, int]:
             idle, kernel, user = _FileTime(), _FileTime(), _FileTime()
-            ok = ctypes.windll.kernel32.GetSystemTimes(
+            ok = ctypes.windll.kernel32.GetSystemTimes(  # type: ignore[attr-defined]
                 ctypes.byref(idle), ctypes.byref(kernel), ctypes.byref(user)
             )
             if not ok:
@@ -77,6 +117,17 @@ def _sample_windows_cpu_pct(window_sec: float = 0.2) -> float | None:
         return round(min(100.0, (busy / dt) * 100.0), 2)
     except (OSError, AttributeError, ImportError):
         return None
+
+
+def _sample_cpu_utilization_pct() -> float | None:
+    """Sample instantaneous host CPU utilization (%) on Linux, macOS, or Windows."""
+    if sys.platform == "win32":
+        return _sample_windows_cpu_pct()
+    if sys.platform == "darwin":
+        return _sample_macos_cpu_pct()
+    if sys.platform.startswith("linux"):
+        return _sample_linux_cpu_pct()
+    return None
 
 
 class EnvironmentRecord(BaseModel):
@@ -137,7 +188,7 @@ def capture_environment_record(
             load_avg = (round(l1, 3), round(l5, 3), round(l15, 3))
         except OSError:
             load_avg = None
-    cpu_util_pct = _sample_windows_cpu_pct() if load_avg is None else None
+    cpu_util_pct = _sample_cpu_utilization_pct()
 
     core_payload = {
         "os_name": full["os_name"],
@@ -186,19 +237,8 @@ def compare_environments(a: EnvironmentRecord, b: EnvironmentRecord) -> Environm
         if va != vb:
             soft_diffs.append(FieldDifference(field=f, kind="soft", left=va, right=vb))
 
-    # Promote severe CPU contention jumps to hard differences so regressions are INCONCLUSIVE.
-    if a.load_average is not None and b.load_average is not None:
-        la, lb = float(a.load_average[0]), float(b.load_average[0])
-        cores = float(a.logical_cores or b.logical_cores or 1)
-        if max(la, lb) >= LOAD_SPIKE_CORE_RATIO * cores and abs(lb - la) >= (
-            LOAD_DELTA_CORE_RATIO * cores
-        ):
-            hard_diffs.append(
-                FieldDifference(
-                    field="load_average", kind="hard", left=a.load_average, right=b.load_average
-                )
-            )
-
+    # Promote severe instantaneous CPU contention shifts to hard differences so
+    # comparing a quiet baseline against a CPU-saturated candidate returns INCONCLUSIVE.
     if a.cpu_utilization_pct is not None and b.cpu_utilization_pct is not None:
         ua, ub = float(a.cpu_utilization_pct), float(b.cpu_utilization_pct)
         if max(ua, ub) >= CPU_UTIL_SPIKE_PCT and abs(ub - ua) >= CPU_UTIL_DELTA_PCT:

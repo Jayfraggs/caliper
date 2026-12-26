@@ -277,7 +277,6 @@ def test_real_runner_statistical_validation_pilot(tmp_path: Path) -> None:
         assert r_nn.exit_code == 0, r_nn.combined
         _write_budget(tmp_path, nn_name, 10.0, 25.0)
         nn_base_id = _run_once(tmp_path, nn_name, iterations=20)
-        base_l1 = os.getloadavg()[0] if hasattr(os, "getloadavg") else 0.0
         ncpu = max(2, os.cpu_count() or 2)
         spinners = [
             subprocess.Popen(
@@ -288,13 +287,7 @@ def test_real_runner_statistical_validation_pilot(tmp_path: Path) -> None:
             for _ in range(ncpu * 2)
         ]
         try:
-            if hasattr(os, "getloadavg"):
-                target_l1 = max(1.1 * ncpu, base_l1 + 0.85 * ncpu)
-                deadline = _time.monotonic() + 120.0
-                while os.getloadavg()[0] < target_l1 and _time.monotonic() < deadline:
-                    _time.sleep(1.0)
-            else:
-                _time.sleep(1.0)
+            _time.sleep(1.0)
             for _ in range(nn_n):
                 cid = _run_once(tmp_path, nn_name, iterations=20)
                 res = _compare_verdict(tmp_path, nn_base_id, cid)
