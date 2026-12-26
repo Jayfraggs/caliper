@@ -1,0 +1,13 @@
+{
+  "counts": {
+    "expected-unsupported->expected-unsupported": 21,
+    "green->green": 782,
+    "not-applicable->not-applicable": 427,
+    "red->green": 103
+  },
+  "green_to_red_count": 0,
+  "red_to_green_count": 103,
+  "before_run_url": "https://github.com/Jayfraggs/caliper/actions/runs/51955275614",
+  "after_run_url": "https://github.com/Jayfraggs/caliper/actions/runs/51955277994",
+  "suite_sha_identical": true
+}
