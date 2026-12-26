@@ -18,9 +18,9 @@ jobs:
         run: |
           python3 -m pip install --quiet pyyaml
           python3 -m proof.site.build \
-            --before docs/proof/data/before-1/609559b-d6c355e \
-            --after docs/proof/data/after-v2/d6c355e-d6c355e/run-1 \
-            --comparison docs/proof/data/after-v2/d6c355e-d6c355e/comparison.json \
+            --before docs/proof/data/before-1/609559b-c7e1734 \
+            --after docs/proof/data/after-v2/c7e1734-c7e1734/run-1 \
+            --comparison docs/proof/data/after-v2/c7e1734-c7e1734/comparison.json \
             --out _site \
             --preview
       - name: Upload preview artifact

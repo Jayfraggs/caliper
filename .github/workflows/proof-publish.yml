@@ -22,17 +22,17 @@ jobs:
       - name: Build static proof site
         run: |
           python3 -m proof.site.build \
-            --before docs/proof/data/before-1/609559b-d6c355e \
-            --after docs/proof/data/after-v2/d6c355e-d6c355e/run-1 \
-            --comparison docs/proof/data/after-v2/d6c355e-d6c355e/comparison.json \
+            --before docs/proof/data/before-1/609559b-c7e1734 \
+            --after docs/proof/data/after-v2/c7e1734-c7e1734/run-1 \
+            --comparison docs/proof/data/after-v2/c7e1734-c7e1734/comparison.json \
             --out _site
       - name: Run 13-rule fail-closed publish gate (including --site _site)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           python3 -m proof.gate \
-            --before docs/proof/data/before-1/609559b-d6c355e \
-            --after docs/proof/data/after-v2/d6c355e-d6c355e \
+            --before docs/proof/data/before-1/609559b-c7e1734 \
+            --after docs/proof/data/after-v2/c7e1734-c7e1734 \
             --site _site \
             --check-git \
             --check-github-api
