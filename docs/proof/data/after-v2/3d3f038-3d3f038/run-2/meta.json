@@ -1,0 +1,175 @@
+{
+  "schema_version": "1.0",
+  "label": "after-2",
+  "product_sha": "3d3f038a5683ec4f0961a4770578b6bd50afb628",
+  "suite_sha": "3d3f038a5683ec4f0961a4770578b6bd50afb628",
+  "matrix_sha256": "95afb443a923e491f069f89d6fcaaaaf5776d9ed7da295a24d9cd3e14981ff14",
+  "run_ids": [
+    "51647810493"
+  ],
+  "cell_count": 35,
+  "record_count": 1327,
+  "runner_images": {
+    "macos-arm64--cpp--py3.12": "20261215.0602.1",
+    "macos-arm64--csharp--py3.12": "20261215.0602.1",
+    "macos-arm64--go--py3.12": "20261215.0602.1",
+    "macos-arm64--java--py3.12": "20261215.0602.1",
+    "macos-arm64--javascript--py3.12": "20261215.0602.1",
+    "macos-arm64--python--py3.11": "20261215.0602.1",
+    "macos-arm64--python--py3.12": "20261215.0602.1",
+    "macos-arm64--python--py3.13": "20261215.0602.1",
+    "macos-arm64--rust--py3.12": "20261215.0602.1",
+    "macos-arm64--typescript--py3.12": "20261215.0602.1",
+    "macos-intel--python--py3.12": "20261215.0925.1",
+    "ubuntu-arm64--python--py3.12": "20261213.212.1",
+    "ubuntu-latest-canary--python--py3.12": "20261214.36.1",
+    "ubuntu-x64--cpp--py3.12": "20261129.29.1",
+    "ubuntu-x64--csharp--py3.12": "20261129.29.1",
+    "ubuntu-x64--go--py3.12": "20261129.29.1",
+    "ubuntu-x64--java--py3.12": "20261129.29.1",
+    "ubuntu-x64--javascript--py3.12": "20261129.29.1",
+    "ubuntu-x64--python--py3.11": "20261129.29.1",
+    "ubuntu-x64--python--py3.12": "20261129.29.1",
+    "ubuntu-x64--python--py3.13": "20261129.29.1",
+    "ubuntu-x64--rust--py3.12": "20261129.29.1",
+    "ubuntu-x64--typescript--py3.12": "20261129.29.1",
+    "windows-arm64--python--py3.12": "20261213.244.1",
+    "windows-latest-canary--python--py3.12": "20261213.340.1",
+    "windows-x64--cpp--py3.12": "20261213.340.1",
+    "windows-x64--csharp--py3.12": "20261213.340.1",
+    "windows-x64--go--py3.12": "20261213.340.1",
+    "windows-x64--java--py3.12": "20261213.340.1",
+    "windows-x64--javascript--py3.12": "20261213.340.1",
+    "windows-x64--python--py3.11": "20261213.340.1",
+    "windows-x64--python--py3.12": "20261213.340.1",
+    "windows-x64--python--py3.13": "20261213.340.1",
+    "windows-x64--rust--py3.12": "20261213.340.1",
+    "windows-x64--typescript--py3.12": "20261213.340.1"
+  },
+  "tool_versions_by_cell": {
+    "macos-arm64--cpp--py3.12": {
+      "cmake": "4.5.1",
+      "clang": "17.0.0"
+    },
+    "macos-arm64--csharp--py3.12": {
+      "dotnet": "11.0.101"
+    },
+    "macos-arm64--go--py3.12": {
+      "go": "1.24.13"
+    },
+    "macos-arm64--java--py3.12": {
+      "java": "21.0.13",
+      "javac": "21.0.13"
+    },
+    "macos-arm64--javascript--py3.12": {
+      "node": "22.24.0",
+      "npm": "10.9.9"
+    },
+    "macos-arm64--python--py3.11": {
+      "python": "3.11.9"
+    },
+    "macos-arm64--python--py3.12": {
+      "python": "3.12.10"
+    },
+    "macos-arm64--python--py3.13": {
+      "python": "3.13.17"
+    },
+    "macos-arm64--rust--py3.12": {
+      "cargo": "1.101.0",
+      "rustc": "1.101.0"
+    },
+    "macos-arm64--typescript--py3.12": {
+      "node": "22.24.0",
+      "npm": "10.9.9"
+    },
+    "macos-intel--python--py3.12": {
+      "python": "3.12.10"
+    },
+    "ubuntu-arm64--python--py3.12": {
+      "python": "3.12.16"
+    },
+    "ubuntu-latest-canary--python--py3.12": {
+      "python": "3.12.16"
+    },
+    "ubuntu-x64--cpp--py3.12": {
+      "cmake": "3.31.6",
+      "gcc": "13.3.0"
+    },
+    "ubuntu-x64--csharp--py3.12": {
+      "dotnet": "11.0.100"
+    },
+    "ubuntu-x64--go--py3.12": {
+      "go": "1.24.13"
+    },
+    "ubuntu-x64--java--py3.12": {
+      "java": "21.0.13",
+      "javac": "21.0.13"
+    },
+    "ubuntu-x64--javascript--py3.12": {
+      "node": "22.23.5",
+      "npm": "10.9.9"
+    },
+    "ubuntu-x64--python--py3.11": {
+      "python": "3.11.18"
+    },
+    "ubuntu-x64--python--py3.12": {
+      "python": "3.12.16"
+    },
+    "ubuntu-x64--python--py3.13": {
+      "python": "3.13.18"
+    },
+    "ubuntu-x64--rust--py3.12": {
+      "cargo": "1.101.0",
+      "rustc": "1.101.0"
+    },
+    "ubuntu-x64--typescript--py3.12": {
+      "node": "22.23.5",
+      "npm": "10.9.9"
+    },
+    "windows-arm64--python--py3.12": {
+      "python": "3.12.10"
+    },
+    "windows-latest-canary--python--py3.12": {
+      "python": "3.12.10"
+    },
+    "windows-x64--cpp--py3.12": {
+      "cmake": "4.5.0"
+    },
+    "windows-x64--csharp--py3.12": {
+      "dotnet": "11.0.101"
+    },
+    "windows-x64--go--py3.12": {
+      "go": "1.24.13"
+    },
+    "windows-x64--java--py3.12": {
+      "java": "21.0.13",
+      "javac": "21.0.13"
+    },
+    "windows-x64--javascript--py3.12": {
+      "node": "22.24.0",
+      "npm": "10.9.9"
+    },
+    "windows-x64--python--py3.11": {
+      "python": "3.11.9"
+    },
+    "windows-x64--python--py3.12": {
+      "python": "3.12.10"
+    },
+    "windows-x64--python--py3.13": {
+      "python": "3.13.17"
+    },
+    "windows-x64--rust--py3.12": {
+      "cargo": "1.101.0",
+      "rustc": "1.101.0"
+    },
+    "windows-x64--typescript--py3.12": {
+      "node": "22.24.0",
+      "npm": "10.9.9"
+    }
+  },
+  "status_totals": {
+    "expected-unsupported": 21,
+    "not-applicable": 427,
+    "pass": 879
+  }
+}
