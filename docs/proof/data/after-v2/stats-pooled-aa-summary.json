@@ -1,22 +1,22 @@
 {
-  "description": "Pooled evidence across 3 full 3-OS statistical validation runs (9 OS-runs, 900 A/A pairs) documenting the shared-runner D-19 no-budget false-WARNING rate.",
+  "description": "Pooled evidence across 4 full 3-OS statistical validation runs (12 OS-runs, 1,500 A/A pairs) documenting D-19 no-budget false-WARNING rate.",
   "known_limitation": "Shared CI runner micro-drift triggers D-19 no-budget WARNING (~11.1% pooled, 0/900 FAIL) while strict pre-registered target remains 0.10.",
   "pooled_aa_no_budget_warn": {
-    "k": 100,
-    "n": 900,
-    "rate": 0.111111,
+    "k": 166,
+    "n": 1500,
+    "rate": 0.110667,
     "wilson_95": [
-      0.092209,
-      0.133319
+      0.095774,
+      0.127548
     ]
   },
   "pooled_aa_no_budget_fail": {
     "k": 0,
-    "n": 900
+    "n": 1500
   },
   "pooled_noisy_neighbour_fail": {
     "k": 0,
-    "n": 405
+    "n": 630
   },
   "runs": [
     {
@@ -270,6 +270,131 @@
         30
       ],
       "noisy_neighbour_wilson_hi": 0.113513
+    },
+    {
+      "run_id": "51914628279",
+      "sha": "600937b",
+      "os": "linux",
+      "aa_no_budget_warn": [
+        33,
+        200
+      ],
+      "aa_no_budget_warn_rate": 0.165,
+      "aa_no_budget_warn_wilson_95": [
+        0.119969,
+        0.222658
+      ],
+      "strict_010_met": false,
+      "aa_no_budget_fail": [
+        0,
+        200
+      ],
+      "aa_ci_lo_gt_0": 33,
+      "aa_ci_hi_lt_0": 35,
+      "aa_warn_worsening_pct_max": 0.918,
+      "aa_warn_lt_1pct": 33,
+      "slowdown_1_25": [
+        80,
+        80
+      ],
+      "noisy_neighbour_fail": [
+        0,
+        75
+      ],
+      "noisy_neighbour_wilson_hi": 0.048724
+    },
+    {
+      "run_id": "51914628279",
+      "sha": "600937b",
+      "os": "macos",
+      "aa_no_budget_warn": [
+        19,
+        200
+      ],
+      "aa_no_budget_warn_rate": 0.095,
+      "aa_no_budget_warn_wilson_95": [
+        0.061663,
+        0.143602
+      ],
+      "strict_010_met": true,
+      "aa_no_budget_fail": [
+        0,
+        200
+      ],
+      "aa_ci_lo_gt_0": 19,
+      "aa_ci_hi_lt_0": 9,
+      "aa_warn_worsening_pct_max": 11.78,
+      "aa_warn_lt_1pct": 0,
+      "slowdown_1_25": [
+        80,
+        80
+      ],
+      "noisy_neighbour_fail": [
+        0,
+        75
+      ],
+      "noisy_neighbour_wilson_hi": 0.048724
+    },
+    {
+      "run_id": "51914628279",
+      "sha": "600937b",
+      "os": "windows",
+      "aa_no_budget_warn": [
+        14,
+        200
+      ],
+      "aa_no_budget_warn_rate": 0.07,
+      "aa_no_budget_warn_wilson_95": [
+        0.042152,
+        0.114055
+      ],
+      "strict_010_met": true,
+      "aa_no_budget_fail": [
+        0,
+        200
+      ],
+      "aa_ci_lo_gt_0": 14,
+      "aa_ci_hi_lt_0": 14,
+      "aa_warn_worsening_pct_max": 4.868,
+      "aa_warn_lt_1pct": 7,
+      "slowdown_1_25": [
+        80,
+        80
+      ],
+      "noisy_neighbour_fail": [
+        0,
+        75
+      ],
+      "noisy_neighbour_wilson_hi": 0.048724
     }
-  ]
+  ],
+  "pooled_aa_no_budget_warn_by_os": {
+    "linux": {
+      "k": 71,
+      "n": 500,
+      "rate": 0.142,
+      "wilson_95": [
+        0.114129,
+        0.17533
+      ]
+    },
+    "macos": {
+      "k": 54,
+      "n": 500,
+      "rate": 0.108,
+      "wilson_95": [
+        0.083723,
+        0.138255
+      ]
+    },
+    "windows": {
+      "k": 41,
+      "n": 500,
+      "rate": 0.082,
+      "wilson_95": [
+        0.061019,
+        0.109355
+      ]
+    }
+  }
 }
