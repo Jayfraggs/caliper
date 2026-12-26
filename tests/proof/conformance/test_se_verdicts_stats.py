@@ -276,7 +276,16 @@ def test_verdict_decision_table_and_policy_exit_matrix(tmp_path: Path) -> None:
     _write_run(tmp_path, pid, "run-small", samples=[120.0] * 8)
     _write_run(tmp_path, pid, "run-badcorr", samples=[120.0] * 25, correctness_status="failed")
 
-    # D-19: Without a budget, 20% slowdown is at most WARNING (never FAIL)
+    # D-19: Without a budget, 20% slowdown is at most WARNING (never FAIL);
+    # sub-1.0% worsening is absorbed by the practical deadband as PASS.
+    _write_run(tmp_path, pid, "run-nb-half", samples=[100.5] * 25)
+    _write_run(tmp_path, pid, "run-nb-one", samples=[101.0] * 25)
+    code_nb_half, data_nb_half = _compare(tmp_path, "run-base-flat", "run-nb-half", policy="fail")
+    assert data_nb_half["results"][0]["verdict"] == "PASS", data_nb_half
+    assert code_nb_half == 0
+    code_nb_one, data_nb_one = _compare(tmp_path, "run-base-flat", "run-nb-one", policy="fail")
+    assert data_nb_one["results"][0]["verdict"] == "WARNING", data_nb_one
+    assert code_nb_one == 0
     code_nb, data_nb = _compare(tmp_path, "run-base", "run-fail", policy="fail")
     assert data_nb["results"][0]["verdict"] == "WARNING", data_nb
     assert code_nb == 0

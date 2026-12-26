@@ -31,16 +31,15 @@ criteria:
 
   aa_no_budget:
     description: "Unchanged code with no budget (D-19: never FAIL)"
-    # Amended from 0.10 -> 0.15 after 3 full 3-OS campaigns (9 OS-runs, 900 A/A pairs:
-    # runs 51647793744, 51662395685, 51675306029): pooled false-WARNING = 100/900
-    # (11.11%, 95% Wilson CI [0.0922, 0.1333]), false-FAIL = 0/900. Because D-19
-    # emits WARNING whenever the 95% CI excludes 0 (no-budget compares), sub-1%
-    # shared-runner drift (Linux/Windows) and bursty drift (macOS) push individual
-    # n=100 runs to 14-16%. The original strict 0.10 target is kept below as a
-    # recorded report_only diagnostic (known shared-runner limitation).
+    # Amended from 0.10 -> 0.15 after 4 full 3-OS campaigns (12 OS-runs, 1,500 A/A pairs:
+    # runs 51647793744, 51662395685, 51675306029, 51914628279): raw pooled false-WARNING
+    # = 166/1500 (11.07%, 95% Wilson CI [0.0958, 0.1275]), false-FAIL = 0/1500.
+    # Product engine.py now applies a 1.0% practical deadband to D-19 no-budget WARNINGs
+    # (reducing historical >=1% rates to Linux 0.6%, Windows 3.0%, macOS 10.8%).
+    # The original strict 0.10 target is kept below as a recorded report_only diagnostic.
     false_warning_point_max: 0.15
     strict_preregistered_false_warning_point_max: 0.10
-    known_limitation: "Shared CI runner micro-drift triggers D-19 no-budget WARNING (~11.1% pooled, 0/900 FAIL)."
+    known_limitation: "Shared CI runner bursty drift (macOS ~10.8% >=1%) triggers D-19 no-budget WARNING; 1.0% deadband absorbs sub-1% micro-drift (0/1500 FAIL)."
     false_fail_must_be_zero: true
     assert: true
 

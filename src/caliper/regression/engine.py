@@ -26,6 +26,10 @@ from caliper.regression.models import (
 from caliper.storage import JsonStorage
 from caliper.utils import generate_id, utc_now_iso
 
+# Minimum practical worsening (%) required to emit a D-19 no-budget WARNING.
+# Avoids noisy WARNINGs from sub-1% micro-drift when within-run variance is tight.
+NO_BUDGET_DEADBAND_PCT = 1.0
+
 
 def compute_worsening_pct(
     baseline_median: float,
@@ -294,16 +298,25 @@ def evaluate_regression(
     assert interval is not None
     assert worsening_pct is not None
 
-    # --- 2b. No-budget comparison (D-19: at most WARNING when interval excludes zero) ---
+    # --- 2b. No-budget comparison (D-19: at most WARNING when >= deadband and CI > 0) ---
     if budget is None:
         target_label = f"({candidate_run.definition_name}, {metric})"
-        if interval.lower_pct > 0.0:
+        if interval.lower_pct > 0.0 and worsening_pct >= NO_BUDGET_DEADBAND_PCT:
             nb_verdict = Verdict.WARNING
             nb_confidence = VerdictConfidence.MEDIUM
             nb_reason = (
                 f"No performance budget configured for {target_label}; "
                 f"CI [{interval.lower_pct:+.2f}%, {interval.upper_pct:+.2f}%] excludes 0% "
                 "in the worsening direction, so verdict is capped at WARNING (D-19)."
+            )
+        elif interval.lower_pct > 0.0:
+            nb_verdict = Verdict.PASS
+            nb_confidence = VerdictConfidence.LOW
+            nb_reason = (
+                f"No performance budget configured for {target_label}; "
+                f"CI [{interval.lower_pct:+.2f}%, {interval.upper_pct:+.2f}%] excludes 0% "
+                f"in the worsening direction, but change ({worsening_pct:+.2f}%) is within "
+                f"the {NO_BUDGET_DEADBAND_PCT:.1f}% no-budget deadband (D-19)."
             )
         elif interval.upper_pct < 0.0:
             nb_verdict = Verdict.PASS

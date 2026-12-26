@@ -160,8 +160,8 @@ defects:
   mutation:
     file: src/caliper/regression/engine.py
     variants:
-    - find: "        if interval.lower_pct > 0.0:\n            nb_verdict = Verdict.WARNING"
-      replace: "        if interval.lower_pct > 0.0:\n            nb_verdict = Verdict.FAIL"
+    - find: "        if interval.lower_pct > 0.0 and worsening_pct >= NO_BUDGET_DEADBAND_PCT:\n            nb_verdict = Verdict.WARNING"
+      replace: "        if interval.lower_pct > 0.0 and worsening_pct >= NO_BUDGET_DEADBAND_PCT:\n            nb_verdict = Verdict.FAIL"
   expect_red:
     tests:
     - tests/proof/conformance/test_se_verdicts_stats.py::test_verdict_decision_table_and_policy_exit_matrix
@@ -173,7 +173,7 @@ defects:
   mutation:
     file: src/caliper/regression/engine.py
     variants:
-    - find: '        if interval.lower_pct > 0.0:'
+    - find: '        if interval.lower_pct > 0.0 and worsening_pct >= NO_BUDGET_DEADBAND_PCT:'
       replace: '        if interval.lower_pct > 99999.0:'
   expect_red:
     tests:

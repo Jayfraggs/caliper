@@ -22,7 +22,8 @@ To generate a valid starting-point budget file from measured A/A host noise, run
 ## Missing-Budget Policy (D-19 / FX1 T3)
 
 When no budget matches a benchmark/metric (with sufficient samples and compatible environment):
-- Worsening with CI excluding `0%` → **`WARNING`** (never `FAIL`).
+- Worsening with CI excluding `0%` and `worsening_pct >= 1.0%` → **`WARNING`** (never `FAIL`).
+- Worsening with CI excluding `0%` but `worsening_pct < 1.0%` → **`PASS`** (within the `1.0%` no-budget deadband).
 - Improvement with CI excluding `0%` → **`PASS`**.
 - CI including `0%` → **`PASS`** (`"no statistically supported change was found"`).
 

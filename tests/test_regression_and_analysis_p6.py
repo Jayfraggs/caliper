@@ -195,6 +195,24 @@ def test_five_verdict_decision_table() -> None:
     assert no_budget_warn.verdict == Verdict.WARNING
     assert "D-19" in no_budget_warn.reasons[0]
 
+    # D-19 deadband: tight +0.5% worsening with no budget -> PASS; exact +1.0% -> WARNING
+    tight_base = [100.0] * 25
+    tight_half = [100.5] * 25
+    tight_one = [101.0] * 25
+    tb_run, _ = _make_run("bench-tb", tight_base)
+    th_run, _ = _make_run("bench-th", tight_half)
+    to_run, _ = _make_run("bench-to", tight_one)
+    nb_deadband = evaluate_regression(
+        tb_run, th_run, "duration_ms", tight_base, tight_half, budget=None, env_comparison=same_env
+    )
+    assert nb_deadband.verdict == Verdict.PASS
+    assert "deadband" in nb_deadband.reasons[0]
+    nb_edge = evaluate_regression(
+        tb_run, to_run, "duration_ms", tight_base, tight_one, budget=None, env_comparison=same_env
+    )
+    assert nb_edge.verdict == Verdict.WARNING
+    assert "D-19" in nb_edge.reasons[0]
+
     # D-19: No budget + clear improvement -> PASS
     no_budget_pass = evaluate_regression(
         b_run,
